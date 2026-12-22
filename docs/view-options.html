@@ -1,0 +1,140 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Pick a view: same room, three ways</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;padding:24px;background:#f1eee8;color:#22262b;font:16px/1.45 "Segoe UI",system-ui,sans-serif}
+header{max-width:1500px;margin:0 auto 20px;display:flex;flex-wrap:wrap;gap:12px 24px;align-items:end;justify-content:space-between}
+h1{font-size:26px;margin:0 0 4px}
+p{margin:0}
+button{font:inherit;font-weight:600;padding:10px 16px;border:2px solid #22262b;border-radius:6px;background:#fff;color:#22262b;cursor:pointer}
+button[aria-pressed=true]{background:#22262b;color:#fff}
+button:focus-visible{outline:3px solid #c2571a;outline-offset:2px}
+main{max-width:1500px;margin:auto;display:grid;gap:24px;grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr))}
+h2{font-size:19px;margin:12px 0 6px}
+canvas{display:block;width:100%;aspect-ratio:7/5;border-radius:6px;background:#12161f}
+dl{margin:0;display:grid;grid-template-columns:auto 1fr;gap:4px 12px;font-size:15px}
+dt{font-weight:600}dd{margin:0}
+</style>
+</head>
+<body>
+<header>
+  <div><h1>Same room, three views</h1><p>Move with WASD or arrow keys. All three respond together. Until then, the player walks a demo route.</p></div>
+  <button id="power" aria-pressed="false">Power cut</button>
+</header>
+<main>
+  <section><canvas id="iso" role="img" aria-label="Isometric room"></canvas>
+    <h2>A. Isometric room (recommended)</h2>
+    <dl><dt>2.5D look</dt><dd>Strong. You can walk behind furniture.</dd><dt>Cost</dt><dd>Keys must be rotated to match the screen, and drawing order needs care.</dd></dl></section>
+  <section><canvas id="top" role="img" aria-label="Angled top-down room"></canvas>
+    <h2>B. Angled top-down</h2>
+    <dl><dt>2.5D look</dt><dd>Weaker. Reads as a classic RPG room.</dd><dt>Cost</dt><dd>Lowest. Keys and drawing order are simple.</dd></dl></section>
+  <section><canvas id="side" role="img" aria-label="Side-on parallax room"></canvas>
+    <h2>C. Side-on parallax</h2>
+    <dl><dt>2.5D look</dt><dd>Strong while moving, flat when still.</dd><dt>Cost</dt><dd>Simple movement, but only left and right, so fixing things is less of a scramble.</dd></dl></section>
+</main>
+<script>
+// Throwaway mockup for choosing a view. Not game code.
+const W=8,D=6,VW=560,VH=400;
+const objs=[
+ {n:'Bed',x:.2,y:.3,w:2,d:3,h:.6,c:[176,74,66],s:.2,sw:2},
+ {n:'Desk',x:3.2,y:.2,w:2.2,d:1,h:.9,c:[150,98,58],s:3.3,sw:2},
+ {n:'Router',x:6.6,y:.2,w:1,d:.8,h:1.4,c:[96,112,120],s:6.7,sw:.9},
+ {n:'Laundry',x:5,y:3.4,w:1.2,d:1.2,h:1.1,c:[92,132,116],s:5.6,sw:.8},
+ {n:'Charger',x:.2,y:4.6,w:.6,d:.8,h:.6,c:[206,160,60],s:2.4,sw:.6}
+].sort((a,b)=>a.x+a.w/2+a.y+a.d/2-(b.x+b.w/2+b.y+b.d/2));
+const route=[[4.3,1.9],[7.1,1.6],[7,5.2],[1.3,5.2]];
+const keys={};let dark=false,manual=matchMedia('(prefers-reduced-motion: reduce)').matches;
+const map={KeyW:'u',ArrowUp:'u',KeyS:'d',ArrowDown:'d',KeyA:'l',ArrowLeft:'l',KeyD:'r',ArrowRight:'r'};
+addEventListener('keydown',e=>{const k=map[e.code];if(k&&!e.ctrlKey&&!e.metaKey&&!e.altKey){keys[k]=1;manual=true;e.preventDefault()}});
+addEventListener('keyup',e=>{if(map[e.code])keys[map[e.code]]=0});
+addEventListener('blur',()=>{for(const k in keys)keys[k]=0});
+document.getElementById('power').onclick=e=>{dark=!dark;e.currentTarget.setAttribute('aria-pressed',dark);e.currentTarget.textContent=dark?'Restore power':'Power cut'};
+
+const rgb=(c,m=1)=>`rgb(${c.map(v=>Math.min(255,v*m|0))})`;
+function poly(g,p,f){g.beginPath();p.forEach((q,i)=>i?g.lineTo(...q):g.moveTo(...q));g.closePath();g.fillStyle=f;g.fill()}
+function text(g,s,x,y){g.font='600 13px "Segoe UI",sans-serif';g.textAlign='center';g.lineWidth=3;g.strokeStyle='rgba(15,18,26,.8)';g.strokeText(s,x,y);g.fillStyle='#fff';g.fillText(s,x,y)}
+function city(g,x,y,w,h,off){ // two layers moving at different speeds
+ g.fillStyle='#17233f';g.fillRect(x,y,w,h);
+ g.fillStyle='#f3e6b8';g.beginPath();g.arc(x+w*.75-off*.1,y+h*.25,h*.09,0,7);g.fill();
+ for(const [sp,col,k] of [[.3,'#2a3a5e',.5],[.7,'#0f1830',.36]])for(let i=-6;i<24;i++){
+  const bw=w*.13,bx=x+i*bw-off*sp,bh=h*(k+((i*7+60)%5)*.05);
+  g.fillStyle=col;g.fillRect(bx,y+h-bh,bw-1,bh);
+  g.fillStyle='#e8bb5c';if(i%2)g.fillRect(bx+bw*.3,y+h-bh+h*.07,bw*.2,h*.04)}
+}
+function person(g,x,y,s,t,mv){
+ const b=mv?Math.abs(Math.sin(t*10))*3*s:0;
+ g.fillStyle='rgba(0,0,0,.3)';g.beginPath();g.ellipse(x,y,12*s,5*s,0,0,7);g.fill();
+ g.fillStyle='#26324a';g.fillRect(x-7*s,y-14*s-b,6*s,14*s);g.fillRect(x+1*s,y-14*s,6*s,14*s-b);
+ g.fillStyle='#e07b39';g.beginPath();g.roundRect(x-10*s,y-34*s-b,20*s,22*s,5*s);g.fill();
+ g.fillStyle='#c98f68';g.beginPath();g.arc(x,y-42*s-b,9*s,0,7);g.fill();
+ g.fillStyle='#231b1a';g.beginPath();g.arc(x,y-44*s-b,9*s,Math.PI,0);g.fill();
+}
+function shade(g,lx,ly){if(!dark)return;const r=g.createRadialGradient(lx,ly,10,lx,ly,210);
+ r.addColorStop(0,'rgba(90,150,220,.12)');r.addColorStop(.35,'rgba(6,9,20,.6)');r.addColorStop(1,'rgba(6,9,20,.86)');g.fillStyle=r;g.fillRect(0,0,VW,VH)}
+const free=(x,y)=>x>.25&&y>.25&&x<W-.25&&y<D-.25&&!objs.some(o=>x>o.x-.25&&x<o.x+o.w+.25&&y>o.y-.25&&y<o.y+o.d+.25);
+
+function drawIso(g,p,t){
+ const P=(x,y,z=0)=>[250+(x-y)*30,140+(x+y)*15-z*36];
+ poly(g,[P(0,0),P(W,0),P(W,0,3),P(0,0,3)],'#5d7382');poly(g,[P(0,0),P(0,D),P(0,D,3),P(0,0,3)],'#4a5d6b');
+ g.save();const w=[P(3.2,0,1.5),P(5.4,0,1.5),P(5.4,0,2.75),P(3.2,0,2.75)];
+ const wp=()=>{g.beginPath();w.forEach((q,i)=>i?g.lineTo(...q):g.moveTo(...q));g.closePath()};wp();g.save();g.clip();city(g,340,85,80,85,p.x*7);g.restore();wp();
+ g.strokeStyle='#e9e2d2';g.lineWidth=3;g.stroke();g.restore();
+ for(let x=0;x<W;x++)for(let y=0;y<D;y++)poly(g,[P(x,y),P(x+1,y),P(x+1,y+1),P(x,y+1)],(x+y)%2?'#a97c52':'#b1845a');
+ poly(g,[P(2.6,2),P(4.7,2),P(4.7,4.6),P(2.6,4.6)],'#6c7f9c');
+ const box=o=>{const X=o.x+o.w,Y=o.y+o.d;
+  poly(g,[P(o.x,Y),P(X,Y),P(X,Y,o.h),P(o.x,Y,o.h)],rgb(o.c,.8));poly(g,[P(X,o.y),P(X,Y),P(X,Y,o.h),P(X,o.y,o.h)],rgb(o.c,.62));
+  poly(g,[P(o.x,o.y,o.h),P(X,o.y,o.h),P(X,Y,o.h),P(o.x,Y,o.h)],rgb(o.c,1.15));
+  if(o.n=='Desk')poly(g,[P(3.9,.5,.95),P(4.7,.5,.95),P(4.7,.5,1.5),P(3.9,.5,1.5)],'#9fd4f5')};
+ const front=o=>p.x>=o.x+o.w||p.y>=o.y+o.d;
+ objs.filter(front).forEach(box);person(g,...P(p.x,p.y),1,t,p.mv);objs.filter(o=>!front(o)).forEach(box);
+ shade(g,...P(4.3,.5,1.2));
+ objs.forEach(o=>{const q=P(o.x+o.w/2,o.y+o.d/2,o.h);text(g,o.n,q[0],q[1]-(o.n=='Desk'?28:8))});
+}
+function drawTop(g,p,t){
+ const P=(x,y,z=0)=>[56+x*56,125+y*42-z*34];
+ const R=(x,y,w,h,c)=>{g.fillStyle=c;g.fillRect(x,y,w,h)};
+ R(56,35,448,90,'#5d7382');g.save();g.beginPath();g.rect(240,48,115,52);g.clip();city(g,240,48,115,52,0);g.restore();g.strokeStyle='#e9e2d2';g.lineWidth=3;g.strokeRect(240,48,115,52);
+ for(let y=0;y<D;y++)R(56,125+y*42,448,42,y%2?'#a97c52':'#b1845a');
+ R(...P(2.6,2),118,109,'#6c7f9c');
+ const box=o=>{const a=P(o.x,o.y,o.h),b=P(o.x,o.y+o.d,o.h);R(b[0],b[1],o.w*56,o.h*34,rgb(o.c,.68));R(a[0],a[1],o.w*56,o.d*42,rgb(o.c,1.1));
+  if(o.n=='Desk')R(a[0]+40,a[1]+4,44,24,'#9fd4f5')};
+ const s=[...objs].sort((a,b)=>a.y+a.d-b.y-b.d),front=o=>p.y>=o.y+o.d;
+ s.filter(front).forEach(box);person(g,...P(p.x,p.y),1.1,t,p.mv);s.filter(o=>!front(o)).forEach(box);
+ shade(g,...P(4.3,.5,1.2));
+ s.forEach(o=>{const q=P(o.x+o.w/2,o.y+o.d,o.h);text(g,o.n,q[0],q[1]-6)});
+}
+function drawSide(g,p,t){
+ const U=110,cam=Math.max(0,Math.min(W*U-VW,p.x*U-VW/2)),fl=325;
+ g.fillStyle='#5d7382';g.fillRect(0,0,VW,fl);
+ const wx=3*U-cam;g.save();g.beginPath();g.rect(wx,60,290,130);g.clip();city(g,wx-40,60,370,130,cam*.35);g.restore();
+ g.strokeStyle='#e9e2d2';g.lineWidth=6;g.strokeRect(wx,60,290,130);
+ g.fillStyle='#a97c52';g.fillRect(0,fl,VW,VH-fl);g.fillStyle='#8b633f';g.fillRect(0,fl,VW,6);
+ objs.forEach(o=>{const x=o.s*U-cam,h=o.h*85;g.fillStyle=rgb(o.c,.95);g.fillRect(x,fl+12-h,o.sw*U,h);g.fillStyle=rgb(o.c,1.25);g.fillRect(x,fl+12-h,o.sw*U,8);
+  if(o.n=='Desk'){g.fillStyle='#9fd4f5';g.fillRect(x+75,fl+12-h-46,70,44)}});
+ person(g,p.x*U-cam,fl+38,1.7,t,p.mv);
+ g.fillStyle='#1c2430';for(const f of [150,820]){const x=f-cam*1.5+(f>500?120:0);g.beginPath();g.ellipse(x,VH+12,75,62,0,0,7);g.fill()}
+ shade(g,4.4*U-cam,230);
+ objs.forEach(o=>text(g,o.n,(o.s+o.sw/2)*U-cam,fl+12-o.h*85-(o.n=='Desk'?54:8)));
+}
+const views=[['iso',drawIso],['top',drawTop],['side',drawSide]].map(([id,draw])=>{
+ const c=document.getElementById(id);c.width=VW*2;c.height=VH*2;const g=c.getContext('2d');g.scale(2,2);
+ return{id,draw,g,p:{x:4.3,y:1.9,i:1,mv:false}}});
+let last=performance.now();
+function frame(now){const dt=Math.min(.05,(now-last)/1000);last=now;
+ for(const v of views){const p=v.p;let dx=0,dy=0;
+  if(manual){const h=(keys.r|0)-(keys.l|0),u=(keys.d|0)-(keys.u|0);
+   if(v.id=='iso'){dx=h+u;dy=u-h}else{dx=h;dy=v.id=='side'?0:u}
+  }else{const q=route[p.i];dx=q[0]-p.x;dy=q[1]-p.y;if(Math.hypot(dx,dy)<.08){p.i=(p.i+1)%route.length;dx=dy=0}}
+  const m=Math.hypot(dx,dy);p.mv=m>0;
+  if(m){const nx=p.x+dx/m*2.6*dt,ny=p.y+dy/m*2.6*dt;
+   if(v.id=='side')p.x=Math.max(.3,Math.min(W-.3,nx)),p.y=ny;else{if(free(nx,p.y))p.x=nx;if(free(p.x,ny))p.y=ny}}
+  v.g.fillStyle='#12161f';v.g.fillRect(0,0,VW,VH);v.draw(v.g,p,now/1000)}
+ requestAnimationFrame(frame)}
+requestAnimationFrame(frame);
+</script>
+</body>
+</html>
