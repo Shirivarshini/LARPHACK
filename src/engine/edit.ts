@@ -126,10 +126,14 @@ const elements = drawOrder(parts).map((part) => {
   return { part, element };
 });
 
+let laidOut = '';
+
 /** Puts each element over its object, cut to the six-sided outline a box has from this angle. */
 function layout() {
   const width = stage.clientWidth;
   const height = stage.clientHeight;
+  if (laidOut === `${width}x${height}`) return; // resizing blanks the canvas, so only do it when needed
+  laidOut = `${width}x${height}`;
   scene.resize(width, height);
   const unit = Math.max(VIEW_W / width, VIEW_H / height);
   const toScreen = (x: number, y: number, z: number) => {
@@ -154,14 +158,34 @@ function layout() {
 new ResizeObserver(layout).observe(stage);
 layout();
 
-const zoom = document.querySelector<HTMLButtonElement>('#zoom')!;
-zoom.addEventListener('click', () => {
-  const zoomed = stage.classList.toggle('zoomed');
-  zoom.textContent = zoomed ? 'Zoom out' : 'Zoom in';
+const view = document.querySelector<HTMLElement>('#view')!;
+const reset = document.querySelector<HTMLButtonElement>('#reset')!;
+const MAX_ZOOM = 5;
+let zoom = 1; // 1 fits the whole flat
+
+/** Zooms while keeping the spot under the pointer where it is. */
+function zoomTo(next: number, clientX: number, clientY: number) {
+  const before = stage.getBoundingClientRect();
+  const across = (clientX - before.left) / before.width;
+  const down = (clientY - before.top) / before.height;
+  zoom = Math.max(1, Math.min(MAX_ZOOM, next));
+  stage.style.width = stage.style.height = `${zoom * 100}%`;
+  reset.disabled = zoom === 1;
   layout();
-  const view = stage.parentElement!;
-  view.scrollTo((view.scrollWidth - view.clientWidth) / 2, (view.scrollHeight - view.clientHeight) / 2);
-});
+  const after = stage.getBoundingClientRect();
+  view.scrollLeft += after.left + across * after.width - clientX;
+  view.scrollTop += after.top + down * after.height - clientY;
+}
+view.addEventListener(
+  'wheel',
+  (e) => {
+    e.preventDefault(); // zoom instead of scrolling the page
+    const pixels = e.deltaMode === WheelEvent.DOM_DELTA_LINE ? e.deltaY * 33 : e.deltaY;
+    zoomTo(zoom * Math.exp(-pixels * (e.ctrlKey ? 0.01 : 0.002)), e.clientX, e.clientY);
+  },
+  { passive: false },
+);
+reset.addEventListener('click', () => zoomTo(1, 0, 0));
 
 let last = performance.now();
 requestAnimationFrame(function tick(now) {

@@ -10,7 +10,6 @@
       body { background: #10131f; color: #fff; font: 14px/1.4 system-ui, sans-serif; }
       #view { height: 100%; overflow: auto; }
       #stage { position: relative; width: 100%; height: 100%; }
-      #stage.zoomed { width: 250%; height: 250%; }
       canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
       .object { position: absolute; }
       .object:hover, .object.selected { background: rgb(255 200 87 / 45%); }
@@ -22,8 +21,8 @@
   <body>
     <div id="view"><div id="stage"><canvas id="room"></canvas></div></div>
     <div id="bar">
-      <button id="zoom" type="button">Zoom in</button>
-      <p id="info">Point at an object to see its name.</p>
+      <button id="reset" type="button" disabled>Whole flat</button>
+      <p id="info">Scroll to zoom. Point at an object to see its name.</p>
     </div>
     <script type="module" src="/src/engine/edit.ts"></script>
   </body>
