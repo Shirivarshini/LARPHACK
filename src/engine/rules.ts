@@ -291,7 +291,7 @@ function promptFor(run: Run): GameState['prompt'] {
   if (station === 'desk') {
     if (run.work < 100) {
       const speed = streakSpeed(run);
-      const label = speed >= 1.1 ? `Focus x${speed.toFixed(1)}. Q saves but breaks it` : 'Hold E to work, Q to save';
+      const label = speed >= 1.1 ? `Hold E to keep focus x${speed.toFixed(1)}. Q saves but breaks it` : 'Hold E to work, Q to save';
       return { station, label, progress: run.work / 100 };
     }
     if (disaster === 'wifi_down') return { station, label: 'No Wi-Fi. Fix the router', progress: 0 };

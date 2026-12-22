@@ -12,7 +12,9 @@ export function HudOverlay({ game }: { game: GameHandle }) {
   return (
     <>
       <Hud state={state} />
-      {state.result && <EndScreen result={state.result} actions={game.actions} />}
+      {state.result && (
+        <EndScreen result={state.result} timeLeft={state.timeLeft} actions={game.actions} />
+      )}
     </>
   );
 }

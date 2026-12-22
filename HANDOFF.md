@@ -13,5 +13,6 @@ Keep this short: what landed, what's next, what you need from the other person.
 
 ## Person B (UI)
 - Landed (slice 1): title screen, HUD and end screen.
-- Next: move the prompt box so it doesn't cover the power bank, and hide the E key when E does nothing ("Laptop is dead", "No power", "No Wi-Fi", "Charging", "Stay here"). Add "M: mute" to the title screen. Then the near miss and C to S grade from `docs/DESIGN.md`.
-- Needs: nothing.
+- Landed (slice 2): prompt moved clear of the power bank, E key shown only when it does something, event popups, controls list, score with a local high score.
+- Not done: pause and mute. Pause needs `pause()`/`resume()` in `GameActions` (frozen contract, needs both of us). Mute now exists as the engine's M key, so add it to the controls list.
+- Needs: nothing. The HUD reads the prompt labels "Hold E …" / "Press E …" to decide when to show the key.
