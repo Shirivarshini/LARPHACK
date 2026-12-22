@@ -9,6 +9,7 @@ import '../../styles/hud.css';
 
 const base: GameState = { ...titleState, phase: 'playing', clock: '10:48 PM', work: 46, savedWork: 30, battery: 55 };
 const desk: GameState = { ...base, openStation: 'desk', prompt: { station: 'desk', label: 'Hold E to work, Q to save', progress: 0.46 } };
+const washer: GameState = { ...base, room: 'laundry', openStation: 'washer' };
 const cases: Record<string, GameState> = {
   laptop: desk,
   'laptop-crashed': { ...desk, disaster: 'file_crash', work: 30, prompt: { station: 'desk', label: 'Press E to reopen the file', progress: 0 } },
@@ -38,6 +39,13 @@ const cases: Record<string, GameState> = {
   'printer-printing': { ...base, openStation: 'printer', hardCopy: { step: 'printing', progress: 0.5 } },
   'printer-no-power': { ...base, openStation: 'printer', disaster: 'power_cut', powerOn: false, hardCopy: { step: 'printing', progress: 0.5 } },
   'printer-printed': { ...base, openStation: 'printer', hardCopy: { step: 'printed', progress: 1 } },
+  'washer-empty': { ...washer, washing: { step: 'empty', progress: 0 } },
+  'washer-loaded': { ...washer, washing: { step: 'loaded', progress: 0 } },
+  'washer-soaped': { ...washer, washing: { step: 'soaped', progress: 0 } },
+  'washer-running': { ...washer, washing: { step: 'running', progress: 0.4 } },
+  'washer-no-power': { ...washer, disaster: 'power_cut', powerOn: false, washing: { step: 'running', progress: 0.4 } },
+  'washer-done': { ...washer, washing: { step: 'done', progress: 1 } },
+  'washer-finished': { ...washer, tasks: washer.tasks.map((t) => (t.id === 'laundry' ? { ...t, done: true } : t)) },
 };
 
 const log: string[] = [];

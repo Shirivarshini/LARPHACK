@@ -8,6 +8,7 @@ import { Laptop } from './Laptop';
 import { Printer } from './Printer';
 import { Router } from './Router';
 import { Stove } from './Stove';
+import { Washer } from './Washer';
 
 /** The desk shows the laptop, until there are pages to staple and file. */
 function Desk(props: CloseUpProps) {
@@ -15,13 +16,14 @@ function Desk(props: CloseUpProps) {
   return step === 'carrying' || step === 'stapled' ? <Desktop {...props} /> : <Laptop {...props} />;
 }
 
-const screens: Partial<Record<StationId, ComponentType<CloseUpProps>>> = {
+const screens: Record<StationId, ComponentType<CloseUpProps>> = {
   desk: Desk,
   breaker: Breaker,
   charger: Charger,
   router: Router,
   printer: Printer,
   stove: Stove,
+  washer: Washer,
 };
 
 /** The full-screen 2D view of whatever object is open, if any. */

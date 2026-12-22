@@ -74,6 +74,8 @@ export function createSfx(): Sfx {
     },
     cook: () => hiss(3200, 0, 0.3, 0.35),
     eat: () => notes([330, 392, 494, 659], 0.08, 0.2),
+    laundry: () => hiss(700, 0, 0.25, 0.5),
+    wash: () => notes([587, 784, 988], 0.12, 0.2, 'sine'),
     open: () => tone('sine', 420, 620, 0, 0.09, 0.3),
     save: () => notes([880, 1175], 0.06, 0.12, 'sine'),
     charge: () => tone('sine', 180, 520, 0, 0.4, 0.4),

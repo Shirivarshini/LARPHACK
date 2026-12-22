@@ -13,6 +13,10 @@ function describe(prev: GameState, next: GameState): string | null {
     if (next.hardCopy.step === 'ready') return 'Submitted online. Now print it.';
     if (next.hardCopy.step === 'printed') return 'Your pages are ready.';
   }
+  if (prev.washing.step !== next.washing.step) {
+    if (next.washing.step === 'done') return 'The wash is done. Go and collect it.';
+    if (prev.washing.step === 'done') return 'Laundry done. One less thing.';
+  }
   if (next.hunger - prev.hunger >= 5) return 'Dinner eaten. Much better.';
   if (prev.hunger >= 25 && next.hunger < 25) return 'You are hungry. Cook something.';
   const lost = Math.round(prev.work - next.work);

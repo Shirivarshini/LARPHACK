@@ -22,7 +22,7 @@ function Dev() {
               `work     ${state.work.toFixed(0)}%  saved ${state.savedWork.toFixed(0)}%`,
               `battery  ${state.battery.toFixed(0)}%${state.charging ? '  charging' : ''}`,
               `disaster ${state.disaster ?? 'none'}`,
-              `room     ${state.room}  food ${state.hunger.toFixed(0)}%  cooking ${state.cooking.step}`,
+              `room     ${state.room}  food ${state.hunger.toFixed(0)}%  cooking ${state.cooking.step}  washing ${state.washing.step}`,
               `open     ${state.openStation ?? 'nothing'}  router ${state.router}`,
               state.murphy ? `Murphy (${state.murphy.source}): ${state.murphy.line}` : '',
               state.prompt ? `> ${state.prompt.label}  ${(state.prompt.progress * 100).toFixed(0)}%` : '',

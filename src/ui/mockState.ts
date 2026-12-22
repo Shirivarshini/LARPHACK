@@ -22,6 +22,7 @@ export const titleState: GameState = {
   hunger: 100,
   tasks: [
     { id: 'submit', label: 'Submit the assignment', done: false },
+    { id: 'hardcopy', label: 'Hand in a hard copy', done: false },
     { id: 'dinner', label: 'Eat dinner', done: false },
     { id: 'laundry', label: 'Do the laundry', done: false },
   ],

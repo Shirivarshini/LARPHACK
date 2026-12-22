@@ -13,6 +13,7 @@
 .closeup-wall { background-image: url('../assets/closeup-wall.webp'); }
 .closeup-shelf { background-image: url('../assets/closeup-shelf.webp'); }
 .closeup-kitchen { background-image: url('../assets/closeup-kitchen.webp'); }
+.closeup-laundry { background-image: url('../assets/closeup-laundry.webp'); }
 @keyframes closeup-in { from { opacity: 0; scale: 1.06; } }
 
 /* The safe area: clear of the clock and status on top, and the prompt and work bar below. */

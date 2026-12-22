@@ -31,6 +31,9 @@ const MEAL = 60;
 const BOIL_SECONDS = 5;
 const NOODLE_SECONDS = 5;
 
+// Laundry
+const WASH_SECONDS = 20; // long enough to go back and write
+
 // Murphy
 const FIRST_STRIKE = 30; // act 1 is calm
 const LAST_STRETCH = 150; // act 3 starts here
@@ -60,6 +63,7 @@ export const STATIONS: { id: StationId; room: RoomId; x: number; y: number; faci
   { id: 'router', room: 'bedroom', x: 7.1, y: 1.4, facing: Math.PI },
   { id: 'printer', room: 'bedroom', x: 2.7, y: 4.4, facing: 0 },
   { id: 'stove', room: 'kitchen', x: 4, y: 1.5, facing: Math.PI },
+  { id: 'washer', room: 'laundry', x: 2.15, y: 1.6, facing: Math.PI },
 ];
 
 /** Where the player is. */
@@ -77,7 +81,7 @@ export interface Controls {
 /** Things that just happened, for sound effects. */
 export type GameEvent =
   | 'warning' | 'strike' | 'dodge' | 'fixed'
-  | 'open' | 'submit' | 'print' | 'staple' | 'cook' | 'eat' | 'save' | 'charge' | 'pickup' | 'dead' | 'win' | 'lose';
+  | 'open' | 'submit' | 'print' | 'staple' | 'cook' | 'eat' | 'laundry' | 'wash' | 'save' | 'charge' | 'pickup' | 'dead' | 'win' | 'lose';
 
 /** Everything the rules track. The UI only ever sees the GameState made by toState(). */
 export interface Run {
@@ -93,6 +97,8 @@ export interface Run {
   hunger: number;
   cooking: GameState['cooking'];
   dinnerDone: boolean;
+  washing: GameState['washing'];
+  laundryDone: boolean;
   room: RoomId;
   station: StationId | null; // the object within reach
   openStation: StationId | null; // the close-up on screen
@@ -129,6 +135,8 @@ export const newRun = (previous: GameResult | null = null): Run => ({
   hunger: HUNGER_START,
   cooking: { step: 'empty', progress: 0 },
   dinnerDone: false,
+  washing: { step: 'empty', progress: 0 },
+  laundryDone: false,
   room: 'bedroom',
   station: null,
   openStation: null,
@@ -223,6 +231,8 @@ export function mainAction(run: Run): StationAction | null {
       return run.router === 'unplugged' ? 'router_plug' : 'router_unplug';
     case 'stove':
       return cookingAction(run);
+    case 'washer':
+      return washingAction(run);
     default:
       return null;
   }
@@ -241,6 +251,22 @@ function cookingAction({ cooking }: Run): StationAction | null {
       return null;
     case 'ready':
       return 'eat';
+  }
+}
+
+/** The next laundry step, or null while it washes or once there is nothing left to wash. */
+function washingAction({ washing, laundryDone }: Run): StationAction | null {
+  switch (washing.step) {
+    case 'empty':
+      return laundryDone ? null : 'load';
+    case 'loaded':
+      return 'add_soap';
+    case 'soaped':
+      return 'start_wash';
+    case 'running':
+      return null;
+    case 'done':
+      return 'collect';
   }
 }
 
@@ -391,6 +417,23 @@ function doAction(run: Run, action: StationAction) {
       };
       run.events.push('cook');
       return;
+    case 'load':
+    case 'add_soap':
+    case 'start_wash':
+    case 'collect':
+      if (at !== 'washer' || washingAction(run) !== action) return;
+      if (action === 'collect') {
+        run.washing = { step: 'empty', progress: 0 };
+        run.laundryDone = true;
+        run.events.push('fixed');
+        return;
+      }
+      run.washing = {
+        step: action === 'load' ? 'loaded' : action === 'add_soap' ? 'soaped' : 'running',
+        progress: 0,
+      };
+      run.events.push(action === 'start_wash' ? 'wash' : 'laundry');
+      return;
   }
 }
 
@@ -407,6 +450,15 @@ function stepKitchen(run: Run, dt: number) {
       run.events.push('cook');
     }
   }
+}
+
+/** A power cut pauses the wash. */
+function stepWasher(run: Run, dt: number) {
+  if (run.washing.step !== 'running' || run.disaster === 'power_cut') return;
+  run.washing.progress = Math.min(1, run.washing.progress + dt / WASH_SECONDS);
+  if (run.washing.progress < 1) return;
+  run.washing.step = 'done';
+  run.events.push('wash');
 }
 
 /** The work is in, so nothing that threatens it matters any more. */
@@ -457,6 +509,7 @@ export function stepRun(run: Run, player: Position, controls: Controls, dt: numb
   stepKitchen(run, dt);
   stepMurphy(run, dt);
   stepPrinter(run, dt);
+  stepWasher(run, dt);
 
   const canType = run.openStation === 'desk' && run.laptopOn && run.disaster !== 'file_crash';
   run.working = canType && controls.hold === 'write' && run.work < 100;
@@ -543,8 +596,21 @@ function promptFor(run: Run): GameState['prompt'] {
       }[step];
       return say(next);
     }
-    default:
-      return null;
+    case 'washer': {
+      const { step, progress } = run.washing;
+      if (step === 'running') {
+        return say(disaster === 'power_cut' ? 'No power. The wash is paused' : 'Washing. Come back later', progress);
+      }
+      if (step === 'empty' && run.laundryDone) return say('Laundry is done');
+      if (!isOpen) return say(step === 'done' ? 'Press E to get your clothes' : 'Press E to do the laundry');
+      const next = {
+        empty: 'Press E to load the clothes',
+        loaded: 'Press E to add soap',
+        soaped: 'Press E to start the wash',
+        done: 'Press E to take the clothes out',
+      }[step];
+      return say(next);
+    }
   }
 }
 
@@ -574,6 +640,12 @@ const HARD_COPY_LABELS: Record<GameState['hardCopy']['step'], string> = {
   filed: 'Hand in a hard copy',
 };
 
+function laundryLabel({ washing, laundryDone }: Run): string {
+  if (laundryDone) return 'Do the laundry';
+  if (washing.step === 'running') return `Laundry is washing (${Math.floor(washing.progress * 100)}%)`;
+  return washing.step === 'done' ? 'Collect the laundry' : 'Do the laundry';
+}
+
 export function toState(run: Run, phase: GameState['phase']): GameState {
   const playing = phase === 'playing';
   return {
@@ -602,9 +674,8 @@ export function toState(run: Run, phase: GameState['phase']): GameState {
       { id: 'submit', label: 'Submit the assignment', done: isSubmitted(run) },
       { id: 'hardcopy', label: HARD_COPY_LABELS[run.hardCopy.step], done: run.hardCopy.step === 'filed' },
       { id: 'dinner', label: 'Eat dinner', done: run.dinnerDone },
+      { id: 'laundry', label: laundryLabel(run), done: run.laundryDone },
     ],
-
-    // Contract v2 stand-in. Slice 6 replaces it with real values.
-    washing: { step: 'empty', progress: 0 },
+    washing: { ...run.washing },
   };
 }

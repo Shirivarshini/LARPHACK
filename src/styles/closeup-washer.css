@@ -1,0 +1,728 @@
+/* Washing machine close-up. Every class starts with washer- */
+
+.washer-scene {
+  position: relative;
+  width: min(100%, 1120px);
+  height: 100%;
+  display: grid;
+  grid-template-rows: minmax(0, 1fr) auto;
+  place-items: center;
+  gap: clamp(6px, 1.5vh, 16px);
+  padding: clamp(2px, 0.6vh, 8px) 0;
+  box-sizing: border-box;
+}
+
+.washer-workspace {
+  position: relative;
+  width: 100%;
+  max-width: 1080px;
+  height: 100%;
+  max-height: 680px;
+  display: grid;
+  grid-template-columns: minmax(150px, 0.85fr) minmax(280px, 1.35fr) minmax(170px, 0.9fr);
+  align-items: end;
+  gap: clamp(10px, 2vw, 28px);
+  padding: clamp(12px, 2vh, 26px) clamp(14px, 2.2vw, 30px) 22px;
+  box-sizing: border-box;
+  border-radius: 18px;
+  background:
+    radial-gradient(ellipse 68% 60% at 50% 8%, rgb(255 200 87 / 0.16), transparent 64%),
+    repeating-linear-gradient(
+      90deg,
+      rgb(243 239 228 / 0.025) 0 1px,
+      transparent 1px 72px
+    ),
+    linear-gradient(180deg, #1b2336 0%, #131a2a 74%, #0d1320 100%);
+  box-shadow:
+    0 22px 48px rgb(8 10 16 / 0.6),
+    inset 0 1px 0 rgb(243 239 228 / 0.08);
+}
+
+.washer-floor {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 22px;
+  border-radius: 0 0 18px 18px;
+  background:
+    repeating-linear-gradient(
+      90deg,
+      rgb(243 239 228 / 0.05) 0 2px,
+      transparent 2px 96px
+    ),
+    linear-gradient(180deg, #323746 0%, #222633 55%, #161922 100%);
+  border-top: 2px solid rgb(255 200 87 / 0.22);
+  box-shadow: inset 0 -4px 10px rgb(0 0 0 / 0.45);
+}
+
+.washer-col-left,
+.washer-col-center,
+.washer-col-right {
+  position: relative;
+  z-index: 2;
+  min-width: 0;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-end;
+}
+
+.washer-col-right {
+  justify-content: space-between;
+  gap: clamp(8px, 1.4vh, 18px);
+}
+
+/* Shared interactive object button (>= 88x88px) */
+.washer-obj-btn {
+  position: relative;
+  min-width: 88px;
+  min-height: 88px;
+  padding: 6px;
+  box-sizing: border-box;
+  border: 2px solid transparent;
+  border-radius: 16px;
+  background: transparent;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  cursor: default;
+  transition:
+    transform 0.18s ease,
+    border-color 0.2s ease,
+    background-color 0.2s ease,
+    box-shadow 0.2s ease;
+}
+
+.washer-obj-btn:disabled {
+  opacity: 0.96;
+}
+
+.washer-obj-btn:focus-visible {
+  outline: 3px solid var(--amber);
+  outline-offset: 3px;
+}
+
+.washer-active {
+  cursor: pointer;
+  border-color: rgb(255 200 87 / 0.92);
+  background: rgb(255 200 87 / 0.13);
+  box-shadow: 0 0 0 4px rgb(255 200 87 / 0.18);
+  animation: washer-glow-pulse 1.75s ease-in-out infinite;
+}
+
+.washer-active:hover {
+  background: rgb(255 200 87 / 0.22);
+  border-color: var(--amber);
+  transform: translateY(-2px) scale(1.03);
+}
+
+.washer-active:active {
+  transform: scale(0.97);
+}
+
+@keyframes washer-glow-pulse {
+  0%, 100% {
+    box-shadow: 0 0 0 3px rgb(255 200 87 / 0.16), 0 0 18px rgb(255 200 87 / 0.26);
+  }
+  50% {
+    box-shadow: 0 0 0 8px rgb(255 200 87 / 0.32), 0 0 28px rgb(255 200 87 / 0.46);
+  }
+}
+
+.washer-action-tag {
+  padding: 3px 10px;
+  border-radius: 99px;
+  background: var(--amber);
+  color: var(--ink);
+  font: 700 12px/1.2 'Segoe UI', system-ui, sans-serif;
+  white-space: nowrap;
+  box-shadow: 0 3px 8px rgb(6 8 14 / 0.5);
+}
+
+/* Front-loading washing machine */
+.washer-machine {
+  position: relative;
+  width: min(100%, clamp(304px, 46vh, 440px));
+  max-height: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+.washer-machine-running {
+  animation: washer-shake 0.32s linear infinite;
+}
+
+@keyframes washer-shake {
+  0%, 100% { transform: translate(0, 0) rotate(0deg); }
+  25% { transform: translate(-1.4px, 0.5px) rotate(-0.22deg); }
+  50% { transform: translate(1.2px, -0.5px) rotate(0.18deg); }
+  75% { transform: translate(-0.8px, -0.4px) rotate(-0.14deg); }
+}
+
+.washer-panel {
+  position: relative;
+  width: 100%;
+  min-height: 96px;
+  padding: 4px clamp(10px, 1.4vw, 18px);
+  box-sizing: border-box;
+  display: grid;
+  grid-template-columns: 0.9fr 1fr auto;
+  align-items: center;
+  gap: clamp(8px, 1vw, 14px);
+  border-radius: 16px 16px 4px 4px;
+  background: linear-gradient(180deg, #e7e3d9 0%, #cfc9bc 68%, #b3ada0 100%);
+  border: 3px solid var(--ink);
+  border-bottom-width: 2.5px;
+  box-shadow:
+    inset 0 3px 0 rgb(255 255 255 / 0.55),
+    0 4px 12px rgb(6 8 14 / 0.35);
+}
+
+/* Soap drawer on left of control panel */
+.washer-drawer {
+  position: relative;
+  height: clamp(46px, 6vh, 58px);
+  border-radius: 8px;
+  background: linear-gradient(180deg, #f1ede4 0%, #d4cec1 100%);
+  border: 2.5px solid var(--ink);
+  box-shadow: inset 0 2px 0 rgb(255 255 255 / 0.65);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-end;
+  padding-bottom: 8px;
+  box-sizing: border-box;
+}
+
+.washer-drawer-recess {
+  width: 58%;
+  height: 8px;
+  border-radius: 99px;
+  background: #4e5668;
+  border: 1.5px solid var(--ink);
+}
+
+.washer-drawer-dot {
+  position: absolute;
+  top: 7px;
+  right: 8px;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #8a92a3;
+  border: 1.5px solid var(--ink);
+}
+
+.washer-drawer-soaped .washer-drawer-dot {
+  background: #52c7ff;
+  box-shadow: 0 0 8px rgb(82 199 255 / 0.75);
+}
+
+/* Small digital display in center of control panel */
+.washer-display {
+  height: clamp(46px, 6vh, 58px);
+  padding: 0 10px;
+  box-sizing: border-box;
+  border-radius: 8px;
+  background: linear-gradient(180deg, #101622 0%, #192235 100%);
+  border: 2.5px solid var(--ink);
+  box-shadow:
+    inset 0 2px 8px rgb(0 0 0 / 0.72),
+    0 1px 0 rgb(255 255 255 / 0.4);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+}
+
+.washer-display-dark {
+  background: #0d1018;
+}
+
+.washer-led {
+  flex-shrink: 0;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--amber);
+  box-shadow: 0 0 8px var(--amber);
+}
+
+.washer-machine-done .washer-led {
+  background: #52d681;
+  box-shadow: 0 0 8px #52d681;
+}
+
+.washer-led-off {
+  background: #252b38;
+  box-shadow: none;
+}
+
+.washer-display-text {
+  font: 700 clamp(14px, 1.6vw, 19px)/1 var(--mono);
+  letter-spacing: 0.06em;
+  color: var(--amber);
+  text-shadow: 0 0 10px rgb(255 200 87 / 0.45);
+}
+
+.washer-machine-done .washer-display-text {
+  color: #7ee8a3;
+  text-shadow: 0 0 10px rgb(126 232 163 / 0.45);
+}
+
+/* Start button on right of control panel (>= 88x88px) */
+.washer-start-bay {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.washer-start-btn {
+  width: 88px;
+  height: 88px;
+  border-radius: 50%;
+  padding: 4px;
+}
+
+.washer-start-cap {
+  width: 56px;
+  height: 56px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 28%, #f2a14a 0%, #d86e22 65%, #9c4812 100%);
+  border: 3px solid var(--ink);
+  box-shadow:
+    0 5px 10px rgb(6 8 14 / 0.48),
+    inset 0 2px 3px rgb(255 255 255 / 0.42);
+  display: grid;
+  place-items: center;
+}
+
+.washer-start-btn:disabled .washer-start-cap {
+  background: radial-gradient(circle at 35% 28%, #6d778c 0%, #4b5466 65%, #323947 100%);
+}
+
+.washer-start-running .washer-start-cap {
+  background: radial-gradient(circle at 35% 28%, #52c7ff 0%, #2482b5 65%, #165175 100%);
+  box-shadow:
+    0 0 14px rgb(82 199 255 / 0.55),
+    inset 0 2px 3px rgb(255 255 255 / 0.4);
+}
+
+.washer-start-icon {
+  width: 24px;
+  height: 24px;
+  fill: var(--paper);
+  stroke: var(--ink);
+  stroke-width: 1.5;
+  stroke-linejoin: round;
+}
+
+.washer-start-btn .washer-action-tag {
+  position: absolute;
+  bottom: -2px;
+  left: 50%;
+  translate: -50% 0;
+}
+
+/* Washing machine main cabinet body */
+.washer-body {
+  position: relative;
+  width: 100%;
+  padding: clamp(10px, 1.8vh, 22px) clamp(14px, 2vw, 26px) clamp(8px, 1.2vh, 14px);
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: clamp(6px, 1vh, 12px);
+  border-radius: 4px 4px 12px 12px;
+  background: linear-gradient(180deg, #dbd6cb 0%, #c4beb2 72%, #a6a094 100%);
+  border: 3px solid var(--ink);
+  border-top: 0;
+  box-shadow:
+    0 18px 30px rgb(6 8 14 / 0.62),
+    inset 0 -6px 0 rgb(0 0 0 / 0.14);
+}
+
+.washer-door-wrap {
+  position: relative;
+  width: clamp(168px, 27vh, 260px);
+  aspect-ratio: 1;
+  display: grid;
+  place-items: center;
+}
+
+.washer-progress-overlay {
+  position: absolute;
+  inset: -6px;
+  pointer-events: none;
+  z-index: 3;
+}
+
+.washer-progress-ring {
+  width: 100%;
+  height: 100%;
+  transform: rotate(-90deg);
+}
+
+.washer-ring-track {
+  fill: none;
+  stroke: rgb(20 22 26 / 0.35);
+  stroke-width: 10;
+}
+
+.washer-ring-fill {
+  fill: none;
+  stroke: var(--amber);
+  stroke-width: 10;
+  stroke-linecap: round;
+  filter: drop-shadow(0 0 6px rgb(255 200 87 / 0.55));
+  transition: stroke-dashoffset 0.25s ease;
+}
+
+.washer-ring-paused {
+  stroke: #7a8396;
+  filter: none;
+}
+
+.washer-door-btn {
+  width: 100%;
+  height: 100%;
+  padding: 2px;
+  border-radius: 50%;
+}
+
+.washer-door-svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  filter: drop-shadow(0 8px 14px rgb(6 8 14 / 0.42));
+}
+
+.washer-door-tag {
+  position: absolute;
+  bottom: 8px;
+  left: 50%;
+  translate: -50% 0;
+}
+
+/* Drum wash animations */
+.washer-tumble {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: washer-drum-spin 1.8s linear infinite;
+}
+
+@keyframes washer-drum-spin {
+  from { transform: rotate(0deg); }
+  to { transform: rotate(360deg); }
+}
+
+.washer-water-wave {
+  animation: washer-slosh 1.5s ease-in-out infinite alternate;
+}
+
+@keyframes washer-slosh {
+  from { transform: translate(-10px, 2px); }
+  to { transform: translate(10px, -3px); }
+}
+
+.washer-foam-group {
+  animation: washer-foam-bob 1.1s ease-in-out infinite alternate;
+}
+
+@keyframes washer-foam-bob {
+  from { transform: translateY(2px); }
+  to { transform: translateY(-4px); }
+}
+
+.washer-kickplate {
+  width: 100%;
+  height: clamp(18px, 2.4vh, 26px);
+  padding: 0 12px;
+  box-sizing: border-box;
+  border-radius: 6px;
+  background: linear-gradient(180deg, #9f998d 0%, #837e73 100%);
+  border: 2px solid var(--ink);
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+}
+
+.washer-filter-hatch {
+  width: 38px;
+  height: 11px;
+  border-radius: 3px;
+  background: #b9b3a7;
+  border: 1.5px solid var(--ink);
+}
+
+.washer-feet {
+  width: 82%;
+  display: flex;
+  justify-content: space-between;
+}
+
+.washer-foot {
+  width: 34px;
+  height: 10px;
+  border-radius: 0 0 6px 6px;
+  background: var(--ink);
+  border: 1px solid rgb(243 239 228 / 0.08);
+  border-top: 0;
+}
+
+/* Left: Laundry basket */
+.washer-basket-btn {
+  width: clamp(138px, 16vw, 198px);
+  padding: 6px 6px 4px;
+}
+
+.washer-basket-svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  filter: drop-shadow(0 10px 16px rgb(6 8 14 / 0.56));
+}
+
+/* Right top: Paper care-label card */
+.washer-card {
+  position: relative;
+  width: clamp(176px, 19vw, 236px);
+  padding: clamp(10px, 1.5vh, 14px) clamp(12px, 1.4vw, 16px);
+  box-sizing: border-box;
+  border-radius: 5px;
+  background: var(--paper);
+  color: var(--ink);
+  transform: rotate(1.4deg);
+  box-shadow:
+    0 12px 24px rgb(6 8 14 / 0.52),
+    inset 0 0 0 1px rgb(20 22 26 / 0.14);
+}
+
+.washer-card-stitch {
+  position: absolute;
+  top: 5px;
+  left: 10px;
+  right: 10px;
+  height: 0;
+  border-top: 2px dashed rgb(20 22 26 / 0.22);
+}
+
+.washer-card-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin: 4px 0 8px;
+  padding-bottom: 5px;
+  border-bottom: 2px solid rgb(20 22 26 / 0.2);
+}
+
+.washer-card-title {
+  margin: 0;
+  font: 700 13px/1.2 var(--mono);
+  color: var(--ink);
+}
+
+.washer-card-symbol {
+  width: 24px;
+  height: 17px;
+  color: rgb(20 22 26 / 0.72);
+}
+
+.washer-card-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 7px 10px;
+}
+
+.washer-step {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font: 600 clamp(12px, 1.1vw, 14px)/1.2 'Segoe UI', system-ui, sans-serif;
+  color: rgb(20 22 26 / 0.7);
+}
+
+.washer-step-box {
+  flex-shrink: 0;
+  width: 17px;
+  height: 17px;
+  border-radius: 4px;
+  border: 2px solid rgb(20 22 26 / 0.45);
+  background: rgb(255 255 255 / 0.55);
+  display: grid;
+  place-items: center;
+}
+
+.washer-step-current {
+  color: var(--ink);
+  font-weight: 700;
+}
+
+.washer-step-current .washer-step-box {
+  border-color: var(--red);
+  background: rgb(255 200 87 / 0.55);
+}
+
+.washer-step-done {
+  color: rgb(20 22 26 / 0.5);
+}
+
+.washer-step-done .washer-step-text {
+  text-decoration: line-through;
+  text-decoration-thickness: 2px;
+}
+
+.washer-step-done .washer-step-box {
+  border-color: #1f7a44;
+  background: #1f7a44;
+}
+
+.washer-step-tick {
+  width: 12px;
+  height: 12px;
+  fill: none;
+  stroke: var(--paper);
+  stroke-width: 2.6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+/* Right bottom: Detergent bottle ("Soap (probably)") */
+.washer-soap-btn {
+  width: clamp(138px, 14.5vw, 178px);
+  padding: 6px 6px 4px;
+}
+
+.washer-soap-wrap {
+  position: relative;
+  display: block;
+  width: 100%;
+  filter: drop-shadow(0 10px 16px rgb(6 8 14 / 0.56));
+}
+
+.washer-soap-svg {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+.washer-soap-label {
+  position: absolute;
+  left: 11%;
+  right: 26%;
+  top: 41%;
+  bottom: 13%;
+  padding: 5px 4px;
+  box-sizing: border-box;
+  border-radius: 6px;
+  background: var(--paper);
+  border: 2px solid var(--ink);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  text-align: center;
+}
+
+.washer-soap-stripe {
+  width: 100%;
+  height: 5px;
+  border-radius: 2px;
+  background: #23314c;
+  margin-bottom: 2px;
+}
+
+.washer-soap-title {
+  font: 800 clamp(12px, 1.25vw, 16px)/1.05 'Segoe UI', system-ui, sans-serif;
+  color: var(--ink);
+}
+
+.washer-soap-sub {
+  font: 700 clamp(9px, 0.82vw, 11px)/1.1 var(--mono);
+  color: var(--red);
+  white-space: nowrap;
+}
+
+/* Status line */
+.washer-status {
+  margin: 0;
+  padding: clamp(7px, 1.1vh, 11px) clamp(16px, 2vw, 24px);
+  border-radius: 8px;
+  background: rgb(20 22 26 / 0.88);
+  border: 2px solid rgb(243 239 228 / 0.16);
+  color: var(--paper);
+  font: 600 clamp(15px, 1.45vw, 18px)/1.3 'Segoe UI', system-ui, sans-serif;
+  text-align: center;
+  box-shadow: 0 8px 20px rgb(6 8 14 / 0.45);
+}
+
+.washer-phase-empty .washer-status,
+.washer-phase-loaded .washer-status,
+.washer-phase-soaped .washer-status,
+.washer-phase-done .washer-status {
+  border-color: rgb(255 200 87 / 0.62);
+  color: var(--amber);
+}
+
+.washer-phase-no-power .washer-status {
+  border-color: rgb(255 154 143 / 0.55);
+  color: var(--red-light);
+}
+
+/* Compact viewport fit (1000x700) */
+@media (max-height: 740px) {
+  .washer-workspace {
+    padding: 10px 14px 18px;
+    gap: 12px;
+  }
+
+  .washer-panel {
+    min-height: 92px;
+  }
+
+  .washer-door-wrap {
+    width: clamp(160px, 25vh, 208px);
+  }
+
+  .washer-body {
+    padding: 8px 14px 8px;
+    gap: 6px;
+  }
+
+  .washer-basket-btn {
+    width: clamp(128px, 14vw, 160px);
+  }
+
+  .washer-soap-btn {
+    width: clamp(128px, 13.5vw, 154px);
+  }
+
+  .washer-card {
+    padding: 8px 10px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .washer-active,
+  .washer-machine-running,
+  .washer-tumble,
+  .washer-water-wave,
+  .washer-foam-group {
+    animation: none;
+  }
+
+  .washer-obj-btn,
+  .washer-ring-fill {
+    transition: none;
+  }
+}

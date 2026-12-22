@@ -41,7 +41,7 @@
 
 .hud-notices {
   position: absolute;
-  top: 112px;
+  top: 16px;
   left: 16px;
   right: 16px;
   display: grid;
@@ -71,7 +71,7 @@
 .hud-food.low .food { background: var(--red-light); }
 .hud-food.low span { color: var(--red-light); font-weight: 700; }
 
-.hud .hud-tasks { position: absolute; top: 96px; left: 16px; padding: 10px 14px; background: var(--paper); color: var(--ink); border-radius: 2px; box-shadow: 0 6px 16px rgb(0 0 0 / 0.35); rotate: -1deg; }
+.hud .hud-tasks { position: absolute; top: 116px; right: 16px; padding: 10px 14px; background: var(--paper); color: var(--ink); border-radius: 2px; box-shadow: 0 6px 16px rgb(0 0 0 / 0.35); rotate: 1deg; }
 .hud-tasks h2 { margin: 0 0 4px; font: 700 13px var(--mono); }
 .hud .hud-tasks ul { list-style: none; }
 .hud-tasks li { display: flex; align-items: center; gap: 8px; padding: 2px 0; }

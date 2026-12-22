@@ -3,7 +3,7 @@ import type { RoomId, StationId } from '../types/game';
 // Room layouts. In every room x runs along the back wall, y comes toward the camera, z is up. Units are tiles.
 
 export type Rgb = [number, number, number];
-export type Glow = 'lamp' | 'laptop' | 'router' | 'charger' | 'flame' | 'printer';
+export type Glow = 'lamp' | 'laptop' | 'router' | 'charger' | 'flame' | 'printer' | 'washer';
 /** [x, y, z, width, depth, height, colour, glow] */
 export type Box = [number, number, number, number, number, number, Rgb, Glow?];
 /** Floor area the player can't enter: [x, y, width, depth] */
@@ -67,15 +67,6 @@ const BEDROOM: Furniture[] = [
       [6.85, 0.44, 1.42, 0.04, 0.04, 0.36, BLACK],
       [7.3, 0.44, 1.42, 0.04, 0.04, 0.36, BLACK],
       [6.95, 0.8, 1.33, 0.1, 0.02, 0.06, GREEN, 'router'],
-    ],
-  },
-  {
-    // Laundry basket
-    footprint: [5, 3.4, 1.1, 1.1],
-    boxes: [
-      [5, 3.4, 0, 1.1, 1.1, 0.7, [84, 140, 126]],
-      [5.1, 3.5, 0.7, 0.45, 0.9, 0.26, [224, 150, 90]],
-      [5.55, 3.55, 0.7, 0.45, 0.8, 0.18, [232, 226, 212]],
     ],
   },
   {
@@ -180,26 +171,96 @@ const KITCHEN: Furniture[] = [
   },
 ];
 
+const TEAL: Rgb = [84, 140, 126];
+const SLATE: Rgb = [92, 112, 124];
+
+const LAUNDRY: Furniture[] = [
+  {
+    // Washing machine. Its round door is drawn in scene.ts.
+    station: 'washer',
+    footprint: [2.3, 0.2, 1.4, 1],
+    boxes: [
+      [2.3, 0.2, 0, 1.4, 0.96, 1.4, CREAM],
+      [2.36, 1.14, 1.12, 1.28, 0.03, 0.2, SLATE],
+      [2.44, 1.16, 1.16, 0.34, 0.03, 0.12, CREAM],
+      [3.38, 1.16, 1.17, 0.14, 0.03, 0.1, GREEN, 'washer'],
+    ],
+  },
+  {
+    // Basket. The dirty clothes in it are drawn in scene.ts.
+    station: 'washer',
+    footprint: [0.95, 0.3, 1.05, 0.95],
+    boxes: [[0.95, 0.3, 0, 1.05, 0.95, 0.65, TEAL]],
+  },
+  {
+    // Sink cabinet
+    footprint: [4.1, 0.2, 1.7, 0.9],
+    boxes: [
+      [4.1, 0.2, 0, 1.7, 0.86, 0.9, SLATE],
+      [4.05, 0.2, 0.9, 1.8, 0.92, 0.08, CREAM],
+      [4.5, 0.36, 0.97, 0.9, 0.56, 0.03, STEEL],
+      [4.91, 0.24, 0.98, 0.07, 0.07, 0.4, STEEL],
+      [4.91, 0.24, 1.34, 0.07, 0.3, 0.06, STEEL],
+    ],
+  },
+  {
+    // Shelf with soap and folded towels
+    footprint: null,
+    boxes: [
+      [2.2, 0, 1.95, 2.6, 0.42, 0.08, WOOD],
+      [2.4, 0.08, 2.03, 0.26, 0.22, 0.42, [255, 200, 87]],
+      [2.78, 0.08, 2.03, 0.22, 0.2, 0.32, [196, 78, 68]],
+      [3.5, 0.05, 2.03, 0.6, 0.32, 0.12, TEAL],
+      [3.52, 0.05, 2.15, 0.56, 0.32, 0.12, CREAM],
+      [3.54, 0.05, 2.27, 0.52, 0.32, 0.12, [224, 150, 90]],
+    ],
+  },
+  {
+    // Drying rack
+    footprint: [4.6, 3.6, 2, 0.9],
+    boxes: [
+      [4.6, 3.6, 0, 0.07, 0.07, 1.15, STEEL],
+      [6.53, 3.6, 0, 0.07, 0.07, 1.15, STEEL],
+      [4.6, 4.43, 0, 0.07, 0.07, 1.15, STEEL],
+      [6.53, 4.43, 0, 0.07, 0.07, 1.15, STEEL],
+      [4.6, 3.6, 1.12, 2, 0.06, 0.06, STEEL],
+      [4.6, 4.44, 1.12, 2, 0.06, 0.06, STEEL],
+      [4.85, 3.58, 0.5, 0.6, 0.1, 0.7, [116, 138, 182]],
+      [5.7, 3.58, 0.62, 0.55, 0.1, 0.58, CREAM],
+      [5.1, 4.42, 0.55, 0.8, 0.1, 0.65, [196, 78, 68]],
+    ],
+  },
+  {
+    // Hanging bulb
+    footprint: null,
+    boxes: [
+      [6.12, 2.42, 2.6, 0.04, 0.04, 0.4, METAL],
+      [6, 2.3, 2.36, 0.28, 0.28, 0.24, [255, 226, 170], 'lamp'],
+    ],
+  },
+];
+
 interface Room {
   furniture: Furniture[];
   lamp: { x: number; y: number; z: number; power: number };
 }
 
-/** Rooms stand in a row, joined by doors. */
-export const ROOM_ORDER: RoomId[] = ['bedroom', 'kitchen'];
-export const ROOM_SPACING = 9.5;
+/** Rooms stand in a row. Each pair shares a wall with a doorway in it. */
+export const ROOM_ORDER: RoomId[] = ['bedroom', 'kitchen', 'laundry'];
+export const WALL_T = 0.15;
+export const ROOM_SPACING = ROOM_W + WALL_T;
 
 export const ROOMS: Record<RoomId, Room> = {
   bedroom: { furniture: BEDROOM, lamp: { x: 5.12, y: 0.95, z: 1.75, power: 24 } },
   kitchen: { furniture: KITCHEN, lamp: { x: 4.45, y: 3.4, z: 2.1, power: 30 } },
-  laundry: { furniture: [], lamp: { x: 4, y: 3, z: 2.1, power: 30 } }, // built in slice 6
+  laundry: { furniture: LAUNDRY, lamp: { x: 5.2, y: 2.6, z: 2.1, power: 30 } },
 };
 
 /** Each door is on the right edge of one room and the left wall of the next. */
 export const DOOR_Y = 2.8;
 const DOOR_REACH = 0.6;
-const LEFT = { at: 0.35, arrive: 0.8 };
-const RIGHT = { at: ROOM_W - 0.35, arrive: ROOM_W - 0.8 };
+const LEFT = { at: 0.3, arrive: 0.6 };
+const RIGHT = { at: ROOM_W - 0.3, arrive: ROOM_W - 0.6 };
 
 export interface Door {
   to: RoomId;
