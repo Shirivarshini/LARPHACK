@@ -1,9 +1,8 @@
-// Asks Gemini to play Murphy. Runs on the server only, so the API key never reaches the browser.
+// Asks a model on Groq to play Murphy. Runs on the server only, so the API key never reaches the browser.
 
-const ENDPOINT = 'https://generativelanguage.googleapis.com/v1beta/interactions';
-const MODEL = 'gemini-3.5-flash-lite';
+const ENDPOINT = 'https://api.groq.com/openai/v1/chat/completions';
+const MODEL = 'openai/gpt-oss-120b';
 const TIMEOUT_MS = 5000; // the game gives up at 5500
-const SECOND_TRY_MS = 2000; // the free tier is sometimes slow, so ask again rather than wait
 const MAX_LINE = 110;
 const MOODS = [
   'fake sympathy',
@@ -42,11 +41,12 @@ const SCHEMA = {
     line: { type: 'string', description: 'The taunt, at most 14 words.' },
   },
   required: ['disaster', 'line'],
+  additionalProperties: false,
 };
 
 const isDisaster = (v: unknown): v is Disaster => DISASTERS.includes(v as Disaster);
 
-/** Keeps only the known fields, so the endpoint can't be used to send Gemini anything else. */
+/** Keeps only the known fields, so the endpoint can't be used to send the model anything else. */
 export function cleanFacts(input: unknown): Record<string, unknown> | null {
   if (typeof input !== 'object' || input === null) return null;
   const raw = input as Record<string, unknown>;
@@ -62,58 +62,32 @@ export function cleanFacts(input: unknown): Record<string, unknown> | null {
   return facts;
 }
 
-/** Pulls the model's text out of an Interactions API response. */
-function outputText(body: unknown): string {
-  const steps = (body as { steps?: { type?: string; content?: { type?: string; text?: string }[] }[] }).steps ?? [];
-  return steps
-    .filter((step) => step.type === 'model_output')
-    .flatMap((step) => step.content ?? [])
-    .map((part) => (part.type === 'text' ? (part.text ?? '') : ''))
-    .join('');
-}
-
-/** Throws if Gemini is slow, unreachable, or answers with anything unusable. */
+/** Throws if Groq is slow, unreachable, or answers with anything unusable. */
 export async function askMurphy(facts: Record<string, unknown>, apiKey: string): Promise<MurphyReply> {
   const mood = MOODS[Math.floor(Math.random() * MOODS.length)];
-  const input = JSON.stringify({ ...facts, mood });
-  const done = new AbortController();
-  const signal = AbortSignal.any([done.signal, AbortSignal.timeout(TIMEOUT_MS)]);
-  const secondTry = async () => {
-    await new Promise((resolve) => setTimeout(resolve, SECOND_TRY_MS));
-    signal.throwIfAborted();
-    return requestTaunt(input, apiKey, signal);
-  };
-  try {
-    return await Promise.any([requestTaunt(input, apiKey, signal), secondTry()]);
-  } catch (error) {
-    throw error instanceof AggregateError ? error.errors[0] : error;
-  } finally {
-    done.abort(); // stops whichever try is still running
-  }
-}
-
-async function requestTaunt(input: string, apiKey: string, signal: AbortSignal): Promise<MurphyReply> {
   const response = await fetch(ENDPOINT, {
     method: 'POST',
-    headers: {
-      'Content-Type': 'application/json',
-      'x-goog-api-key': apiKey,
-      'Api-Revision': '2026-05-20',
-    },
+    headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${apiKey}` },
     body: JSON.stringify({
       model: MODEL,
-      system_instruction: INSTRUCTIONS,
-      input,
-      response_format: { type: 'text', mime_type: 'application/json', schema: SCHEMA },
-      generation_config: { thinking_level: 'minimal', max_output_tokens: 200 },
-      store: false,
+      messages: [
+        { role: 'system', content: INSTRUCTIONS },
+        { role: 'user', content: JSON.stringify({ ...facts, mood }) },
+      ],
+      response_format: { type: 'json_schema', json_schema: { name: 'murphy', strict: true, schema: SCHEMA } },
+      reasoning_effort: 'low',
+      max_completion_tokens: 600, // includes the thinking
     }),
-    signal,
+    signal: AbortSignal.timeout(TIMEOUT_MS),
   });
-  if (!response.ok) throw new Error(`Gemini answered ${response.status}`);
+  if (!response.ok) {
+    const reason = (await response.text()).match(/"message":\s*"([^"]{1,200})/)?.[1];
+    throw new Error(`Groq answered ${response.status}${reason ? `: ${reason}` : ''}`);
+  }
 
-  const reply = JSON.parse(outputText(await response.json())) as Partial<MurphyReply>;
+  const body = (await response.json()) as { choices?: { message?: { content?: string } }[] };
+  const reply = JSON.parse(body.choices?.[0]?.message?.content ?? '{}') as Partial<MurphyReply>;
   const line = typeof reply.line === 'string' ? reply.line.replace(/\s+/g, ' ').trim() : '';
-  if (!isDisaster(reply.disaster) || !line || line.length > MAX_LINE) throw new Error('Gemini sent an unusable reply');
+  if (!isDisaster(reply.disaster) || !line || line.length > MAX_LINE) throw new Error('Groq sent an unusable reply');
   return { disaster: reply.disaster, line };
 }

@@ -9,7 +9,7 @@ export async function POST(request: Request): Promise<Response> {
   const fail = (status: number) => new Response(null, { status });
   // Other websites can't send this type without permission, which keeps them off the key.
   if (!request.headers.get('content-type')?.startsWith('application/json')) return fail(415);
-  const apiKey = process.env.GEMINI_API_KEY;
+  const apiKey = process.env.GROQ_API_KEY;
   if (!apiKey) return fail(204); // no key: the game uses its own rules
 
   const now = Date.now();

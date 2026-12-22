@@ -10,8 +10,8 @@ Status notes for the next session. The project is built solo now; the slice plan
 - Mute: the M key, handled by the engine. There is no `muted` in the contract, so the UI can't show it.
 - Balance: `WORK_RATE` in `src/engine/rules.ts` is the main difficulty knob.
 - Preview: `/engine-dev.html` on the dev server.
-- Landed (slice 3): AI Murphy. About 7s before each strike the game asks Gemini (`gemini-3.5-flash-lite`) which disaster to use and what to say. If it is slow, wrong or missing, the rules take over. `murphy.source` says which one spoke (`ai` or `rules`), if the UI wants to show it.
-- AI setup: make a file called `.env` in the project folder with one line, `GEMINI_API_KEY=your-key`. Never commit it (git already ignores it). Without it the game still works, on rules.
+- Landed (slice 3): AI Murphy. About 7s before each strike the game asks a model on Groq (`openai/gpt-oss-120b`) which disaster to use and what to say. If it is slow, wrong or missing, the rules take over. `murphy.source` says which one spoke (`ai` or `rules`), if the UI wants to show it.
+- AI setup: make a file called `.env` in the project folder with one line, `GROQ_API_KEY=your-key`. Never commit it (git already ignores it). Without it the game still works, on rules.
 - AI limits: the proxy lives in `server/` and runs inside `npm run dev` and `npm run preview`. A static host won't run it, so a deployed copy uses rules until we add a server function.
 - Landed (slice 4): click an object to walk to it and open it. `openStation`, `router`, `open`, `close`, `act` and `hold` are real for the desk, charger, breaker and router.
 - Close-up rules:
@@ -23,7 +23,7 @@ Status notes for the next session. The project is built solo now; the slice plan
 - Rooms live in `ROOMS` and `ROOM_ORDER` in `src/engine/room.ts`. `ROOM_AT` says where each room stands and `DOORS` how they connect. Walls and floors are drawn in `src/engine/scene.ts`.
 - Food starts at 70% and drops 0.3% a second. Below 25% work is half speed. Noodles give 60%.
 - Landed (slice 5b): the hard copy ending. Submitting sets `hardCopy.step` to `ready` instead of winning. Then print, take the pages, staple, and file them in the drawer to win. Printing takes 6s and a power cut pauses it.
-- After submitting, Murphy can only cut the power, and Gemini isn't asked any more. Once the pages are printed he can only talk.
+- After submitting, Murphy can only cut the power, and the AI isn't asked any more. Once the pages are printed he can only talk.
 - Landed (slice 6): the laundry room. Load, add soap, start, then come back to collect. A wash takes 20s and a power cut pauses it. It can be done once a night.
 - The three rooms are one flat, sharing low walls with doorways. The flat is an L: the bedroom is the corner, the laundry is on its right and the kitchen is in front of it. Clicking an object or floor in any room walks there. Only the room you are in has a full-strength lamp with shadows.
 - The camera follows the player's room. Scroll (or + and -) zooms: 0 is the whole flat, 0.5 is this room and its neighbour (the default), 1 is this room alone. See `viewFor` in `src/engine/scene.ts`.

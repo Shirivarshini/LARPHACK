@@ -52,7 +52,7 @@ export function murphyPlugin(apiKey: string | undefined): Plugin {
 
   const attach = (server: { middlewares: { use(path: string, fn: typeof handle): unknown } }) => {
     server.middlewares.use('/api/murphy', handle);
-    if (!apiKey) console.info('[murphy] No GEMINI_API_KEY in .env, so Murphy runs on rules.');
+    if (!apiKey) console.info('[murphy] No GROQ_API_KEY in .env, so Murphy runs on rules.');
   };
   return { name: 'murphy-proxy', configureServer: attach, configurePreviewServer: attach };
 }
