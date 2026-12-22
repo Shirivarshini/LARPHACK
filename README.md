@@ -10,7 +10,7 @@ A 3D browser game built for the LARPATHON hackathon. One night takes five minute
 
 ## Murphy is a live AI
 
-Before most strikes, the game sends Google Gemini a few facts about your night: your progress, your unsaved work, your battery and how long since you last saved. Murphy picks the disaster that punishes your weakest habit and writes a taunt that hints at what's coming.
+Before most strikes, the game sends an AI model on Groq a few facts about your night: your progress, your unsaved work, your battery and how long since you last saved. Murphy picks the disaster that punishes your weakest habit and writes a taunt that hints at what's coming.
 
 | Your habit | What Murphy does | How to fix it |
 |---|---|---|
@@ -20,7 +20,7 @@ Before most strikes, the game sends Google Gemini a few facts about your night: 
 
 You get a three-second warning. React in time, such as by saving before a crash, and you dodge it. Dodge twice and Murphy loses his temper, then breaks two things at once.
 
-If Gemini is slow or there's no API key, built-in rules take over and the night carries on.
+If the AI is slow or there's no API key, built-in rules take over and the night carries on.
 
 ## Play it
 
@@ -35,10 +35,10 @@ npm run dev
 
 Then open http://localhost:5173 in a desktop browser.
 
-**To turn on the AI**, create a file called `.env` in the project folder with your own Gemini API key, then restart the game:
+**To turn on the AI**, create a file called `.env` in the project folder with your own Groq API key, then restart the game:
 
 ```
-GEMINI_API_KEY=your-key-here
+GROQ_API_KEY=your-key-here
 ```
 
 The key stays on the local server and is never sent to the browser. Git ignores `.env`, so it won't be committed.
@@ -85,7 +85,7 @@ Wins are graded from C to S. You can unlock posters, lamps and hoodies, collect 
 - **Three.js** for the flat, characters and lighting
 - **React** and **TypeScript** for the menus, on-screen info and close-ups
 - **Vite** for the dev server and build
-- **Google Gemini** (`gemini-3.5-flash-lite`) for Murphy
+- **Groq** (`openai/gpt-oss-120b`) for Murphy
 
 ## Project layout
 
@@ -94,7 +94,7 @@ Wins are graded from C to S. You can unlock posters, lamps and hoodies, collect 
 | `src/engine` | Rules, movement, 3D scene and sound |
 | `src/ui` | Title screen, on-screen info, close-ups and end screen |
 | `src/types/game.ts` | The shared contract between the two |
-| `server` | The small proxy that talks to Gemini |
+| `server` | The small proxy that talks to Groq |
 | `docs` | Design notes and plans |
 
 `npm run build` checks the types and builds the game. `npm run preview` then serves that build with the AI still connected. On a plain static host the game works, but Murphy uses the built-in rules.
