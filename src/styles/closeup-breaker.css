@@ -1,0 +1,471 @@
+/* Breaker box close-up. Every class starts with breaker- */
+
+.breaker-scene {
+  width: 100%;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: clamp(10px, 2vh, 18px);
+}
+
+.breaker-stage-wrap {
+  flex: 1;
+  min-height: 0;
+  width: 100%;
+  container-type: size;
+  display: grid;
+  place-items: center;
+}
+
+.breaker-assembly {
+  width: min(100cqw, 860px, calc(100cqh * 1.56));
+  aspect-ratio: 1.56 / 1;
+  display: grid;
+  grid-template-columns: 22% 78%;
+  align-items: stretch;
+  position: relative;
+  filter: drop-shadow(0 24px 36px rgb(7 10 20 / 0.65));
+}
+
+/* Open metal door on the left */
+.breaker-door {
+  position: relative;
+  margin: 3% 0;
+  background: linear-gradient(105deg, #4b5361 0%, #5c6575 45%, #3d4450 100%);
+  border: 3px solid #282e38;
+  border-right: 0;
+  border-radius: 12px 0 0 12px;
+  box-shadow:
+    inset 4px 4px 0 rgb(255 235 200 / 0.09),
+    inset -8px 0 14px rgb(10 13 22 / 0.45);
+  display: flex;
+  padding: 8%;
+  box-sizing: border-box;
+  transition: filter 0.25s ease;
+}
+
+.breaker-door-inner {
+  width: 100%;
+  height: 100%;
+  border: 2px solid rgb(20 24 34 / 0.45);
+  border-radius: 6px;
+  background: linear-gradient(135deg, #3e4552, #323844);
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.breaker-door-latch {
+  position: absolute;
+  left: 12%;
+  top: 50%;
+  translate: 0 -50%;
+  width: 14%;
+  height: 16%;
+  border-radius: 4px;
+  background: #232833;
+  box-shadow: inset 0 2px 3px rgb(0 0 0 / 0.5);
+}
+
+.breaker-door-chart {
+  width: 52%;
+  height: 36%;
+  margin-left: 16%;
+  padding: 10% 12%;
+  box-sizing: border-box;
+  border-radius: 3px;
+  background: rgb(243 239 228 / 0.78);
+  display: flex;
+  flex-direction: column;
+  justify-content: space-around;
+  rotate: -2deg;
+  box-shadow: 0 2px 4px rgb(10 13 22 / 0.35);
+}
+
+.breaker-door-chart span {
+  display: block;
+  height: 3px;
+  border-radius: 2px;
+  background: rgb(20 22 26 / 0.45);
+}
+
+.breaker-door-chart span:nth-child(2) {
+  width: 72%;
+}
+
+.breaker-door-chart span:nth-child(3) {
+  width: 85%;
+}
+
+.breaker-hinge {
+  position: absolute;
+  right: -7px;
+  width: 14px;
+  height: 11%;
+  border-radius: 4px;
+  background: linear-gradient(90deg, #757f8f, #3f4754);
+  border: 2px solid #232833;
+  z-index: 3;
+}
+
+.breaker-hinge-top { top: 14%; }
+.breaker-hinge-bottom { bottom: 14%; }
+
+/* Main metal breaker box */
+.breaker-box {
+  position: relative;
+  background:
+    radial-gradient(circle at 18% 12%, rgb(255 210 140 / 0.14), transparent 55%),
+    linear-gradient(155deg, #6b7483 0%, #555e6d 52%, #444c59 100%);
+  border: 3px solid #262c36;
+  border-radius: 14px;
+  padding: 3.5% 5% 4.5%;
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  gap: 3.5%;
+  box-shadow:
+    inset 3px 3px 0 rgb(255 236 204 / 0.16),
+    inset -4px -5px 0 rgb(15 19 29 / 0.45);
+  container-type: inline-size;
+  transition: filter 0.25s ease;
+}
+
+/* Dim the box when power is cut, while keeping the tripped switch bright */
+.breaker-scene-dim .breaker-door {
+  filter: brightness(0.62) saturate(0.8);
+}
+
+.breaker-scene-dim .breaker-box {
+  background:
+    linear-gradient(155deg, #4b525e 0%, #3a404b 52%, #2e333d 100%);
+  box-shadow:
+    inset 2px 2px 0 rgb(255 255 255 / 0.06),
+    inset -4px -5px 0 rgb(8 10 16 / 0.6);
+}
+
+.breaker-scene-dim .breaker-header {
+  opacity: 0.72;
+}
+
+.breaker-scene-dim .breaker-slot:not(.breaker-slot-tripped) {
+  opacity: 0.58;
+  filter: brightness(0.78);
+}
+
+/* Corner screws */
+.breaker-screw {
+  position: absolute;
+  width: clamp(12px, 2.6cqi, 18px);
+  height: clamp(12px, 2.6cqi, 18px);
+  pointer-events: none;
+}
+
+.breaker-screw-tl { top: 2.2%; left: 1.8%; }
+.breaker-screw-tr { top: 2.2%; right: 1.8%; }
+.breaker-screw-bl { bottom: 2.2%; left: 1.8%; }
+.breaker-screw-br { bottom: 2.2%; right: 1.8%; }
+
+/* Top faceplate header */
+.breaker-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 3%;
+  min-height: 0;
+}
+
+.breaker-badge {
+  display: flex;
+  align-items: center;
+  gap: clamp(8px, 2cqi, 14px);
+}
+
+.breaker-warning-svg {
+  width: clamp(28px, 7cqi, 46px);
+  height: auto;
+  flex-shrink: 0;
+  filter: drop-shadow(0 2px 3px rgb(10 13 22 / 0.45));
+}
+
+.breaker-plate-text {
+  display: flex;
+  flex-direction: column;
+  line-height: 1.1;
+}
+
+.breaker-plate-title {
+  font: 800 clamp(12px, 2.8cqi, 20px)/1.1 var(--mono);
+  letter-spacing: 0.06em;
+  color: var(--paper);
+  text-shadow: 0 1px 0 rgb(10 13 22 / 0.6);
+}
+
+.breaker-plate-sub {
+  font: 600 clamp(10px, 1.9cqi, 13px)/1.2 var(--mono);
+  color: rgb(243 239 228 / 0.72);
+}
+
+.breaker-serial {
+  padding: 0.5cqi 1.5cqi;
+  border-radius: 4px;
+  background: rgb(20 22 26 / 0.45);
+  border: 1px solid rgb(243 239 228 / 0.14);
+  font: 700 clamp(10px, 1.9cqi, 13px) var(--mono);
+  color: rgb(243 239 228 / 0.78);
+}
+
+/* Recessed breaker bay */
+.breaker-bay {
+  flex: 1;
+  min-height: 0;
+  background: linear-gradient(180deg, #212630 0%, #2a303d 100%);
+  border: 3px solid #171b22;
+  border-radius: 10px;
+  padding: 3.2% 3.6%;
+  box-sizing: border-box;
+  box-shadow:
+    inset 0 6px 14px rgb(5 7 14 / 0.65),
+    0 2px 0 rgb(255 255 255 / 0.1);
+  display: flex;
+}
+
+.breaker-grid {
+  width: 100%;
+  height: 100%;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-rows: repeat(2, minmax(0, 1fr));
+  gap: 3.5% 4%;
+}
+
+/* Individual switch slot */
+.breaker-slot {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: space-between;
+  padding: 6% 6% 7%;
+  border-radius: 8px;
+  background: linear-gradient(180deg, #323947 0%, #292f3b 100%);
+  border: 2px solid #1a1f28;
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.08);
+  transition: opacity 0.25s ease, filter 0.25s ease, box-shadow 0.25s ease;
+}
+
+.breaker-slot-tripped {
+  background: linear-gradient(180deg, #433136 0%, #31252c 100%);
+  border-color: var(--amber);
+  box-shadow:
+    0 0 0 2px rgb(255 200 87 / 0.45),
+    0 0 24px rgb(255 120 75 / 0.4),
+    inset 0 1px 0 rgb(255 220 170 / 0.25);
+  z-index: 2;
+}
+
+/* Status lamp */
+.breaker-lamp {
+  width: clamp(9px, 2cqi, 13px);
+  height: clamp(9px, 2cqi, 13px);
+  border-radius: 50%;
+  border: 2px solid #151922;
+  flex-shrink: 0;
+}
+
+.breaker-lamp-green {
+  background: radial-gradient(circle at 35% 35%, #b8ffd0, #34c769 65%, #1d7a40);
+  box-shadow: 0 0 8px rgb(52 199 105 / 0.75);
+}
+
+.breaker-lamp-red {
+  background: radial-gradient(circle at 35% 35%, #ffc9c2, #ff4b3e 60%, var(--red));
+  box-shadow: 0 0 12px rgb(255 75 62 / 0.95), 0 0 22px rgb(255 75 62 / 0.6);
+  animation: breaker-blink 0.9s ease-in-out infinite;
+}
+
+@keyframes breaker-blink {
+  0%, 100% {
+    opacity: 1;
+    box-shadow: 0 0 12px rgb(255 75 62 / 0.95), 0 0 24px rgb(255 75 62 / 0.65);
+  }
+  50% {
+    opacity: 0.28;
+    box-shadow: 0 0 3px rgb(255 75 62 / 0.35);
+  }
+}
+
+/* Chunky rocker switch button */
+.breaker-switch {
+  position: relative;
+  width: clamp(46px, 11.5cqi, 72px);
+  height: clamp(54px, 14.5cqi, 88px);
+  padding: 0;
+  border: 2px solid #14171f;
+  border-radius: 7px;
+  background: linear-gradient(180deg, #1b1f29 0%, #232936 50%, #171b24 100%);
+  box-shadow:
+    inset 0 4px 8px rgb(0 0 0 / 0.65),
+    0 2px 0 rgb(255 255 255 / 0.08);
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: space-between;
+  transition: transform 0.12s ease, border-color 0.15s ease;
+}
+
+.breaker-switch:hover {
+  border-color: rgb(243 239 228 / 0.35);
+}
+
+.breaker-switch-down {
+  border-color: var(--amber);
+  box-shadow:
+    inset 0 4px 8px rgb(0 0 0 / 0.65),
+    0 0 14px rgb(255 200 87 / 0.45);
+}
+
+.breaker-switch-down:hover {
+  transform: translateY(-2px);
+}
+
+.breaker-switch-wiggle-a {
+  animation: breaker-wiggle-a 0.28s ease-in-out;
+}
+
+.breaker-switch-wiggle-b {
+  animation: breaker-wiggle-b 0.28s ease-in-out;
+}
+
+@keyframes breaker-wiggle-a {
+  0% { transform: translateX(0) rotate(0deg); }
+  25% { transform: translateX(-3px) rotate(-2.5deg); }
+  55% { transform: translateX(3px) rotate(2.5deg); }
+  80% { transform: translateX(-1.5px) rotate(-1deg); }
+  100% { transform: translateX(0) rotate(0deg); }
+}
+
+@keyframes breaker-wiggle-b {
+  0% { transform: translateX(0) rotate(0deg); }
+  25% { transform: translateX(-3px) rotate(-2.5deg); }
+  55% { transform: translateX(3px) rotate(2.5deg); }
+  80% { transform: translateX(-1.5px) rotate(-1deg); }
+  100% { transform: translateX(0) rotate(0deg); }
+}
+
+.breaker-mark {
+  font: 700 clamp(8px, 1.5cqi, 10px)/1 var(--mono);
+  padding: 3px 0;
+  color: rgb(243 239 228 / 0.42);
+  pointer-events: none;
+}
+
+.breaker-switch-up .breaker-mark-on {
+  color: #7ee3a2;
+}
+
+.breaker-switch-down .breaker-mark-off {
+  color: var(--red-light);
+}
+
+/* Tactile toggle lever */
+.breaker-toggle {
+  position: absolute;
+  left: 10%;
+  right: 10%;
+  height: 46%;
+  border-radius: 5px;
+  border: 2px solid #14171f;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  pointer-events: none;
+  transition: top 0.16s cubic-bezier(0.2, 0.8, 0.2, 1), background 0.16s ease;
+}
+
+.breaker-switch-up .breaker-toggle {
+  top: 12%;
+  background: linear-gradient(180deg, #98a2b3 0%, #727c8d 55%, #555e6e 100%);
+  box-shadow:
+    inset 0 2px 0 rgb(255 255 255 / 0.42),
+    0 6px 6px rgb(6 8 14 / 0.65);
+}
+
+.breaker-switch-down .breaker-toggle {
+  top: 42%;
+  background: linear-gradient(180deg, #ff7b47 0%, #e04f26 55%, var(--red) 100%);
+  box-shadow:
+    inset 0 2px 0 rgb(255 220 190 / 0.45),
+    0 -5px 6px rgb(6 8 14 / 0.6);
+}
+
+.breaker-toggle-grip {
+  width: 68%;
+  height: 5px;
+  border-radius: 2px;
+  background: rgb(20 22 26 / 0.35);
+  box-shadow: 0 1px 0 rgb(255 255 255 / 0.25);
+}
+
+/* Handwritten-looking paper label */
+.breaker-label {
+  max-width: 100%;
+  padding: 2px clamp(6px, 1.6cqi, 11px);
+  border-radius: 2px;
+  background: var(--paper);
+  color: var(--ink);
+  font: italic 700 clamp(10px, 2.2cqi, 15px)/1.25 'Segoe Print', 'Bradley Hand', 'Chalkboard SE', Georgia, serif;
+  white-space: nowrap;
+  box-shadow: 0 2px 4px rgb(8 10 18 / 0.45);
+  pointer-events: none;
+}
+
+.breaker-label-fan { rotate: -1.6deg; }
+.breaker-label-lights { rotate: 1.2deg; }
+.breaker-label-room-power { rotate: -0.9deg; }
+.breaker-label-kitchen { rotate: 1.5deg; }
+.breaker-label-geyser { rotate: -1.3deg; }
+.breaker-label-mystery { rotate: 0.8deg; }
+
+.breaker-slot-tripped .breaker-label {
+  background: #fff5dc;
+  box-shadow: 0 0 0 2px var(--amber), 0 3px 6px rgb(8 10 18 / 0.5);
+}
+
+/* Status line below the box */
+.breaker-caption {
+  margin: 0;
+  padding: 8px 18px;
+  border-radius: 6px;
+  background: rgb(20 22 26 / 0.82);
+  color: var(--paper);
+  font: 600 clamp(14px, 1.9vh, 17px)/1.35 'Segoe UI', system-ui, sans-serif;
+  text-align: center;
+}
+
+.breaker-caption-alert {
+  background: var(--amber);
+  color: var(--ink);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .breaker-lamp-red {
+    animation: none;
+    opacity: 1;
+  }
+  .breaker-switch-wiggle-a,
+  .breaker-switch-wiggle-b {
+    animation: none;
+  }
+  .breaker-door,
+  .breaker-box,
+  .breaker-slot,
+  .breaker-switch,
+  .breaker-toggle {
+    transition: none;
+  }
+}

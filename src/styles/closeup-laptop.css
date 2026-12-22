@@ -1,0 +1,469 @@
+/* Laptop close-up. Every class starts with laptop- */
+
+.laptop-shell {
+  width: min(100%, 980px);
+  height: min(100%, 720px);
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  filter: drop-shadow(0 24px 36px rgb(7 10 18 / 0.65));
+}
+
+.laptop-lid {
+  position: relative;
+  width: 94%;
+  flex: 1 1 auto;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  padding: clamp(10px, 1.8vh, 18px) clamp(12px, 1.8vw, 22px) clamp(10px, 1.6vh, 16px);
+  box-sizing: border-box;
+  border-radius: 18px 18px 6px 6px;
+  background: linear-gradient(180deg, #252d40 0%, #171c28 18%, #121620 100%);
+  border: 2px solid #2e3850;
+  border-bottom: 0;
+  box-shadow:
+    inset 0 2px 0 rgb(255 200 87 / 0.2),
+    inset 0 0 0 1px rgb(255 255 255 / 0.04);
+}
+
+.laptop-camera {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  height: 12px;
+  margin-bottom: clamp(6px, 1vh, 10px);
+  flex-shrink: 0;
+}
+
+.laptop-camera-lens {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 35%, #4a5b7a, #0b0e14 70%);
+  box-shadow: 0 0 0 2px #262f42;
+}
+
+.laptop-camera-led {
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: var(--amber);
+  box-shadow: 0 0 6px rgb(255 200 87 / 0.75);
+}
+
+.laptop-camera-led-off {
+  background: #232a38;
+  box-shadow: none;
+}
+
+.laptop-screen {
+  flex: 1 1 auto;
+  min-height: 0;
+  width: 100%;
+  border-radius: 8px;
+  overflow: hidden;
+  border: 2px solid #0b0e15;
+  box-shadow: inset 0 2px 10px rgb(0 0 0 / 0.35);
+}
+
+/* Editor view */
+.laptop-editor {
+  display: flex;
+  flex-direction: column;
+  background: #1d2434;
+  color: var(--paper);
+}
+
+.laptop-toolbar {
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: clamp(6px, 1vh, 10px) clamp(10px, 1.4vw, 16px);
+  background: #252e42;
+  border-bottom: 2px solid #161c2a;
+}
+
+.laptop-file {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  color: var(--paper);
+}
+
+.laptop-file-icon {
+  flex-shrink: 0;
+  color: var(--amber);
+}
+
+.laptop-filename {
+  font: 600 clamp(12px, 1.4vw, 14px) var(--mono);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.laptop-toolbar-right {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-shrink: 0;
+}
+
+.laptop-status {
+  padding: 4px 10px;
+  border-radius: 999px;
+  font: 600 clamp(11px, 1.25vw, 13px) var(--mono);
+  white-space: nowrap;
+}
+
+.laptop-status-saved {
+  background: rgb(243 239 228 / 0.1);
+  color: rgb(243 239 228 / 0.75);
+}
+
+.laptop-status-unsaved {
+  background: rgb(255 200 87 / 0.18);
+  color: var(--amber);
+  box-shadow: inset 0 0 0 1px rgb(255 200 87 / 0.45);
+}
+
+.laptop-save {
+  padding: 6px 14px;
+  border: 0;
+  border-radius: 6px;
+  background: var(--amber);
+  color: var(--ink);
+  font: 700 clamp(12px, 1.3vw, 14px) 'Segoe UI', system-ui, sans-serif;
+  cursor: pointer;
+  box-shadow: 0 2px 0 #a86f16;
+  transition: transform 0.08s ease, background-color 0.12s ease;
+}
+
+.laptop-save:hover:not(:disabled) {
+  background: #ffd67a;
+}
+
+.laptop-save:active:not(:disabled) {
+  transform: translateY(2px);
+  box-shadow: 0 0 0 #a86f16;
+}
+
+.laptop-save:disabled {
+  background: #343f58;
+  color: rgb(243 239 228 / 0.42);
+  box-shadow: none;
+  cursor: not-allowed;
+}
+
+.laptop-workspace {
+  flex: 1 1 auto;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) clamp(185px, 27%, 250px);
+  gap: clamp(10px, 1.5vw, 16px);
+  padding: clamp(10px, 1.6vh, 18px);
+  box-sizing: border-box;
+  background: radial-gradient(circle at 22% 10%, #273147 0%, #1b2233 70%);
+}
+
+.laptop-page-wrap {
+  min-height: 0;
+  display: flex;
+}
+
+.laptop-page {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  padding: clamp(14px, 2.2vh, 24px) clamp(16px, 2.4vw, 28px);
+  border-radius: 6px;
+  background: var(--paper);
+  color: var(--ink);
+  box-shadow:
+    0 8px 20px rgb(9 12 20 / 0.42),
+    inset 0 1px 0 #ffffff;
+  scrollbar-width: thin;
+  scrollbar-color: rgb(20 22 26 / 0.28) transparent;
+}
+
+.laptop-doc-title {
+  margin: 0 0 clamp(10px, 1.4vh, 16px);
+  padding-bottom: 8px;
+  border-bottom: 2px solid rgb(20 22 26 / 0.12);
+  font: 700 clamp(17px, 2.1vw, 23px)/1.2 Georgia, serif;
+  color: var(--ink);
+}
+
+.laptop-doc-body {
+  white-space: pre-wrap;
+  font: 400 clamp(13px, 1.45vw, 15.5px)/1.6 Georgia, serif;
+  color: var(--ink);
+}
+
+.laptop-unsaved {
+  background: rgb(255 200 87 / 0.46);
+  color: var(--ink);
+  border-radius: 3px;
+  padding: 0 2px;
+  box-decoration-break: clone;
+}
+
+.laptop-caret {
+  display: inline-block;
+  width: 2px;
+  height: 1.1em;
+  margin-left: 1px;
+  vertical-align: -0.15em;
+  background: #c96a16;
+  animation: laptop-blink 1s steps(1, end) infinite;
+}
+
+@keyframes laptop-blink {
+  50% { opacity: 0; }
+}
+
+.laptop-side {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  min-height: 0;
+}
+
+.laptop-action {
+  position: relative;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  width: 100%;
+  min-height: clamp(84px, 15vh, 124px);
+  padding: 14px 16px;
+  border: 0;
+  border-radius: 12px;
+  font: 700 clamp(15px, 1.7vw, 19px)/1.25 'Segoe UI', system-ui, sans-serif;
+  text-align: center;
+  cursor: pointer;
+  touch-action: none;
+  transition: transform 0.08s ease, box-shadow 0.08s ease, background-color 0.12s ease;
+}
+
+.laptop-action-label {
+  position: relative;
+  z-index: 1;
+}
+
+.laptop-action-write {
+  background: var(--amber);
+  color: var(--ink);
+  box-shadow:
+    0 6px 0 #b57614,
+    0 12px 24px rgb(0 0 0 / 0.35);
+}
+
+.laptop-action-write:hover {
+  background: #ffd573;
+}
+
+.laptop-action-write:active {
+  transform: translateY(5px);
+  background: #f2ae35;
+  box-shadow:
+    0 1px 0 #b57614,
+    0 4px 10px rgb(0 0 0 / 0.35);
+}
+
+.laptop-action-submit {
+  background: var(--paper);
+  color: var(--ink);
+  box-shadow:
+    0 6px 0 #9f9a8c,
+    0 12px 24px rgb(0 0 0 / 0.35);
+}
+
+.laptop-action-submit:hover {
+  background: #faf7ef;
+}
+
+.laptop-action-submit:active {
+  transform: translateY(5px);
+  box-shadow:
+    0 1px 0 #9f9a8c,
+    0 4px 10px rgb(0 0 0 / 0.35);
+}
+
+.laptop-action-fill {
+  position: absolute;
+  inset: 0 auto 0 0;
+  background: var(--amber);
+  pointer-events: none;
+  transition: width 0.08s linear;
+}
+
+.laptop-action-offline {
+  background: #272f42;
+  color: var(--red-light);
+  border: 2px solid rgb(255 154 143 / 0.45);
+  box-shadow: none;
+  cursor: not-allowed;
+  font-size: clamp(13px, 1.4vw, 15px);
+}
+
+.laptop-offline-icon {
+  flex-shrink: 0;
+  color: var(--red-light);
+}
+
+/* Blue crash screen */
+.laptop-crash {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: clamp(8px, 1.4vh, 14px);
+  padding: clamp(16px, 3vh, 32px);
+  box-sizing: border-box;
+  text-align: center;
+  background: radial-gradient(circle at 50% 20%, #245cb5 0%, #173d7d 75%);
+  color: var(--paper);
+}
+
+.laptop-crash-icon {
+  width: clamp(48px, 8vh, 72px);
+  height: clamp(48px, 8vh, 72px);
+  color: var(--paper);
+}
+
+.laptop-crash-title {
+  margin: 0;
+  font: 700 clamp(18px, 2.2vw, 26px)/1.25 'Segoe UI', system-ui, sans-serif;
+}
+
+.laptop-crash-sub {
+  margin: 0;
+  font: 500 clamp(14px, 1.6vw, 18px)/1.35 'Segoe UI', system-ui, sans-serif;
+  color: rgb(243 239 228 / 0.85);
+}
+
+.laptop-reopen {
+  margin-top: clamp(6px, 1.2vh, 12px);
+  padding: clamp(12px, 1.6vh, 16px) clamp(24px, 3vw, 36px);
+  border: 0;
+  border-radius: 10px;
+  background: var(--paper);
+  color: var(--ink);
+  font: 700 clamp(16px, 1.8vw, 20px) 'Segoe UI', system-ui, sans-serif;
+  cursor: pointer;
+  box-shadow:
+    0 5px 0 #102a57,
+    0 12px 24px rgb(0 0 0 / 0.3);
+  transition: transform 0.08s ease, background-color 0.12s ease;
+}
+
+.laptop-reopen:hover {
+  background: var(--amber);
+}
+
+.laptop-reopen:active {
+  transform: translateY(4px);
+  box-shadow: 0 1px 0 #102a57;
+}
+
+/* Dead battery screen */
+.laptop-dead {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+  padding: 24px;
+  box-sizing: border-box;
+  text-align: center;
+  background: #080a0f;
+  color: var(--red-light);
+}
+
+.laptop-battery-icon {
+  width: clamp(68px, 10vw, 96px);
+  height: auto;
+  color: var(--red-light);
+}
+
+.laptop-dead-text {
+  margin: 0;
+  font: 600 clamp(15px, 1.8vw, 20px)/1.35 'Segoe UI', system-ui, sans-serif;
+  color: var(--paper);
+}
+
+/* Keyboard deck strip */
+.laptop-deck {
+  width: 100%;
+  flex-shrink: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+.laptop-hinge {
+  width: 78%;
+  height: 6px;
+  background: linear-gradient(180deg, #0d1018 0%, #2a3347 100%);
+  border-radius: 2px 2px 0 0;
+}
+
+.laptop-deck-body {
+  width: 98%;
+  height: clamp(22px, 3.6vh, 34px);
+  padding: 4px 18px;
+  box-sizing: border-box;
+  border-radius: 6px 6px 2px 2px;
+  background: linear-gradient(180deg, #2b344a 0%, #1d2434 100%);
+  border: 2px solid #35415c;
+  border-bottom: 0;
+  color: #0e131e;
+  box-shadow: inset 0 2px 0 rgb(255 200 87 / 0.16);
+}
+
+.laptop-keys-svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.laptop-base-lip {
+  width: 100%;
+  height: clamp(10px, 1.5vh, 14px);
+  display: flex;
+  justify-content: center;
+  align-items: flex-start;
+  border-radius: 2px 2px 14px 14px;
+  background: linear-gradient(180deg, #323c54 0%, #1c2230 100%);
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.12);
+}
+
+.laptop-notch {
+  width: 96px;
+  height: 5px;
+  border-radius: 0 0 6px 6px;
+  background: #141925;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .laptop-caret {
+    animation: none;
+  }
+  .laptop-save,
+  .laptop-action,
+  .laptop-action-fill,
+  .laptop-reopen {
+    transition: none;
+  }
+}

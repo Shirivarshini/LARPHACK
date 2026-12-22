@@ -1,5 +1,6 @@
 import { useSyncExternalStore } from 'react';
 import type { GameHandle } from '../types/game';
+import { OpenCloseUp } from './closeups';
 import { EndScreen } from './EndScreen';
 import { Hud } from './Hud';
 import { TitleScreen } from './TitleScreen';
@@ -11,6 +12,7 @@ export function HudOverlay({ game }: { game: GameHandle }) {
   if (state.phase === 'title') return <TitleScreen onStart={game.actions.start} />;
   return (
     <>
+      <OpenCloseUp state={state} actions={game.actions} />
       <Hud state={state} />
       {state.result && (
         <EndScreen result={state.result} timeLeft={state.timeLeft} actions={game.actions} />

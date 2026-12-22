@@ -25,7 +25,7 @@ export function Hud({ state }: { state: GameState }) {
   const toast = useToast(state);
 
   return (
-    <div className="hud">
+    <div className={state.openStation ? 'hud hud-closeup' : 'hud'}>
       <div className="hud-clock">
         <span className="sr-only">Time </span>
         <strong>{state.clock}</strong>
@@ -94,6 +94,9 @@ export function Hud({ state }: { state: GameState }) {
         </li>
         <li>
           <kbd>Q</kbd> Save
+        </li>
+        <li>
+          <kbd>M</kbd> Mute
         </li>
       </ul>
     </div>

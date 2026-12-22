@@ -1,0 +1,297 @@
+/* Charger close-up. Every class starts with charger- */
+
+.charger-scene {
+  width: 100%;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: clamp(10px, 2vh, 18px);
+}
+
+.charger-stage-wrap {
+  flex: 1;
+  min-height: 0;
+  width: 100%;
+  container-type: size;
+  display: grid;
+  place-items: center;
+}
+
+.charger-board {
+  position: relative;
+  width: min(100cqw, 920px, calc(100cqh * 16 / 9));
+  aspect-ratio: 16 / 9;
+  border-radius: 18px;
+  background:
+    radial-gradient(circle at 26% 18%, rgb(255 206 132 / 0.16), transparent 56%),
+    linear-gradient(155deg, #2b3244 0%, #202636 62%, #181d2b 100%);
+  border: 2px solid rgb(243 239 228 / 0.08);
+  box-shadow:
+    inset 0 2px 0 rgb(255 232 194 / 0.1),
+    0 24px 44px rgb(6 9 18 / 0.6);
+  overflow: hidden;
+  transition: filter 0.25s ease;
+}
+
+.charger-scene-dim .charger-board {
+  filter: brightness(0.68) saturate(0.75);
+}
+
+/* Wall socket plate on the left */
+.charger-plate {
+  position: absolute;
+  left: 9%;
+  top: 16%;
+  width: 44%;
+  height: 64%;
+  border-radius: 18px;
+  background: linear-gradient(155deg, #f7f3e8 0%, var(--paper) 60%, #dfd9c8 100%);
+  border: 3px solid #2b313e;
+  box-shadow:
+    inset 3px 3px 0 rgb(255 255 255 / 0.7),
+    inset -4px -5px 0 rgb(130 122 104 / 0.35),
+    0 16px 28px rgb(8 11 22 / 0.55);
+  padding: 3% 3.5%;
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+}
+
+.charger-screw {
+  position: absolute;
+  top: 50%;
+  translate: 0 -50%;
+  width: 3.2%;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 35%, #d6d0c0, #9c9584);
+  border: 1.5px solid #6b6558;
+}
+
+.charger-screw-l { left: 2.6%; }
+.charger-screw-r { right: 2.6%; }
+
+.charger-plate-inner {
+  width: 100%;
+  height: 100%;
+  display: grid;
+  grid-template-columns: 30% 1fr;
+  align-items: center;
+  gap: 4%;
+  box-sizing: border-box;
+}
+
+/* Left wall switch + indicator lamp */
+.charger-switch-col {
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 10%;
+}
+
+.charger-lamp {
+  width: 24%;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: #363c48;
+  border: 2px solid #232730;
+  box-shadow: inset 0 2px 3px rgb(0 0 0 / 0.5);
+  transition: background 0.2s ease, box-shadow 0.2s ease;
+}
+
+.charger-lamp-on {
+  background: radial-gradient(circle at 35% 35%, #c5ffd9, #34c769 62%, #1d7a40);
+  box-shadow:
+    0 0 12px rgb(52 199 105 / 0.9),
+    0 0 24px rgb(52 199 105 / 0.55);
+}
+
+.charger-wall-switch {
+  width: 58%;
+  height: 46%;
+  border-radius: 8px;
+  background: #d2cbb9;
+  border: 2px solid #968e7c;
+  padding: 7%;
+  box-sizing: border-box;
+  box-shadow: inset 0 3px 6px rgb(40 36 28 / 0.28);
+  display: flex;
+}
+
+.charger-wall-switch-rocker {
+  width: 100%;
+  height: 100%;
+  border-radius: 5px;
+  background: linear-gradient(180deg, #e3ddcd 0%, #f8f5ec 55%, #ffffff 100%);
+  border: 1.5px solid #9e9685;
+  box-shadow:
+    0 -3px 4px rgb(30 28 24 / 0.2),
+    inset 0 -3px 0 rgb(255 255 255 / 0.85);
+}
+
+/* Indian Type D round 3-pin socket */
+.charger-socket {
+  width: 92%;
+  aspect-ratio: 1;
+  justify-self: center;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  position: relative;
+  transition: box-shadow 0.18s ease, transform 0.18s ease;
+}
+
+.charger-socket-ready {
+  box-shadow: 0 0 0 3px rgb(255 200 87 / 0.35);
+}
+
+.charger-socket-hot {
+  box-shadow:
+    0 0 0 5px var(--amber),
+    0 0 24px rgb(255 200 87 / 0.7);
+  transform: scale(1.03);
+}
+
+.charger-socket-svg {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+/* Cable SVG layer */
+.charger-cable-svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  z-index: 2;
+}
+
+.charger-cable-shadow {
+  fill: none;
+  stroke: rgb(6 9 18 / 0.45);
+  stroke-width: 18;
+  stroke-linecap: round;
+}
+
+.charger-cable-outer {
+  fill: none;
+  stroke: #1b202b;
+  stroke-width: 15;
+  stroke-linecap: round;
+}
+
+.charger-cable-sheen {
+  fill: none;
+  stroke: #3d465a;
+  stroke-width: 3.5;
+  stroke-linecap: round;
+  opacity: 0.75;
+}
+
+.charger-cable-pulse {
+  fill: none;
+  stroke: #6ef09c;
+  stroke-width: 5.5;
+  stroke-linecap: round;
+  stroke-dasharray: 28 84;
+  filter: drop-shadow(0 0 5px rgb(74 222 128 / 0.85));
+  animation: charger-flow 1.4s linear infinite;
+}
+
+@keyframes charger-flow {
+  from { stroke-dashoffset: 112; }
+  to { stroke-dashoffset: 0; }
+}
+
+/* Draggable / clickable plug */
+.charger-plug {
+  position: absolute;
+  translate: -50% -42%;
+  width: 15.5%;
+  aspect-ratio: 120 / 144;
+  padding: 0;
+  border: 0;
+  border-radius: 26% 26% 18% 18%;
+  background: transparent;
+  cursor: grab;
+  touch-action: none;
+  z-index: 3;
+  filter: drop-shadow(0 12px 16px rgb(6 9 18 / 0.55));
+  transition: transform 0.16s ease, filter 0.16s ease;
+}
+
+.charger-plug-out {
+  transform: rotate(9deg);
+}
+
+.charger-plug-out:hover:not(:disabled) {
+  transform: rotate(4deg) scale(1.05);
+  filter: drop-shadow(0 0 12px rgb(255 200 87 / 0.45)) drop-shadow(0 16px 20px rgb(6 9 18 / 0.6));
+}
+
+.charger-plug-dragging {
+  cursor: grabbing;
+  transform: rotate(0deg) scale(1.08);
+  filter: drop-shadow(0 20px 26px rgb(6 9 18 / 0.7));
+  transition: filter 0.12s ease;
+}
+
+.charger-plug-in {
+  transform: rotate(0deg) scale(0.96);
+  cursor: default;
+  filter: drop-shadow(0 5px 8px rgb(6 9 18 / 0.45));
+}
+
+.charger-plug-disabled {
+  cursor: not-allowed;
+  opacity: 0.72;
+}
+
+.charger-plug-svg {
+  width: 100%;
+  height: 100%;
+  display: block;
+  pointer-events: none;
+}
+
+/* Status line */
+.charger-caption {
+  margin: 0;
+  padding: 8px 18px;
+  border-radius: 6px;
+  background: rgb(20 22 26 / 0.82);
+  color: var(--paper);
+  font: 600 clamp(14px, 1.9vh, 17px)/1.35 'Segoe UI', system-ui, sans-serif;
+  text-align: center;
+}
+
+.charger-caption-alert {
+  background: var(--red);
+  color: var(--paper);
+}
+
+.charger-caption-ok {
+  background: #1d4d31;
+  color: var(--paper);
+  border: 1px solid rgb(110 240 156 / 0.45);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .charger-cable-pulse {
+    animation: none;
+    stroke-dasharray: none;
+    opacity: 0.55;
+  }
+  .charger-board,
+  .charger-lamp,
+  .charger-socket,
+  .charger-plug {
+    transition: none;
+  }
+}

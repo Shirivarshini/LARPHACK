@@ -66,6 +66,7 @@ export function createSfx(): Sfx {
     },
     dodge: () => notes([523, 784, 1047], 0.07, 0.18),
     fixed: () => notes([392, 523, 659], 0.09, 0.25),
+    open: () => tone('sine', 420, 620, 0, 0.09, 0.3),
     save: () => notes([880, 1175], 0.06, 0.12, 'sine'),
     charge: () => tone('sine', 180, 520, 0, 0.4, 0.4),
     pickup: () => notes([659, 988], 0.08, 0.22, 'square'),

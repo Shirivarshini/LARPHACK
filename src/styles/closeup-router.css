@@ -1,0 +1,755 @@
+/* Router close-up. Every class starts with router- */
+
+.router-scene {
+  position: relative;
+  width: min(100%, 1080px);
+  height: 100%;
+  display: grid;
+  grid-template-rows: minmax(0, 1fr) auto;
+  place-items: center;
+  gap: clamp(10px, 2vh, 22px);
+  padding: clamp(4px, 1vh, 14px) 0;
+  box-sizing: border-box;
+}
+
+.router-workspace {
+  position: relative;
+  width: 100%;
+  max-width: 1040px;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  gap: clamp(14px, 2.4vw, 34px);
+  padding: clamp(16px, 3vh, 32px) clamp(14px, 2.4vw, 30px) 22px;
+  box-sizing: border-box;
+  border-radius: 18px;
+  background:
+    radial-gradient(ellipse 75% 70% at 28% 12%, rgb(255 200 87 / 0.16), transparent 65%),
+    linear-gradient(180deg, #1b2234 0%, #131928 76%, #0f1420 100%);
+  box-shadow:
+    0 22px 48px rgb(8 10 16 / 0.58),
+    inset 0 1px 0 rgb(243 239 228 / 0.08);
+}
+
+.router-shelf {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 22px;
+  border-radius: 0 0 18px 18px;
+  background: linear-gradient(180deg, #3c2b22 0%, #2a1e18 45%, #1d1410 100%);
+  border-top: 2px solid rgb(255 200 87 / 0.22);
+  box-shadow: inset 0 -4px 10px rgb(0 0 0 / 0.45);
+}
+
+.router-rig {
+  position: relative;
+  display: flex;
+  align-items: flex-end;
+  z-index: 2;
+}
+
+/* Router chassis */
+.router-unit {
+  position: relative;
+  width: clamp(320px, 38vw, 470px);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  z-index: 2;
+}
+
+.router-antennas {
+  position: relative;
+  width: 78%;
+  height: clamp(64px, 11.5vh, 112px);
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-end;
+  pointer-events: none;
+}
+
+.router-antenna {
+  position: relative;
+  width: clamp(14px, 1.5vw, 18px);
+  height: 100%;
+  border-radius: 9px 9px 3px 3px;
+  background: linear-gradient(90deg, #2d3444 0%, #161a24 55%, #0e1017 100%);
+  box-shadow:
+    inset 2px 2px 0 rgb(255 200 87 / 0.14),
+    0 8px 16px rgb(8 10 16 / 0.55);
+  transform-origin: bottom center;
+}
+
+.router-antenna::after {
+  content: '';
+  position: absolute;
+  left: -3px;
+  right: -3px;
+  bottom: -4px;
+  height: 16px;
+  border-radius: 5px;
+  background: linear-gradient(180deg, #2b3242, #151822);
+  border: 1px solid rgb(243 239 228 / 0.08);
+}
+
+.router-antenna-left {
+  transform: rotate(-11deg);
+}
+
+.router-antenna-right {
+  transform: rotate(11deg);
+}
+
+.router-body {
+  position: relative;
+  width: 100%;
+  padding: clamp(14px, 2.2vh, 22px) clamp(16px, 2vw, 24px) clamp(14px, 2vh, 20px);
+  box-sizing: border-box;
+  border-radius: 16px 16px 12px 12px;
+  background: linear-gradient(180deg, #262c3a 0%, #191d28 18%, #12151e 100%);
+  border: 2px solid #0b0d13;
+  box-shadow:
+    0 18px 28px rgb(6 8 14 / 0.65),
+    inset 0 2px 0 rgb(255 200 87 / 0.16),
+    inset 0 -4px 0 rgb(0 0 0 / 0.45);
+}
+
+.router-top-bevel {
+  position: absolute;
+  top: 0;
+  left: 14px;
+  right: 14px;
+  height: 5px;
+  border-radius: 0 0 6px 6px;
+  background: linear-gradient(90deg, transparent, rgb(255 200 87 / 0.22), transparent);
+}
+
+.router-vents {
+  display: flex;
+  gap: 8px;
+  margin-bottom: clamp(10px, 1.8vh, 16px);
+}
+
+.router-vent {
+  width: 26px;
+  height: 5px;
+  border-radius: 99px;
+  background: #0a0c12;
+  box-shadow: inset 0 1px 2px rgb(0 0 0 / 0.8), 0 1px 0 rgb(243 239 228 / 0.06);
+}
+
+/* Sticky note */
+.router-sticky {
+  position: absolute;
+  top: clamp(-20px, -2.2vh, -14px);
+  right: clamp(14px, 2vw, 24px);
+  width: clamp(134px, 15vw, 174px);
+  padding: clamp(8px, 1.2vh, 12px) clamp(10px, 1.3vw, 14px);
+  box-sizing: border-box;
+  border-radius: 3px 3px 12px 3px;
+  background: linear-gradient(160deg, #ffe38f 0%, #f5ca5c 100%);
+  color: var(--ink);
+  transform: rotate(3.2deg);
+  box-shadow:
+    0 8px 16px rgb(6 8 14 / 0.5),
+    inset 0 -8px 12px rgb(179 116 14 / 0.14);
+  z-index: 4;
+}
+
+.router-sticky::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 6px;
+  background: rgb(255 255 255 / 0.24);
+  border-radius: 3px 3px 0 0;
+}
+
+.router-sticky-text {
+  margin: 0;
+  font: 700 clamp(12px, 1.2vw, 14px)/1.3 'Segoe UI', system-ui, sans-serif;
+  color: var(--ink);
+}
+
+/* Front faceplate & LEDs */
+.router-faceplate {
+  position: relative;
+  margin-top: clamp(28px, 4.2vh, 42px);
+  padding: clamp(12px, 1.8vh, 16px) clamp(12px, 1.6vw, 18px);
+  border-radius: 10px;
+  background: linear-gradient(180deg, #0c0e14 0%, #141822 100%);
+  border: 1px solid rgb(243 239 228 / 0.08);
+  box-shadow: inset 0 3px 8px rgb(0 0 0 / 0.7);
+}
+
+.router-badge {
+  display: inline-block;
+  margin-bottom: clamp(8px, 1.4vh, 12px);
+  font: 700 11px/1 var(--mono);
+  letter-spacing: 0.12em;
+  color: rgb(243 239 228 / 0.34);
+}
+
+.router-leds {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: clamp(6px, 1vw, 12px);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.router-led {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+}
+
+.router-led-lens {
+  width: clamp(16px, 1.8vw, 22px);
+  height: clamp(16px, 1.8vw, 22px);
+  border-radius: 50%;
+  background: #232937;
+  border: 2px solid #090b10;
+  box-shadow: inset 0 2px 4px rgb(0 0 0 / 0.75);
+  transition: background-color 0.25s ease, box-shadow 0.25s ease;
+}
+
+.router-led-label {
+  font: 600 clamp(11px, 1.05vw, 13px)/1.1 var(--mono);
+  color: rgb(243 239 228 / 0.8);
+  text-align: center;
+}
+
+.router-led-on.router-led-green .router-led-lens {
+  background: radial-gradient(circle at 35% 32%, #c9ffd9 0%, #37d674 45%, #168542 100%);
+  box-shadow:
+    0 0 12px rgb(55 214 116 / 0.85),
+    0 0 24px rgb(55 214 116 / 0.35),
+    inset 0 1px 2px rgb(255 255 255 / 0.65);
+}
+
+.router-led-on.router-led-red .router-led-lens {
+  background: radial-gradient(circle at 35% 32%, var(--red-light) 0%, #e53935 48%, var(--red) 100%);
+  box-shadow:
+    0 0 12px rgb(229 57 53 / 0.85),
+    0 0 24px rgb(179 38 30 / 0.45),
+    inset 0 1px 2px rgb(255 255 255 / 0.55);
+}
+
+.router-led-blink.router-led-red .router-led-lens {
+  animation: router-blink-red 0.75s ease-in-out infinite;
+}
+
+@keyframes router-blink-red {
+  0%, 100% {
+    background: #33191c;
+    box-shadow: inset 0 2px 4px rgb(0 0 0 / 0.75);
+  }
+  45%, 65% {
+    background: radial-gradient(circle at 35% 32%, var(--red-light) 0%, #ff473e 46%, var(--red) 100%);
+    box-shadow:
+      0 0 14px rgb(255 71 62 / 0.95),
+      0 0 28px rgb(179 38 30 / 0.55),
+      inset 0 1px 2px rgb(255 255 255 / 0.55);
+  }
+}
+
+/* Sequential 2.5s boot-up lights during restarting */
+.router-led-boot.router-led-green .router-led-lens {
+  animation: router-boot-green 0.45s ease-out both;
+}
+
+.router-led-boot.router-led-red .router-led-lens {
+  animation: router-boot-red 0.45s ease-out both;
+}
+
+.router-led-boot.router-led-slot-0 .router-led-lens { animation-delay: 0.1s; }
+.router-led-boot.router-led-slot-1 .router-led-lens { animation-delay: 0.75s; }
+.router-led-boot.router-led-slot-2 .router-led-lens { animation-delay: 1.4s; }
+.router-led-boot.router-led-slot-3 .router-led-lens { animation-delay: 2.05s; }
+
+@keyframes router-boot-green {
+  0% {
+    background: #232937;
+    box-shadow: inset 0 2px 4px rgb(0 0 0 / 0.75);
+  }
+  100% {
+    background: radial-gradient(circle at 35% 32%, #c9ffd9 0%, #37d674 45%, #168542 100%);
+    box-shadow:
+      0 0 12px rgb(55 214 116 / 0.85),
+      0 0 24px rgb(55 214 116 / 0.35),
+      inset 0 1px 2px rgb(255 255 255 / 0.65);
+  }
+}
+
+@keyframes router-boot-red {
+  0% {
+    background: #232937;
+    box-shadow: inset 0 2px 4px rgb(0 0 0 / 0.75);
+  }
+  100% {
+    background: radial-gradient(circle at 35% 32%, var(--red-light) 0%, #e53935 48%, var(--red) 100%);
+    box-shadow:
+      0 0 12px rgb(229 57 53 / 0.85),
+      0 0 24px rgb(179 38 30 / 0.45),
+      inset 0 1px 2px rgb(255 255 255 / 0.55);
+  }
+}
+
+.router-port-nub {
+  position: absolute;
+  right: -10px;
+  bottom: 24px;
+  width: 12px;
+  height: 18px;
+  border-radius: 0 4px 4px 0;
+  background: linear-gradient(180deg, #2c3342, #12151e);
+  border: 2px solid #090b10;
+  border-left: 0;
+}
+
+.router-feet {
+  width: 82%;
+  display: flex;
+  justify-content: space-between;
+}
+
+.router-foot {
+  width: 34px;
+  height: 9px;
+  border-radius: 0 0 6px 6px;
+  background: #0b0d13;
+}
+
+/* Cord, wall socket & plug bay */
+.router-cord-bay {
+  position: relative;
+  width: clamp(220px, 24vw, 286px);
+  aspect-ratio: 260 / 220;
+  flex-shrink: 0;
+  margin-left: -2px;
+  margin-bottom: 8px;
+}
+
+.router-socket {
+  position: absolute;
+  left: 76%;
+  top: 47%;
+  translate: -50% -50%;
+  width: clamp(74px, 8.2vw, 96px);
+  height: clamp(92px, 10.2vw, 118px);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: space-between;
+  padding: 8px 10px;
+  box-sizing: border-box;
+  border-radius: 10px;
+  background: linear-gradient(160deg, var(--paper) 0%, #dcd4c2 100%);
+  border: 2px solid rgb(20 22 26 / 0.45);
+  box-shadow:
+    0 12px 22px rgb(6 8 14 / 0.55),
+    inset 0 2px 0 rgb(255 255 255 / 0.65);
+  z-index: 1;
+}
+
+.router-socket-screw {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #9f9888;
+  box-shadow: inset 0 1px 1px rgb(20 22 26 / 0.6);
+}
+
+.router-socket-face {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  justify-items: center;
+  row-gap: 8px;
+  column-gap: 12px;
+  padding: 10px 12px;
+  border-radius: 8px;
+  background: #cfc6b2;
+  box-shadow: inset 0 2px 4px rgb(20 22 26 / 0.35);
+}
+
+.router-socket-slot {
+  width: 5px;
+  height: 16px;
+  border-radius: 2px;
+  background: var(--ink);
+}
+
+.router-socket-ground {
+  grid-column: 1 / -1;
+  width: 9px;
+  height: 9px;
+  border-radius: 50% 50% 2px 2px;
+  background: var(--ink);
+}
+
+/* Flexible cable SVG */
+.router-cable-svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  pointer-events: none;
+  z-index: 2;
+}
+
+.router-cable-shadow,
+.router-cable-cord,
+.router-cable-highlight {
+  fill: none;
+  stroke-linecap: round;
+  transition: d 0.38s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.router-cord-in .router-cable-shadow,
+.router-cord-in .router-cable-cord,
+.router-cord-in .router-cable-highlight {
+  d: path('M 0 184 C 46 184, 78 214, 126 168 C 154 140, 154 104, 178 104');
+}
+
+.router-cord-out .router-cable-shadow,
+.router-cord-out .router-cable-cord,
+.router-cord-out .router-cable-highlight {
+  d: path('M 0 184 C 24 184, 38 214, 68 192 C 88 176, 86 144, 102 142');
+}
+
+.router-cable-shadow {
+  stroke: rgb(6 8 14 / 0.55);
+  stroke-width: 14;
+  transform: translateY(5px);
+}
+
+.router-cable-cord {
+  stroke: #141720;
+  stroke-width: 10;
+}
+
+.router-cable-highlight {
+  stroke: rgb(255 200 87 / 0.16);
+  stroke-width: 2.5;
+  transform: translateY(-2px);
+}
+
+/* Interactive plug button: always >= 96x96px */
+.router-plug-btn {
+  position: absolute;
+  translate: -50% -50%;
+  width: clamp(96px, 10.5vw, 118px);
+  height: clamp(96px, 10.5vw, 118px);
+  min-width: 96px;
+  min-height: 96px;
+  padding: 0;
+  border: 2px solid transparent;
+  border-radius: 16px;
+  background: transparent;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  cursor: default;
+  z-index: 3;
+  transition:
+    left 0.38s cubic-bezier(0.22, 1, 0.36, 1),
+    top 0.38s cubic-bezier(0.22, 1, 0.36, 1),
+    transform 0.18s ease,
+    border-color 0.2s ease,
+    background-color 0.2s ease,
+    box-shadow 0.2s ease;
+}
+
+.router-plug-in {
+  left: 76%;
+  top: 47%;
+}
+
+.router-plug-out {
+  left: 44%;
+  top: 64%;
+}
+
+.router-plug-active {
+  cursor: pointer;
+  border-color: rgb(255 200 87 / 0.85);
+  background: rgb(255 200 87 / 0.11);
+  box-shadow: 0 0 0 4px rgb(255 200 87 / 0.14);
+  animation: router-plug-pulse 1.8s ease-in-out infinite;
+}
+
+.router-plug-active:hover {
+  background: rgb(255 200 87 / 0.2);
+  border-color: var(--amber);
+  transform: scale(1.04);
+}
+
+.router-plug-active:active {
+  transform: scale(0.97);
+}
+
+.router-plug-btn:disabled {
+  opacity: 0.94;
+}
+
+@keyframes router-plug-pulse {
+  0%, 100% { box-shadow: 0 0 0 3px rgb(255 200 87 / 0.14); }
+  50% { box-shadow: 0 0 0 8px rgb(255 200 87 / 0.26); }
+}
+
+.router-plug-visual {
+  display: flex;
+  align-items: center;
+  filter: drop-shadow(0 6px 10px rgb(6 8 14 / 0.65));
+}
+
+.router-plug-strain {
+  width: 14px;
+  height: 14px;
+  border-radius: 4px 0 0 4px;
+  background: #171b26;
+  border: 2px solid #090b10;
+  border-right: 0;
+}
+
+.router-plug-head {
+  width: 38px;
+  height: 44px;
+  border-radius: 7px 10px 10px 7px;
+  background: linear-gradient(180deg, #32394a 0%, #1b1f2b 55%, #11141d 100%);
+  border: 2px solid #090b10;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  gap: 6px;
+  box-shadow: inset 0 2px 0 rgb(255 200 87 / 0.18);
+}
+
+.router-plug-grip {
+  width: 18px;
+  height: 4px;
+  border-radius: 99px;
+  background: #0c0e14;
+  box-shadow: 0 1px 0 rgb(243 239 228 / 0.12);
+}
+
+.router-plug-prongs {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  width: 0;
+  overflow: hidden;
+  opacity: 0;
+  transition: width 0.28s ease, opacity 0.22s ease;
+}
+
+.router-plug-out .router-plug-prongs {
+  width: 18px;
+  opacity: 1;
+}
+
+.router-plug-prong {
+  width: 18px;
+  height: 5px;
+  border-radius: 0 2px 2px 0;
+  background: linear-gradient(180deg, #ebe6d8 0%, #a8a090 100%);
+  border: 1px solid #3c372e;
+  border-left: 0;
+}
+
+.router-plug-tag {
+  padding: 3px 10px;
+  border-radius: 99px;
+  background: var(--amber);
+  color: var(--ink);
+  font: 700 13px/1.2 'Segoe UI', system-ui, sans-serif;
+  box-shadow: 0 3px 8px rgb(6 8 14 / 0.45);
+}
+
+/* Paper checklist */
+.router-checklist {
+  position: relative;
+  align-self: center;
+  width: clamp(190px, 21vw, 236px);
+  padding: clamp(14px, 2vh, 18px) clamp(14px, 1.6vw, 18px);
+  box-sizing: border-box;
+  border-radius: 4px;
+  background:
+    repeating-linear-gradient(
+      180deg,
+      transparent 0 27px,
+      rgb(20 22 26 / 0.08) 27px 28px
+    ),
+    var(--paper);
+  color: var(--ink);
+  transform: rotate(-1.5deg);
+  box-shadow:
+    0 12px 24px rgb(6 8 14 / 0.52),
+    inset 0 0 0 1px rgb(20 22 26 / 0.12);
+  z-index: 2;
+}
+
+.router-tape {
+  position: absolute;
+  top: -10px;
+  left: 50%;
+  translate: -50% 0;
+  width: 58px;
+  height: 18px;
+  border-radius: 2px;
+  background: rgb(255 200 87 / 0.65);
+  box-shadow: 0 2px 4px rgb(6 8 14 / 0.2);
+}
+
+.router-checklist-title {
+  margin: 0 0 10px;
+  padding-bottom: 6px;
+  border-bottom: 2px solid rgb(20 22 26 / 0.22);
+  font: 700 14px/1.2 var(--mono);
+  color: var(--ink);
+}
+
+.router-checklist-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  gap: 10px;
+}
+
+.router-step {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font: 600 clamp(13px, 1.25vw, 15px)/1.25 'Segoe UI', system-ui, sans-serif;
+  color: rgb(20 22 26 / 0.72);
+}
+
+.router-step-box {
+  flex-shrink: 0;
+  width: 20px;
+  height: 20px;
+  border-radius: 4px;
+  border: 2px solid rgb(20 22 26 / 0.45);
+  background: rgb(255 255 255 / 0.55);
+  display: grid;
+  place-items: center;
+}
+
+.router-step-current {
+  color: var(--ink);
+  font-weight: 700;
+}
+
+.router-step-current .router-step-box {
+  border-color: var(--red);
+  background: rgb(255 200 87 / 0.45);
+}
+
+.router-step-done {
+  color: rgb(20 22 26 / 0.52);
+}
+
+.router-step-done .router-step-text {
+  text-decoration: line-through;
+  text-decoration-thickness: 2px;
+}
+
+.router-step-done .router-step-box {
+  border-color: #1f7a44;
+  background: #1f7a44;
+}
+
+.router-step-tick {
+  width: 14px;
+  height: 14px;
+  fill: none;
+  stroke: var(--paper);
+  stroke-width: 2.6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+/* Status line */
+.router-status {
+  margin: 0;
+  padding: clamp(8px, 1.2vh, 12px) clamp(16px, 2vw, 24px);
+  border-radius: 8px;
+  background: rgb(20 22 26 / 0.86);
+  border: 2px solid rgb(243 239 228 / 0.14);
+  color: var(--paper);
+  font: 600 clamp(15px, 1.5vw, 18px)/1.3 'Segoe UI', system-ui, sans-serif;
+  text-align: center;
+  box-shadow: 0 8px 20px rgb(6 8 14 / 0.45);
+}
+
+.router-mode-down .router-status {
+  border-color: rgb(255 154 143 / 0.55);
+  color: var(--red-light);
+}
+
+.router-mode-unplugged .router-status,
+.router-mode-restarting .router-status {
+  border-color: rgb(255 200 87 / 0.55);
+  color: var(--amber);
+}
+
+/* Compact viewport fit (1000x700) */
+@media (max-height: 740px) {
+  .router-workspace {
+    padding-top: 12px;
+    padding-bottom: 18px;
+  }
+
+  .router-antennas {
+    height: 54px;
+  }
+
+  .router-faceplate {
+    margin-top: 24px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .router-led-blink.router-led-red .router-led-lens {
+    animation: none;
+    background: radial-gradient(circle at 35% 32%, var(--red-light) 0%, #ff473e 46%, var(--red) 100%);
+    box-shadow: 0 0 12px rgb(255 71 62 / 0.85);
+  }
+
+  .router-led-boot.router-led-green .router-led-lens {
+    animation: none;
+    background: radial-gradient(circle at 35% 32%, #c9ffd9 0%, #37d674 45%, #168542 100%);
+    box-shadow: 0 0 10px rgb(55 214 116 / 0.8);
+  }
+
+  .router-led-boot.router-led-red .router-led-lens {
+    animation: none;
+    background: radial-gradient(circle at 35% 32%, var(--red-light) 0%, #e53935 48%, var(--red) 100%);
+    box-shadow: 0 0 10px rgb(229 57 53 / 0.8);
+  }
+
+  .router-plug-active {
+    animation: none;
+  }
+
+  .router-cable-shadow,
+  .router-cable-cord,
+  .router-cable-highlight,
+  .router-plug-btn,
+  .router-plug-prongs,
+  .router-led-lens {
+    transition: none;
+  }
+}

@@ -44,3 +44,21 @@ export function movePlayer(p: Player, input: MoveInput, dt: number): void {
   const ny = p.y + (dy / len) * SPEED * dt;
   if (canStand(p.x, ny)) p.y = ny;
 }
+
+/** Walks toward a point in place. Returns true on arrival. */
+export function walkToward(p: Player, to: { x: number; y: number }, dt: number): boolean {
+  const dx = to.x - p.x;
+  const dy = to.y - p.y;
+  const distance = Math.hypot(dx, dy);
+  const step = SPEED * dt;
+  p.moving = true;
+  if (distance <= step) {
+    p.x = to.x;
+    p.y = to.y;
+    return true;
+  }
+  p.facing = Math.atan2(dx, dy);
+  p.x += (dx / distance) * step;
+  p.y += (dy / distance) * step;
+  return false;
+}

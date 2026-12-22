@@ -3,6 +3,7 @@ import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.j
 import laptopScreenUrl from '../assets/laptop-screen.png';
 import posterUrl from '../assets/poster.png';
 import skylineUrl from '../assets/skyline.png';
+import type { StationId } from '../types/game';
 import type { Player } from './movement';
 import { FURNITURE, LAMP_POS, LAPTOP_POS, ROOM_D, ROOM_W, WALL_H, WINDOW } from './room';
 import type { Glow, Rgb } from './room';
@@ -18,6 +19,8 @@ const LAMP_POWER = 24;
 export interface Scene {
   render(player: Player, run: Readonly<Run>, time: number, dt: number): void;
   resize(width: number, height: number): void;
+  /** The usable object under a point on the canvas, given in CSS pixels. */
+  pick(x: number, y: number): StationId | null;
   destroy(): void;
 }
 
@@ -65,6 +68,7 @@ export function createScene(canvas: HTMLCanvasElement): Scene {
     mesh.castShadow = glow !== 'lamp' && glow !== 'laptop';
     mesh.receiveShadow = true;
     scene.add(mesh);
+    return mesh;
   }
 
   // Floor planks and rug
@@ -100,7 +104,14 @@ export function createScene(canvas: HTMLCanvasElement): Scene {
   poster.receiveShadow = true;
   scene.add(poster);
 
-  for (const { boxes } of FURNITURE) for (const box of boxes) addBox(...box);
+  const furniture: THREE.Mesh[] = [];
+  for (const { station, boxes } of FURNITURE) {
+    for (const box of boxes) {
+      const mesh = addBox(...box);
+      mesh.userData.station = station;
+      furniture.push(mesh);
+    }
+  }
 
   const city = createCity(x1 - x0, z1 - z0);
   city.mesh.position.set((x0 + x1) / 2, (z0 + z1) / 2, -0.1);
@@ -138,6 +149,9 @@ export function createScene(canvas: HTMLCanvasElement): Scene {
   scene.add(playerShadow, bankShadow);
 
   let darkness = 0; // eases between 0 (power on) and 1 (power cut)
+
+  const raycaster = new THREE.Raycaster();
+  const size = new THREE.Vector2(1, 1);
 
   return {
     render(player, run, time, dt) {
@@ -180,6 +194,12 @@ export function createScene(canvas: HTMLCanvasElement): Scene {
       camera.bottom = (-height * unit) / 2;
       camera.updateProjectionMatrix();
       renderer.setSize(width, height, false);
+      size.set(width, height);
+    },
+    pick(x, y) {
+      raycaster.setFromCamera(new THREE.Vector2((x / size.x) * 2 - 1, 1 - (y / size.y) * 2), camera);
+      // All furniture counts, so you can't click an object through the one in front of it.
+      return raycaster.intersectObjects(furniture)[0]?.object.userData.station ?? null;
     },
     destroy() {
       scene.traverse((o) => {

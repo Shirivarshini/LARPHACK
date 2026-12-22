@@ -1,3 +1,5 @@
+import type { StationId } from '../types/game';
+
 // Room layout. x runs along the back wall, y comes toward the camera, z is up. Units are tiles.
 
 export type Rgb = [number, number, number];
@@ -21,7 +23,8 @@ const METAL: Rgb = [60, 60, 70];
 const BLACK: Rgb = [40, 44, 54];
 const GREEN: Rgb = [110, 255, 150];
 
-export const FURNITURE: { footprint: Footprint | null; boxes: Box[] }[] = [
+/** Objects with a `station` can be clicked. */
+export const FURNITURE: { station?: StationId; footprint: Footprint | null; boxes: Box[] }[] = [
   {
     // Bed
     footprint: [0.2, 0.3, 2, 3],
@@ -34,6 +37,7 @@ export const FURNITURE: { footprint: Footprint | null; boxes: Box[] }[] = [
   },
   {
     // Desk with laptop, mug and lamp
+    station: 'desk',
     footprint: [3.2, 0.2, 2.2, 1],
     boxes: [
       [3.25, 0.25, 0, 0.12, 0.9, 0.82, DARK_WOOD],
@@ -49,6 +53,7 @@ export const FURNITURE: { footprint: Footprint | null; boxes: Box[] }[] = [
   },
   {
     // Router on a cabinet
+    station: 'router',
     footprint: [6.6, 0.2, 1, 0.8],
     boxes: [
       [6.6, 0.2, 0, 1, 0.8, 1.3, [92, 112, 124]],
@@ -69,6 +74,7 @@ export const FURNITURE: { footprint: Footprint | null; boxes: Box[] }[] = [
   },
   {
     // Charger
+    station: 'charger',
     footprint: [0.2, 4.6, 0.5, 0.7],
     boxes: [
       [0.2, 4.6, 0, 0.5, 0.7, 0.5, [214, 168, 66]],
@@ -77,6 +83,7 @@ export const FURNITURE: { footprint: Footprint | null; boxes: Box[] }[] = [
   },
   {
     // Breaker, mounted on the left wall
+    station: 'breaker',
     footprint: null,
     boxes: [[0, 3.7, 1.3, 0.12, 0.5, 0.7, [148, 156, 164]]],
   },
