@@ -64,14 +64,14 @@ const toColor = ([r, g, b]: Rgb) =>
   new THREE.Color().setRGB(r / 255, g / 255, b / 255, THREE.SRGBColorSpace);
 
 export function createScene(canvas: HTMLCanvasElement): Scene {
-  const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
+  const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true });
+  renderer.setClearColor(0x000000, 0);
   renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = THREE.PCFShadowMap;
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
 
   const scene = new THREE.Scene();
-  scene.background = new THREE.Color('#10131f');
 
   // 30 degrees above the floor, 45 degrees round: the classic 2:1 isometric angle.
   const camera = new THREE.OrthographicCamera();

@@ -5,6 +5,7 @@ import { Breaker } from './Breaker';
 import { Cat } from './Cat';
 import { Charger } from './Charger';
 import type { CloseUpProps } from './CloseUp';
+import { Coffee } from './Coffee';
 import { Desktop } from './Desktop';
 import { Fridge } from './Fridge';
 import { Laptop } from './Laptop';
@@ -35,6 +36,7 @@ const screens: Partial<Record<StationId, ComponentType<CloseUpProps>>> = {
   plant: Plant,
   cat: Cat,
   bin: Bin,
+  coffee: Coffee,
 };
 
 /** The full-screen 2D view of whatever object is open, if any. */

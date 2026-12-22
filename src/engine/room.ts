@@ -155,6 +155,17 @@ const KITCHEN: Furniture[] = [
     ],
   },
   {
+    // Coffee machine at the end of the counter
+    station: 'coffee',
+    footprint: null,
+    boxes: [
+      [0.3, 5.25, 0.92, 0.5, 0.4, 0.1, BLACK],
+      [0.3, 5.25, 1.02, 0.18, 0.4, 0.42, METAL],
+      [0.3, 5.25, 1.44, 0.5, 0.4, 0.14, [196, 78, 68]],
+      [0.56, 5.37, 1.02, 0.15, 0.16, 0.15, CREAM],
+    ],
+  },
+  {
     // Gas stove with a pot
     station: 'stove',
     footprint: null,

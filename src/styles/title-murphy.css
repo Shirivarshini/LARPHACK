@@ -1,0 +1,65 @@
+/* Murphy looming behind the 3D flat on the title screen only. */
+.title-murphy {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  overflow: hidden;
+  animation: title-murphy-fade 2.5s ease-out both;
+}
+
+.title-murphy::before {
+  /* One world unit on screen, as scene.ts fits the flat (VIEW_W by VIEW_H). It keeps his chin on the wall. */
+  --unit: min(100vw / 21.4, 100vh / 12.4);
+  content: '';
+  position: absolute;
+  left: calc(50% - 0.53 * var(--unit));
+  top: calc(50% - 6.57 * var(--unit));
+  width: calc(12.4 * var(--unit));
+  aspect-ratio: 3 / 2;
+  background: url('../assets/title-murphy.webp') center / contain no-repeat;
+  transform-origin: 50% 60%;
+  mask-image: linear-gradient(90deg, transparent 0%, #000 18%), linear-gradient(to bottom, #000 86%, transparent 100%);
+  mask-composite: intersect;
+  -webkit-mask-image: linear-gradient(90deg, transparent 0%, #000 18%), linear-gradient(to bottom, #000 86%, transparent 100%);
+  -webkit-mask-composite: source-in;
+  animation:
+    title-murphy-drift 8s ease-in-out 2.5s infinite,
+    title-murphy-flicker 7s linear 2.5s infinite;
+  will-change: transform, opacity;
+}
+
+/* His near arm again, in front of the house, so it reaches over the bedroom wall. Same place, same motion. */
+.title-murphy-arm { z-index: 0; }
+.title-murphy-arm::before {
+  background-image: url('../assets/title-murphy-arm.webp');
+  mask-image: none;
+  -webkit-mask-image: none;
+  filter: drop-shadow(-4px 14px 10px rgb(5 7 14 / 0.55));
+}
+
+@keyframes title-murphy-fade {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@keyframes title-murphy-drift {
+  0%, 100% { transform: translate3d(0, 0, 0) rotate(0deg); }
+  25% { transform: translate3d(0, -6px, 0) rotate(-0.8deg); }
+  50% { transform: translate3d(0, 4px, 0) rotate(0.4deg); }
+  75% { transform: translate3d(0, -3px, 0) rotate(0.9deg); }
+}
+
+@keyframes title-murphy-flicker {
+  0%, 84%, 100% { opacity: 1; }
+  86% { opacity: 0.42; }
+  88% { opacity: 0.92; }
+  90% { opacity: 0.35; }
+  93% { opacity: 1; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .title-murphy::before {
+    animation: none;
+  }
+}

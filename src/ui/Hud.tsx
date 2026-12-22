@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react';
 import type { DisasterId, GameState, TaskId } from '../types/game';
+import { BoostBadge } from './BoostBadge';
 import { useToast } from './useToast';
 
 /** Each disaster arrives as a notification from the thing that broke. */
@@ -186,6 +187,8 @@ export function Hud({ state }: { state: GameState }) {
             )}
           </div>
         )}
+
+        <BoostBadge coffee={state.coffee} />
 
         <div className="hud-meters">
           <Meter name="Food" value={Math.round(state.hunger)} low={state.hunger < 25} lowText="Hungry" />

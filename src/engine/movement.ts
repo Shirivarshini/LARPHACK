@@ -31,7 +31,7 @@ export function canStand(room: RoomId, x: number, y: number): boolean {
 }
 
 /** Moves the player in place. Keys follow the screen, so "up" is away from the camera. */
-export function movePlayer(p: Player, input: MoveInput, dt: number, speed = 1): void {
+export function movePlayer(p: Player, input: MoveInput, dt: number, speed = 1, sway = 0): void {
   const h = Number(input.right) - Number(input.left);
   const v = Number(input.down) - Number(input.up);
   const dx = h + v;
@@ -40,11 +40,14 @@ export function movePlayer(p: Player, input: MoveInput, dt: number, speed = 1): 
   p.moving = len > 0;
   if (!p.moving) return;
 
-  p.facing = Math.atan2(dx, dy);
+  // Sway turns the way he walks, for when he can't go straight.
+  const sx = dx * Math.cos(sway) - dy * Math.sin(sway);
+  const sy = dx * Math.sin(sway) + dy * Math.cos(sway);
+  p.facing = Math.atan2(sx, sy);
   // One axis at a time, so the player slides along furniture instead of sticking.
-  const nx = p.x + (dx / len) * SPEED * speed * dt;
+  const nx = p.x + (sx / len) * SPEED * speed * dt;
   if (canStand(p.room, nx, p.y)) p.x = nx;
-  const ny = p.y + (dy / len) * SPEED * speed * dt;
+  const ny = p.y + (sy / len) * SPEED * speed * dt;
   if (canStand(p.room, p.x, ny)) p.y = ny;
 }
 

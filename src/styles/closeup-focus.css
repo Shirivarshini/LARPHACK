@@ -1,0 +1,539 @@
+/* Golden key and full-focus laptop effects. Every class starts with golden- or focus-. */
+
+/* ---------- GoldenKey ---------- */
+
+.golden-anchor {
+  position: relative;
+}
+
+.golden-page-pad {
+  padding-bottom: 168px;
+}
+
+.golden-wrap {
+  position: absolute;
+  right: 12px;
+  bottom: 10px;
+  z-index: 4;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 5px;
+  pointer-events: none;
+}
+
+.golden-ring-wrap {
+  position: relative;
+  width: 142px;
+  height: 142px;
+  display: grid;
+  place-items: center;
+  animation: golden-pop 0.18s cubic-bezier(0.2, 1.15, 0.35, 1) both;
+}
+
+.golden-ring {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  transform: rotate(-90deg);
+  pointer-events: none;
+}
+
+.golden-ring-track {
+  fill: none;
+  stroke: rgb(20 22 26 / 0.16);
+  stroke-width: 6;
+}
+
+.golden-ring-fill {
+  fill: none;
+  stroke: var(--amber);
+  stroke-width: 6;
+  stroke-linecap: round;
+  filter: drop-shadow(0 0 4px rgb(255 200 87 / 0.65));
+}
+
+.golden-ring-urgent {
+  stroke: var(--red);
+  filter: drop-shadow(0 0 5px rgb(179 38 30 / 0.6));
+}
+
+.golden-key {
+  position: relative;
+  width: 122px;
+  height: 122px;
+  padding: 0;
+  border: 0;
+  border-radius: 18px;
+  background: linear-gradient(180deg, #ffe28a 0%, #f5b429 65%, #cf8410 100%);
+  box-shadow:
+    0 7px 0 #8a5209,
+    0 12px 22px rgb(14 17 26 / 0.42),
+    inset 0 2px 0 rgb(255 252 232 / 0.85);
+  color: var(--ink);
+  cursor: pointer;
+  pointer-events: auto;
+  touch-action: manipulation;
+  display: grid;
+  place-items: center;
+  animation: golden-tremble 0.24s ease-in-out infinite;
+}
+
+.golden-key::before {
+  content: '';
+  position: absolute;
+  inset: -10px;
+  border-radius: 24px;
+  background: radial-gradient(circle, rgb(255 200 87 / 0.55) 0%, rgb(255 168 38 / 0.18) 55%, transparent 74%);
+  pointer-events: none;
+  z-index: -1;
+  animation: golden-glow-pulse 0.9s ease-in-out infinite;
+}
+
+.golden-key-top {
+  width: 98px;
+  height: 96px;
+  margin-top: -5px;
+  border-radius: 13px;
+  background: linear-gradient(180deg, #fff0b8 0%, var(--amber) 100%);
+  box-shadow:
+    inset 0 2px 0 rgb(255 255 255 / 0.78),
+    inset 0 -3px 0 rgb(186 116 14 / 0.35);
+  display: grid;
+  place-items: center;
+}
+
+.golden-key-letter {
+  font: 800 54px/1 var(--mono);
+  color: var(--ink);
+  text-shadow: 0 1px 0 rgb(255 255 255 / 0.55);
+}
+
+.golden-key:hover .golden-key-top {
+  background: linear-gradient(180deg, #fff5cc 0%, #ffd269 100%);
+}
+
+.golden-key:active {
+  animation: none;
+  transform: translateY(4px) scale(0.97);
+}
+
+.golden-key:focus-visible {
+  outline: 3px solid var(--ink);
+  outline-offset: 4px;
+}
+
+.golden-hint {
+  padding: 2px 10px;
+  border-radius: 999px;
+  background: var(--ink);
+  color: var(--amber);
+  font: 700 13px/1.3 'Segoe UI', system-ui, sans-serif;
+  box-shadow: 0 3px 8px rgb(10 12 20 / 0.35);
+}
+
+/* Result animations (hit / miss) */
+
+.golden-result {
+  position: relative;
+  width: 142px;
+  height: 164px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+}
+
+.golden-sparks {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.golden-spark {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 10px;
+  height: 10px;
+  margin: -5px 0 0 -5px;
+  border-radius: 999px;
+  background: var(--amber);
+  box-shadow: 0 0 8px rgb(255 200 87 / 0.85);
+  animation: golden-spark-burst 0.65s cubic-bezier(0.15, 0.85, 0.3, 1) forwards;
+}
+
+.golden-spark-1 { --gx: 0px; --gy: -66px; }
+.golden-spark-2 { --gx: 48px; --gy: -48px; }
+.golden-spark-3 { --gx: 68px; --gy: 0px; }
+.golden-spark-4 { --gx: 48px; --gy: 48px; }
+.golden-spark-5 { --gx: 0px; --gy: 66px; }
+.golden-spark-6 { --gx: -48px; --gy: 48px; }
+.golden-spark-7 { --gx: -68px; --gy: 0px; }
+.golden-spark-8 { --gx: -48px; --gy: -48px; }
+
+.golden-hit-text {
+  padding: 6px 14px;
+  border-radius: 12px;
+  background: var(--ink);
+  color: var(--amber);
+  font: 800 28px/1 var(--mono);
+  box-shadow: 0 8px 18px rgb(10 12 20 / 0.42);
+  animation: golden-float-up 0.7s cubic-bezier(0.2, 0.9, 0.3, 1) forwards;
+}
+
+.golden-miss-key {
+  position: relative;
+  width: 122px;
+  height: 122px;
+  border-radius: 18px;
+  background: linear-gradient(180deg, #9fa5b0 0%, #757c88 100%);
+  box-shadow:
+    0 6px 0 #4d535e,
+    0 10px 18px rgb(10 12 20 / 0.3);
+  display: grid;
+  place-items: center;
+  animation: golden-crack-drop 0.78s cubic-bezier(0.4, 0, 0.8, 0.6) forwards;
+}
+
+.golden-miss-top {
+  width: 98px;
+  height: 96px;
+  margin-top: -4px;
+  border-radius: 13px;
+  background: linear-gradient(180deg, #b5bbc4 0%, #8d94a0 100%);
+  display: grid;
+  place-items: center;
+}
+
+.golden-miss-letter {
+  font: 800 54px/1 var(--mono);
+  color: #3a404c;
+}
+
+.golden-miss-crack {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+
+.golden-miss-text {
+  padding: 3px 10px;
+  border-radius: 999px;
+  background: #3a404c;
+  color: var(--paper);
+  font: 700 13px/1.3 'Segoe UI', system-ui, sans-serif;
+  animation: golden-fade-out 0.78s ease-out forwards;
+}
+
+@keyframes golden-pop {
+  0% {
+    opacity: 0;
+    transform: scale(0.55);
+  }
+  70% {
+    opacity: 1;
+    transform: scale(1.06);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+@keyframes golden-tremble {
+  0%, 100% {
+    transform: translate(0, 0) rotate(0deg);
+  }
+  25% {
+    transform: translate(-1.5px, -1px) rotate(-1.1deg);
+  }
+  50% {
+    transform: translate(1.5px, 0.5px) rotate(1deg);
+  }
+  75% {
+    transform: translate(-1px, 1px) rotate(-0.8deg);
+  }
+}
+
+@keyframes golden-glow-pulse {
+  0%, 100% {
+    opacity: 0.7;
+    transform: scale(0.96);
+  }
+  50% {
+    opacity: 1;
+    transform: scale(1.06);
+  }
+}
+
+@keyframes golden-spark-burst {
+  0% {
+    opacity: 1;
+    transform: translate(0, 0) scale(1);
+  }
+  100% {
+    opacity: 0;
+    transform: translate(var(--gx), var(--gy)) scale(0.25);
+  }
+}
+
+@keyframes golden-float-up {
+  0% {
+    opacity: 0;
+    transform: translateY(10px) scale(0.8);
+  }
+  25% {
+    opacity: 1;
+    transform: translateY(-6px) scale(1.06);
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(-34px) scale(1);
+  }
+}
+
+@keyframes golden-crack-drop {
+  0% {
+    opacity: 1;
+    transform: translateY(0) rotate(0deg);
+  }
+  20% {
+    opacity: 1;
+    transform: translateY(-2px) rotate(-4deg);
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(44px) rotate(11deg);
+  }
+}
+
+@keyframes golden-fade-out {
+  0%, 55% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+
+/* ---------- FocusKeyboard & Full Focus ---------- */
+
+.focus-shell {
+  position: relative;
+}
+
+.focus-lid {
+  position: relative;
+  z-index: 1;
+}
+
+.focus-lid-full::after {
+  content: '';
+  position: absolute;
+  inset: -4px;
+  border-radius: 21px 21px 9px 9px;
+  border: 2px solid rgb(255 200 87 / 0.75);
+  box-shadow:
+    0 0 22px rgb(255 200 87 / 0.55),
+    0 0 46px rgb(255 156 42 / 0.35),
+    inset 0 0 18px rgb(255 200 87 / 0.25);
+  pointer-events: none;
+  animation: focus-glow-pulse 1.6s ease-in-out infinite;
+}
+
+.focus-lid-full .laptop-screen {
+  border-color: rgb(255 200 87 / 0.55);
+  box-shadow:
+    0 0 16px rgb(255 200 87 / 0.32),
+    inset 0 0 16px rgb(255 200 87 / 0.18);
+}
+
+.focus-deck {
+  position: relative;
+  z-index: 1;
+}
+
+.focus-deck-body {
+  position: relative;
+}
+
+.focus-deck-full .focus-deck-body {
+  border-color: rgb(255 200 87 / 0.7);
+  box-shadow:
+    0 0 18px rgb(255 200 87 / 0.45),
+    inset 0 2px 0 rgb(255 200 87 / 0.5);
+}
+
+.focus-keys {
+  width: 100%;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 2px;
+}
+
+.focus-row {
+  flex: 1 1 0;
+  min-height: 0;
+  display: flex;
+  gap: 3px;
+}
+
+.focus-key {
+  position: relative;
+  flex: 1 1 0;
+  min-width: 0;
+  border-radius: 2px;
+  background: rgb(14 19 30 / 0.62);
+  overflow: hidden;
+  transition: transform 0.08s ease;
+}
+
+.focus-key-wide {
+  flex: 1.55 1 0;
+}
+
+.focus-key-space {
+  flex: 5.5 1 0;
+}
+
+.focus-key-glow {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: linear-gradient(180deg, #ffe28a 0%, var(--amber) 65%, #e59324 100%);
+  box-shadow: 0 0 6px rgb(255 200 87 / 0.75);
+  transition: opacity 0.14s ease;
+}
+
+.focus-key-tap {
+  transform: translateY(1.5px) scaleY(0.84);
+}
+
+.focus-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 3px 10px;
+  border-radius: 999px;
+  background: rgb(255 200 87 / 0.2);
+  border: 1px solid rgb(255 200 87 / 0.65);
+  color: var(--amber);
+  font: 700 clamp(11px, 1.25vw, 13px)/1.25 var(--mono);
+  white-space: nowrap;
+  flex-shrink: 0;
+  box-shadow: 0 0 12px rgb(255 200 87 / 0.25);
+  animation: focus-badge-in 0.22s ease-out both;
+}
+
+.focus-badge-icon {
+  flex-shrink: 0;
+}
+
+/* Flying paper pages behind the laptop */
+
+.focus-pages {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+}
+
+.focus-page {
+  position: absolute;
+  width: 28px;
+  height: 36px;
+  border-radius: 3px;
+  background: var(--paper);
+  box-shadow: 0 4px 12px rgb(7 10 18 / 0.45);
+  opacity: 0;
+  animation: focus-page-fly 4s linear infinite;
+}
+
+.focus-page-lines {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.focus-page-1 { left: 10%; top: 18%; --fx: -76px; --fy: -120px; --fr: -28deg; animation-delay: -0.2s; }
+.focus-page-2 { left: 24%; top: 12%; --fx: -42px; --fy: -135px; --fr: -16deg; animation-delay: -0.7s; }
+.focus-page-3 { left: 42%; top: 10%; --fx: -18px; --fy: -140px; --fr: 14deg; animation-delay: -1.2s; }
+.focus-page-4 { left: 58%; top: 10%; --fx: 22px; --fy: -138px; --fr: -14deg; animation-delay: -1.7s; }
+.focus-page-5 { left: 76%; top: 12%; --fx: 48px; --fy: -130px; --fr: 20deg; animation-delay: -2.2s; }
+.focus-page-6 { left: 88%; top: 18%; --fx: 78px; --fy: -118px; --fr: 30deg; animation-delay: -2.7s; }
+.focus-page-7 { left: 6%; top: 44%; --fx: -88px; --fy: -110px; --fr: -34deg; animation-delay: -3.2s; }
+.focus-page-8 { left: 92%; top: 44%; --fx: 88px; --fy: -110px; --fr: 34deg; animation-delay: -3.7s; }
+
+@keyframes focus-glow-pulse {
+  0%, 100% {
+    opacity: 0.72;
+  }
+  50% {
+    opacity: 1;
+  }
+}
+
+@keyframes focus-badge-in {
+  from {
+    opacity: 0;
+    transform: scale(0.9);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+@keyframes focus-page-fly {
+  0% {
+    opacity: 0;
+    transform: translate(0, 18px) rotate(0deg) scale(0.72);
+  }
+  16% {
+    opacity: 0.92;
+  }
+  72% {
+    opacity: 0.85;
+  }
+  100% {
+    opacity: 0;
+    transform: translate(var(--fx), var(--fy)) rotate(var(--fr)) scale(1.04);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .golden-ring-wrap,
+  .golden-key,
+  .golden-key::before,
+  .focus-lid-full::after,
+  .focus-badge {
+    animation: none;
+  }
+
+  .golden-sparks,
+  .focus-pages {
+    display: none;
+  }
+
+  .golden-hit-text,
+  .golden-miss-key,
+  .golden-miss-text {
+    animation: golden-fade-out 0.6s ease-out forwards;
+  }
+
+  .focus-key-tap {
+    transform: none;
+  }
+
+  .focus-key,
+  .focus-key-glow {
+    transition: none;
+  }
+}

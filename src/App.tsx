@@ -17,7 +17,16 @@ export default function App() {
   }, []);
 
   return (
-    <div style={{ position: 'relative', width: '100vw', height: '100vh', overflow: 'hidden' }}>
+    <div
+      style={{
+        position: 'relative',
+        width: '100vw',
+        height: '100vh',
+        overflow: 'hidden',
+        background: '#10131f',
+        isolation: 'isolate',
+      }}
+    >
       <canvas ref={canvasRef} style={{ display: 'block', width: '100%', height: '100%' }} />
       {game && <HudOverlay game={game} />}
     </div>

@@ -28,6 +28,7 @@ const USE_KEY = 'KeyE';
 const SAVE_KEY = 'KeyQ';
 const MUTE_KEY = 'KeyM';
 const CLOSE_KEY = 'Escape';
+const WOBBLY_SPEED = 0.8; // after too much coffee
 const SPRINT_KEYS = ['ShiftLeft', 'ShiftRight'];
 const ZOOM_KEYS: Record<string, number> = { Equal: 0.125, NumpadAdd: 0.125, Minus: -0.125, NumpadSubtract: -0.125 };
 const ZOOM_PER_PIXEL = 0.00125; // four notches of a mouse wheel from the normal view to either end
@@ -89,7 +90,7 @@ export const createGame: CreateGame = (canvas) => {
     return point ? findPath(player.room, player, point) : null;
   };
   const goTo = (to: Destination) => {
-    if (state.phase !== 'playing' || isOver() || ('station' in to && run.openStation === to.station)) return;
+    if (state.phase !== 'playing' || isOver() || run.dozeLeft > 0 || ('station' in to && run.openStation === to.station)) return;
     const route = routeTo(to);
     if (!route) return;
     close();
@@ -97,6 +98,7 @@ export const createGame: CreateGame = (canvas) => {
   };
   /** E opens whatever is in reach. Once it is open, E works it. */
   const use = () => {
+    if (run.dozeLeft > 0) return;
     if (run.sleeping) return close();
     const action = mainAction(run);
     if (action) pending.push(action);
@@ -133,6 +135,15 @@ export const createGame: CreateGame = (canvas) => {
     if (e.code === CLOSE_KEY) return close();
     if (ZOOM_KEYS[e.code]) return zoomBy(ZOOM_KEYS[e.code]);
     if (isOver()) return;
+    if (e.code === 'Space') {
+      e.preventDefault(); // or it would also press whichever button has focus
+      if (!e.repeat) pending.push('blink');
+      return;
+    }
+    if (run.golden && e.code === `Key${run.golden.key}`) {
+      if (!e.repeat) pending.push('golden');
+      return;
+    }
     if (!MOVE_KEYS[e.code] && e.code !== USE_KEY && e.code !== SAVE_KEY && !SPRINT_KEYS.includes(e.code)) return;
     if (!e.repeat) {
       if (e.code === SAVE_KEY) pending.push('save');
@@ -195,12 +206,18 @@ export const createGame: CreateGame = (canvas) => {
       return;
     }
     const input: MoveInput = { up: false, down: false, left: false, right: false };
-    for (const code of held) if (MOVE_KEYS[code]) input[MOVE_KEYS[code]] = true;
+    const asleep = run.dozeLeft > 0;
+    if (asleep) walk = null;
+    for (const code of asleep ? [] : held) if (MOVE_KEYS[code]) input[MOVE_KEYS[code]] = true;
     if (input.up || input.down || input.left || input.right) close(); // walking away beats everything
     const wantsSprint = SPRINT_KEYS.some((key) => held.has(key));
     const moving = !!walk || input.up !== input.down || input.left !== input.right;
-    const speed = sprint(run, wantsSprint, moving, dt);
-    player.running = speed > 1;
+    const wobbly = run.wobbleLeft > 0;
+    const pace = sprint(run, wantsSprint, moving, dt);
+    const speed = pace * (wobbly ? WOBBLY_SPEED : 1);
+    const sway = wobbly && !prefersCalm() ? Math.sin(run.elapsed * 2.6) * 0.75 : 0;
+    impact.wobble(wobbly);
+    player.running = pace > 1;
     if (walk) {
       if (walkToward(player, walk.route[0], dt, speed)) walk.route.shift();
       if (!walk.route.length) {
@@ -215,7 +232,7 @@ export const createGame: CreateGame = (canvas) => {
         }
       }
     } else {
-      movePlayer(player, input, dt, speed);
+      movePlayer(player, input, dt, speed, sway);
     }
 
     const door = doorAt(player.room, player.x, player.y);

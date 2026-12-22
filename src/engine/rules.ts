@@ -12,9 +12,18 @@ const START_MINUTES = 22 * 60; // 10:00 PM
 const NIGHT_MINUTES = 119; // to 11:59 PM
 
 // Work
-const WORK_RATE = 0.72; // percent per second, before the focus streak
+const WORK_RATE = 0.6; // percent per second, before the focus streak
 const STREAK_BONUS = 1; // a full streak works 2x as fast
 export const STREAK_SECONDS = 12; // time to build a full streak
+
+// Golden sentence: a letter flashes while writing
+const GOLDEN_KEYS = 'GHJKLUIOP'; // free for the other hand while one holds E
+const GOLDEN_WORK = 3; // percent for a hit
+const GOLDEN_SECONDS = 2; // to hit it
+const GOLDEN_WAIT = 7; // seconds of writing between two, at least
+const GOLDEN_WAIT_EXTRA = 4; // plus up to this much, so it can't be timed
+const GOLDEN_GRACE = 1.2; // a mouse player has to let go of Write to click it
+
 const SUBMIT_SECONDS = 4;
 const PRINT_SECONDS = 6;
 
@@ -45,6 +54,20 @@ const ENERGY_DRAIN = 0.2; // per second
 const SLEEP_RATE = 9; // per second, so a five second nap is worth 45
 const AWAKE_AT = 95; // too rested to sleep
 export const TIRED_AT = 25;
+
+// Tired eyes: they close below TIRED_AT, unless you keep blinking
+const EYES_CLOSE_SECONDS = 9;
+const BLINK = 0.6; // how far the first blink opens them
+const BLINK_FADE = 0.8; // each one after that helps less
+const DOZE_SECONDS = 5;
+const DOZE_ENERGY = 15;
+
+// Coffee
+const MAX_CUPS = 3;
+const BREW_SECONDS = 4;
+const COFFEE_ENERGY = 25;
+const BOOST_SECONDS = 20;
+const WOBBLE_SECONDS = 15; // after the last cup
 
 // Sprinting
 const SPRINT_SPEED = 1.7;
@@ -93,6 +116,7 @@ export const STATIONS: { id: StationId; room: RoomId; x: number; y: number; faci
   { id: 'stove', room: 'kitchen', x: 1.5, y: 2.65, facing: -Math.PI / 2 },
   { id: 'fridge', room: 'kitchen', x: 1.5, y: 0.85, facing: -Math.PI / 2 },
   { id: 'sink', room: 'kitchen', x: 1.5, y: 4.6, facing: -Math.PI / 2 },
+  { id: 'coffee', room: 'kitchen', x: 1.5, y: 5.5, facing: -Math.PI / 2 },
   { id: 'bin', room: 'kitchen', x: 7.1, y: 1.25, facing: Math.PI },
   { id: 'cat', room: 'laundry', x: 2.3, y: 4.45, facing: 0 },
   { id: 'chute', room: 'laundry', x: 6.9, y: 0.5, facing: Math.PI },
@@ -114,7 +138,8 @@ export interface Controls {
 /** Things that just happened, for sound effects. */
 export type GameEvent =
   | 'warning' | 'strike' | 'dodge' | 'fixed'
-  | 'open' | 'submit' | 'print' | 'staple' | 'cook' | 'eat' | 'take' | 'meow' | 'scrub' | 'sleep' | 'wake' | 'laundry' | 'wash' | 'save' | 'charge' | 'pickup' | 'dead' | 'win' | 'lose' | 'slam';
+  | 'open' | 'submit' | 'print' | 'staple' | 'cook' | 'eat' | 'take' | 'meow' | 'scrub' | 'sleep' | 'wake' | 'laundry' | 'wash' | 'save' | 'charge' | 'pickup' | 'dead' | 'win' | 'lose' | 'slam'
+  | 'golden' | 'golden_hit' | 'golden_miss' | 'brew' | 'sip' | 'blink' | 'doze';
 
 /** Everything the rules track. The UI only ever sees the GameState made by toState(). */
 export interface Run {
@@ -123,6 +148,9 @@ export interface Run {
   savedWork: number;
   streak: number; // seconds of unbroken work, up to STREAK_SECONDS
   working: boolean;
+  golden: { key: string; left: number } | null; // seconds left
+  untilGolden: number; // seconds of writing until the next one
+  streakGrace: number; // seconds the streak survives without writing
   battery: number;
   laptopOn: boolean;
   chargeLeft: number; // seconds of charge still to come
@@ -134,6 +162,12 @@ export interface Run {
   dishes: GameState['dishes'];
   energy: number;
   sleeping: boolean;
+  eyelids: number;
+  blinks: number; // since he last felt awake
+  dozeLeft: number; // seconds until he wakes up
+  coffee: { step: 'empty' | 'brewing' | 'ready'; progress: number; cups: number };
+  boostLeft: number; // seconds
+  wobbleLeft: number;
   stamina: number;
   winded: boolean; // ran out of stamina and still catching breath
   lastPowerCut: number;
@@ -168,6 +202,8 @@ export interface Run {
   won: boolean | null; // null while playing
 }
 
+const goldenWait = () => GOLDEN_WAIT + Math.random() * GOLDEN_WAIT_EXTRA;
+
 /** Picks tonight's extra chores, never the same set as last night. */
 function pickChores(previous: GameResult | null): TaskId[] {
   const before = previous?.tasks.map(({ id }) => id) ?? [];
@@ -184,6 +220,9 @@ export const newRun = (previous: GameResult | null = null, chores = pickChores(p
   savedWork: 0,
   streak: 0,
   working: false,
+  golden: null,
+  untilGolden: goldenWait(),
+  streakGrace: 0,
   battery: BATTERY_START,
   laptopOn: true,
   chargeLeft: 0,
@@ -195,6 +234,12 @@ export const newRun = (previous: GameResult | null = null, chores = pickChores(p
   dishes: { step: 'none', progress: 0 },
   energy: ENERGY_START,
   sleeping: false,
+  eyelids: 0,
+  blinks: 0,
+  dozeLeft: 0,
+  coffee: { step: 'empty', progress: 0, cups: 0 },
+  boostLeft: 0,
+  wobbleLeft: 0,
   stamina: 100,
   winded: false,
   lastPowerCut: -Infinity,
@@ -236,6 +281,9 @@ const isHungry = (run: Run) => run.hunger < HUNGRY_AT;
 /** Exhausted works at 0.7x, fully rested at 1.3x. */
 const energySpeed = (run: Run) => 0.7 + 0.006 * run.energy;
 const hasGroceries = ({ groceries: g }: Run) => g.noodles && g.egg && g.veggies;
+
+/** Coffee writes 1.5x faster, and the last cup 2x. */
+const coffeeSpeed = (run: Run) => (run.boostLeft <= 0 ? 1 : run.coffee.cups === MAX_CUPS ? 2 : 1.5);
 
 /** Spends or refills stamina, and returns how much faster than walking the player may go. */
 export function sprint(run: Run, wanted: boolean, moving: boolean, dt: number): number {
@@ -334,6 +382,9 @@ export function mainAction(run: Run): StationAction | null {
       return run.plant.step === 'dry' ? 'water_plant' : null;
     case 'cat':
       return run.cat.step === 'hungry' ? 'open_tin' : run.cat.step === 'tin_open' ? 'fill_bowl' : null;
+    case 'coffee':
+      if (run.coffee.step === 'ready') return 'drink_coffee';
+      return run.coffee.step === 'empty' && run.coffee.cups < MAX_CUPS ? 'brew_coffee' : null;
     case 'bin':
       return run.trash.step === 'full' ? 'tie_bag' : run.trash.step === 'tied' ? 'take_bag' : null;
     case 'fridge':
@@ -492,7 +543,27 @@ function stepBattery(run: Run, dt: number) {
 /** Does one action from a close-up. Anything that isn't possible right now is ignored. */
 function doAction(run: Run, action: StationAction) {
   const { openStation: at, disaster } = run;
+  if (run.dozeLeft > 0) return; // fast asleep
   switch (action) {
+    case 'blink':
+      if (run.energy >= TIRED_AT || run.sleeping || run.eyelids === 0) return;
+      run.eyelids = Math.max(0, run.eyelids - BLINK * BLINK_FADE ** run.blinks);
+      run.blinks++;
+      run.events.push('blink');
+      return;
+    case 'brew_coffee':
+      if (at !== 'coffee' || mainAction(run) !== action || disaster === 'power_cut') return;
+      run.coffee.step = 'brewing';
+      run.coffee.progress = 0;
+      run.events.push('brew');
+      return;
+    case 'drink_coffee':
+      if (at !== 'coffee' || run.coffee.step !== 'ready') return;
+      run.coffee = { step: 'empty', progress: 0, cups: run.coffee.cups + 1 };
+      run.energy = Math.min(100, run.energy + COFFEE_ENERGY);
+      run.boostLeft = BOOST_SECONDS;
+      run.events.push('sip');
+      return;
     case 'save':
       if (at !== 'desk' || !run.laptopOn || disaster === 'file_crash' || run.savedWork >= run.work) return;
       run.savedWork = run.work;
@@ -502,6 +573,14 @@ function doAction(run: Run, action: StationAction) {
       return;
     case 'reopen':
       if (at === 'desk' && run.laptopOn && disaster === 'file_crash') endDisaster(run);
+      return;
+    case 'golden':
+      if (at !== 'desk' || !run.golden) return;
+      run.golden = null;
+      run.work = Math.min(100, run.work + GOLDEN_WORK);
+      run.streak = STREAK_SECONDS;
+      run.streakGrace = GOLDEN_GRACE;
+      run.events.push('golden_hit');
       return;
     case 'print':
       if (at !== 'desk' || !run.laptopOn || run.hardCopy.step !== 'ready') return;
@@ -624,6 +703,37 @@ function stepEnergy(run: Run, dt: number) {
   if (run.sleeping && run.energy === 100) closeStation(run);
 }
 
+function stepEyes(run: Run, dt: number) {
+  if (run.dozeLeft > 0) {
+    run.energy = Math.min(100, run.energy + (DOZE_ENERGY / DOZE_SECONDS) * dt);
+    run.dozeLeft = Math.max(0, run.dozeLeft - dt);
+    if (run.dozeLeft > 0) return;
+    run.eyelids = 0;
+    run.blinks = 0;
+    run.events.push('wake');
+  } else if (run.energy >= TIRED_AT || run.sleeping) {
+    run.eyelids = Math.max(0, run.eyelids - dt * 2);
+    run.blinks = 0;
+  } else {
+    run.eyelids = Math.min(1, run.eyelids + dt / EYES_CLOSE_SECONDS);
+    if (run.eyelids < 1) return;
+    run.dozeLeft = DOZE_SECONDS;
+    run.events.push('doze');
+  }
+}
+
+function stepCoffee(run: Run, dt: number) {
+  const { coffee } = run;
+  if (coffee.step === 'brewing' && run.disaster !== 'power_cut') {
+    coffee.progress = Math.min(1, coffee.progress + dt / BREW_SECONDS);
+    if (coffee.progress === 1) coffee.step = 'ready';
+  }
+  run.wobbleLeft = Math.max(0, run.wobbleLeft - dt);
+  if (run.boostLeft <= 0) return;
+  run.boostLeft = Math.max(0, run.boostLeft - dt);
+  if (run.boostLeft === 0 && coffee.cups === MAX_CUPS) run.wobbleLeft = WOBBLE_SECONDS;
+}
+
 function stepKitchen(run: Run, dt: number) {
   run.hunger = Math.max(0, run.hunger - HUNGER_DRAIN * dt);
   const { cooking } = run;
@@ -670,6 +780,27 @@ function stepPrinter(run: Run, dt: number) {
   say(run, printedLine());
 }
 
+/** A letter to hit while writing. Missing it costs the streak. */
+function stepGolden(run: Run, canType: boolean, dt: number) {
+  if (run.golden) {
+    // Leaving the laptop, a crash or a finished page takes it away without a penalty.
+    if (!canType || run.work >= 100) run.golden = null;
+    else if ((run.golden.left -= dt) <= 0) {
+      run.golden = null;
+      run.streak = 0;
+      run.events.push('golden_miss');
+    }
+    return;
+  }
+  // One surprise at a time, and none on the last few words.
+  if (!run.working || run.warning || run.disaster || run.work > 100 - GOLDEN_WORK) return;
+  run.untilGolden -= dt;
+  if (run.untilGolden > 0) return;
+  run.golden = { key: GOLDEN_KEYS[Math.floor(Math.random() * GOLDEN_KEYS.length)], left: GOLDEN_SECONDS };
+  run.untilGolden = goldenWait();
+  run.events.push('golden');
+}
+
 /** Moves the run forward by dt seconds, in place. */
 export function stepRun(run: Run, player: Position, controls: Controls, dt: number): void {
   if (run.won !== null) return;
@@ -694,20 +825,25 @@ export function stepRun(run: Run, player: Position, controls: Controls, dt: numb
   if (run.router === 'restarting' && (run.routerLeft -= dt) <= 0) endDisaster(run);
   stepBattery(run, dt);
   stepEnergy(run, dt);
+  stepEyes(run, dt);
+  stepCoffee(run, dt);
   stepKitchen(run, dt);
   stepMurphy(run, dt);
   stepTaunts(run);
   stepPrinter(run, dt);
   stepWasher(run, dt);
 
-  const canType = run.openStation === 'desk' && run.laptopOn && run.disaster !== 'file_crash';
+  const canType = 
+    run.openStation === 'desk' && run.laptopOn && run.disaster !== 'file_crash' && run.dozeLeft === 0;
   run.working = canType && controls.hold === 'write' && run.work < 100;
   if (run.working) {
-    run.work = Math.min(100, run.work + WORK_RATE * streakSpeed(run) * energySpeed(run) * (isHungry(run) ? 0.5 : 1) * dt);
+    run.work = Math.min(100, run.work + WORK_RATE * streakSpeed(run) * energySpeed(run) * coffeeSpeed(run) * (isHungry(run) ? 0.5 : 1) * dt);
     run.streak = Math.min(STREAK_SECONDS, run.streak + dt);
-  } else {
+  } else if (run.streakGrace <= 0 && !run.golden) {
     run.streak = 0;
   }
+  run.streakGrace = Math.max(0, run.streakGrace - dt);
+  stepGolden(run, canType, dt);
 
   const submitting =
     canType && !isSubmitted(run) && controls.hold === 'submit' && run.work >= 100 && run.disaster !== 'wifi_down';
@@ -798,6 +934,14 @@ function promptFor(run: Run): GameState['prompt'] {
       if (step === 'fed') return say('The cat is full and ignoring you');
       if (!isOpen) return say('Press E to feed the cat');
       return say(step === 'hungry' ? 'Press E to open the tin' : 'Press E to fill the bowl');
+    }
+    case 'coffee': {
+      const { step, progress, cups } = run.coffee;
+      if (disaster === 'power_cut' && step !== 'ready') return say('No power. Fix the breaker');
+      if (step === 'brewing') return say('Brewing', progress);
+      if (step === 'ready') return say(isOpen ? 'Press E to drink it' : 'Press E to get your coffee');
+      if (cups === MAX_CUPS) return say('No more coffee tonight');
+      return say(isOpen ? 'Press E to brew a cup' : 'Press E to make coffee');
     }
     case 'bin': {
       const { step } = run.trash;
@@ -920,11 +1064,16 @@ export function toState(run: Run, phase: GameState['phase']): GameState {
     router: run.router,
     hardCopy: { ...run.hardCopy },
 
+    focus: run.streak / STREAK_SECONDS,
+    golden: playing && run.golden ? { key: run.golden.key, left: run.golden.left / GOLDEN_SECONDS } : null,
+
     room: run.room,
     hunger: run.hunger,
     cooking: { ...run.cooking },
     energy: run.energy,
     sleeping: run.sleeping,
+    eyelids: run.won === null ? run.eyelids : 0, // never hide the ending
+    coffee: { ...run.coffee, boost: run.boostLeft / BOOST_SECONDS, wobbly: run.wobbleLeft > 0 },
     stamina: run.stamina,
     groceries: { ...run.groceries },
     dishes: { ...run.dishes },

@@ -86,6 +86,16 @@ export function createSfx(): Sfx {
     charge: () => tone('sine', 180, 520, 0, 0.4, 0.4),
     pickup: () => notes([659, 988], 0.08, 0.22, 'square'),
     dead: () => tone('triangle', 440, 60, 0, 0.9, 0.5),
+    golden: () => notes([1319, 1760], 0.05, 0.1, 'sine'),
+    golden_hit: () => notes([784, 1047, 1319, 1568], 0.05, 0.16),
+    golden_miss: () => tone('triangle', 260, 150, 0, 0.25, 0.3),
+    brew: () => [0, 0.4, 0.8].forEach((t) => hiss(500, t, 0.35, 0.35)),
+    sip: () => {
+      hiss(1500, 0, 0.25, 0.3);
+      notes([523, 659, 880], 0.07, 0.15);
+    },
+    blink: () => tone('sine', 300, 520, 0, 0.08, 0.25),
+    doze: () => tone('sine', 280, 90, 0, 1.1, 0.35),
     slam: () => {
       hiss(320, 0, 0.16, 1);
       tone('square', 120, 45, 0, 0.16, 0.5);

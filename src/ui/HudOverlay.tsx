@@ -2,6 +2,7 @@ import { useSyncExternalStore } from 'react';
 import type { GameHandle } from '../types/game';
 import { OpenCloseUp } from './closeups';
 import { EndScreen } from './EndScreen';
+import { Eyelids } from './Eyelids';
 import { Hud } from './Hud';
 import { TitleScreen } from './TitleScreen';
 import '../styles/hud.css';
@@ -13,6 +14,7 @@ export function HudOverlay({ game }: { game: GameHandle }) {
   return (
     <>
       <OpenCloseUp state={state} actions={game.actions} />
+      <Eyelids state={state} actions={game.actions} />
       <Hud state={state} />
       {state.result && (
         <EndScreen

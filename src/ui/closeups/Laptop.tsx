@@ -1,6 +1,8 @@
 import { useEffect, useRef } from 'react';
 import { CloseUp } from './CloseUp';
 import type { CloseUpProps } from './CloseUp';
+import { FocusBadge, FocusKeyboard, FocusPages } from './FocusKeyboard';
+import { GoldenKey } from './GoldenKey';
 import { useHold } from './useHold';
 import type { GameActions } from '../../types/game';
 import '../../styles/closeup-laptop.css';
@@ -142,30 +144,6 @@ function CrashScreen({ onReopen }: { onReopen: () => void }) {
   );
 }
 
-function KeyboardDeck() {
-  return (
-    <div className="laptop-deck" aria-hidden="true">
-      <div className="laptop-hinge" />
-      <div className="laptop-deck-body">
-        <svg
-          className="laptop-keys-svg"
-          viewBox="0 0 800 32"
-          preserveAspectRatio="none"
-        >
-          <rect x="34" y="3" width="732" height="7" rx="3" fill="currentColor" opacity="0.45" />
-          <rect x="24" y="13" width="752" height="7" rx="3" fill="currentColor" opacity="0.55" />
-          <rect x="16" y="23" width="160" height="6" rx="3" fill="currentColor" opacity="0.5" />
-          <rect x="190" y="23" width="420" height="6" rx="3" fill="currentColor" opacity="0.65" />
-          <rect x="624" y="23" width="160" height="6" rx="3" fill="currentColor" opacity="0.5" />
-        </svg>
-      </div>
-      <div className="laptop-base-lip">
-        <span className="laptop-notch" />
-      </div>
-    </div>
-  );
-}
-
 export function Laptop({ state, actions }: CloseUpProps) {
   const pageRef = useRef<HTMLDivElement>(null);
 
@@ -187,18 +165,22 @@ export function Laptop({ state, actions }: CloseUpProps) {
   const isSubmitted = state.hardCopy.step !== 'locked';
   const isReady = state.work >= 100;
   const submitProgress = state.prompt?.progress ?? 0;
+  const isNormalWriting = !isDead && !isCrashed && !isReady && !isSubmitted;
+  const isFullFocus = isNormalWriting && state.focus >= 0.98;
+  const hasGolden = isNormalWriting && state.golden !== null;
 
   useEffect(() => {
     const el = pageRef.current;
     if (el) {
       el.scrollTop = el.scrollHeight;
     }
-  }, [visibleChars, isDead, isCrashed]);
+  }, [visibleChars, isDead, isCrashed, hasGolden]);
 
   return (
     <CloseUp title="Laptop" backdrop="desk" onClose={actions.close}>
-      <div className="laptop-shell">
-        <div className="laptop-lid">
+      <div className="laptop-shell focus-shell">
+        <FocusPages active={isFullFocus} />
+        <div className={isFullFocus ? 'laptop-lid focus-lid focus-lid-full' : 'laptop-lid focus-lid'}>
           <div className="laptop-camera" aria-hidden="true">
             <span className="laptop-camera-lens" />
             <span
@@ -242,6 +224,8 @@ export function Laptop({ state, actions }: CloseUpProps) {
                   <span className="laptop-filename">assignment-final.doc</span>
                 </div>
 
+                {isFullFocus && <FocusBadge />}
+
                 <div className="laptop-toolbar-right">
                   <span
                     className={
@@ -268,8 +252,11 @@ export function Laptop({ state, actions }: CloseUpProps) {
               </header>
 
               <div className="laptop-workspace">
-                <div className="laptop-page-wrap">
-                  <article ref={pageRef} className="laptop-page">
+                <div className="laptop-page-wrap golden-anchor">
+                  <article
+                    ref={pageRef}
+                    className={hasGolden ? 'laptop-page golden-page-pad' : 'laptop-page'}
+                  >
                     <h1 className="laptop-doc-title">{ESSAY_TITLE}</h1>
                     <div className="laptop-doc-body">
                       <span>{savedText}</span>
@@ -279,6 +266,12 @@ export function Laptop({ state, actions }: CloseUpProps) {
                       <span className="laptop-caret" aria-hidden="true" />
                     </div>
                   </article>
+                  <GoldenKey
+                    golden={isNormalWriting ? state.golden : null}
+                    work={state.work}
+                    normalWriting={isNormalWriting}
+                    actions={actions}
+                  />
                 </div>
 
                 <aside className="laptop-side">
@@ -332,7 +325,7 @@ export function Laptop({ state, actions }: CloseUpProps) {
           )}
         </div>
 
-        <KeyboardDeck />
+        <FocusKeyboard focus={state.focus} active={isNormalWriting} />
       </div>
     </CloseUp>
   );

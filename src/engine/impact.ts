@@ -16,6 +16,8 @@ export interface Impact {
   fileCrash(laptop: Point): void;
   dodge(): void;
   slam(): void;
+  /** The whole screen sways, for too much coffee. */
+  wobble(on: boolean): void;
   /** Murphy's shadow crossing a close-up, where his shadow on the wall can't be seen. */
   shadow(seconds: number): void;
   /** How fast the game should run right now. */
@@ -34,6 +36,7 @@ export function createImpact(canvas: HTMLCanvasElement): Impact {
   stage.append(layer);
   let slowUntil = 0;
   let shaking: Animation | null = null;
+  let swaying: Animation | null = null;
 
   /** Adds something for one animation, then takes it away. */
   function show(className: string, frames: Keyframe[], options: KeyframeAnimationOptions, at?: Point) {
@@ -108,6 +111,24 @@ export function createImpact(canvas: HTMLCanvasElement): Impact {
       stamp.textContent = 'DODGED!';
     },
     slam: () => shake(7, 240),
+    wobble(on) {
+      if (!on || prefersCalm()) {
+        swaying?.cancel();
+        swaying = null;
+      } else if (!swaying) {
+        // On `translate` and `rotate`, so a shake can happen on top.
+        swaying = stage.animate(
+          [
+            { translate: '0 0', rotate: '0deg' },
+            { translate: '7px -4px', rotate: '0.7deg' },
+            { translate: '-3px 5px', rotate: '-0.4deg' },
+            { translate: '-8px -2px', rotate: '-0.8deg' },
+            { translate: '0 0', rotate: '0deg' },
+          ],
+          { duration: 1900, iterations: Infinity, easing: 'ease-in-out' },
+        );
+      }
+    },
     shadow(seconds) {
       const element = show(
         'impact-shadow',
@@ -127,10 +148,13 @@ export function createImpact(canvas: HTMLCanvasElement): Impact {
     clear() {
       slowUntil = 0;
       shaking?.cancel();
+      swaying?.cancel();
+      swaying = null;
       layer.replaceChildren();
     },
     destroy() {
       shaking?.cancel();
+      swaying?.cancel();
       layer.remove();
     },
   };

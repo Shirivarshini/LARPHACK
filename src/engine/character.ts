@@ -232,7 +232,7 @@ export function createCharacter() {
       stride += dt * (p.running ? 13.5 : mood === 'tired' ? 7 : 9);
       const wanted: Pose = {
         ...REST,
-        ...(run.won !== null ? ending : run.sleeping ? SLEEP_POSE : p.moving ? walkPose(!!p.running, mood === 'tired', stride) : standPose(mood, time)),
+        ...(run.won !== null ? ending : run.dozeLeft > 0 ? (atDesk ? SLUMP_DESK : SLUMP_FLOOR) : run.sleeping ? SLEEP_POSE : p.moving ? walkPose(!!p.running, mood === 'tired', stride) : standPose(mood, time)),
         ...(carrying && !run.sleeping ? { armL: -0.55, armR: -0.55, outL: 0, outR: 0, elbowL: -1, elbowR: -1 } : {}),
       };
       const ease = Math.min(1, dt * (p.moving || run.won ? 18 : 9));
@@ -275,10 +275,11 @@ export function createCharacter() {
         drop.position.set(Math.sin(angle) * (0.17 + t * 0.12), 0.2 + 0.12 * t - 0.4 * t * t, Math.cos(angle) * (0.17 + t * 0.12));
         drop.material.opacity = 1 - t;
       });
-      zs.visible = run.sleeping;
+      zs.visible = run.sleeping || run.dozeLeft > 0;
       zs.children.forEach((z, i) => {
         const t = (time * 0.4 + i / 3) % 1;
-        z.position.set(group.position.x - 1.4 + t * 0.35, 1.1 + t * 0.9, ASLEEP.z);
+        const headX = run.sleeping ? group.position.x - 1.4 : x;
+        z.position.set(headX + t * 0.35, (run.sleeping ? 1.1 : 1.35) + t * 0.9, run.sleeping ? ASLEEP.z : y);
         z.scale.setScalar(0.14 + t * 0.2);
         (z as THREE.Sprite).material.opacity = Math.sin(t * Math.PI);
       });

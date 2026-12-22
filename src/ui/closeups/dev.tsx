@@ -13,6 +13,8 @@ const washer: GameState = { ...base, room: 'laundry', openStation: 'washer' };
 const kitchen: GameState = { ...base, room: 'kitchen' };
 const cases: Record<string, GameState> = {
   laptop: desk,
+  'laptop-focus': { ...desk, focus: 1 },
+  'laptop-golden': { ...desk, focus: 0.6, golden: { key: 'J', left: 0.6 } },
   'laptop-crashed': { ...desk, disaster: 'file_crash', work: 30, prompt: { station: 'desk', label: 'Press E to reopen the file', progress: 0 } },
   'laptop-ready': { ...desk, work: 100, savedWork: 90, prompt: { station: 'desk', label: 'Hold E to submit', progress: 0.4 } },
   'laptop-offline': { ...desk, work: 100, savedWork: 100, disaster: 'wifi_down', wifiOn: false, prompt: { station: 'desk', label: 'No Wi-Fi. Fix the router', progress: 0 } },
@@ -58,6 +60,11 @@ const cases: Record<string, GameState> = {
   'bin-full': { ...kitchen, openStation: 'bin' },
   'bin-tied': { ...kitchen, openStation: 'bin', trash: { step: 'tied' } },
   'bin-gone': { ...kitchen, openStation: 'bin', trash: { step: 'carrying' } },
+  'coffee-empty': { ...kitchen, openStation: 'coffee' },
+  'coffee-brewing': { ...kitchen, openStation: 'coffee', coffee: { ...base.coffee, step: 'brewing', progress: 0.5 } },
+  'coffee-ready': { ...kitchen, openStation: 'coffee', coffee: { ...base.coffee, step: 'ready', progress: 1 } },
+  'coffee-third': { ...kitchen, openStation: 'coffee', coffee: { ...base.coffee, step: 'ready', progress: 1, cups: 2 } },
+  'coffee-finished': { ...kitchen, openStation: 'coffee', coffee: { ...base.coffee, cups: 3, boost: 0.8 } },
   'washer-empty': { ...washer, washing: { step: 'empty', progress: 0 } },
   'washer-loaded': { ...washer, washing: { step: 'loaded', progress: 0 } },
   'washer-soaped': { ...washer, washing: { step: 'soaped', progress: 0 } },

@@ -2,14 +2,14 @@
 
 export type GamePhase = 'title' | 'playing' | 'ended';
 export type DisasterId = 'power_cut' | 'wifi_down' | 'file_crash';
-export type StationId = 'desk' | 'charger' | 'breaker' | 'router' | 'printer' | 'bed' | 'plant' | 'stove' | 'fridge' | 'sink' | 'bin'
+export type StationId = 'desk' | 'charger' | 'breaker' | 'router' | 'printer' | 'bed' | 'plant' | 'stove' | 'fridge' | 'sink' | 'bin' | 'coffee'
   | 'washer' | 'cat' | 'chute';
 export type RoomId = 'bedroom' | 'kitchen' | 'laundry';
 export type TaskId = 'submit' | 'hardcopy' | 'dinner' | 'dishes' | 'laundry' | 'plant' | 'cat' | 'trash';
 export type HabitId = 'save_often' | 'charge_early' | 'submit_early';
 
 export type StationAction =
-  | 'save' | 'reopen' | 'print' | 'staple' | 'file_copy' // desk
+  | 'save' | 'reopen' | 'print' | 'staple' | 'file_copy' | 'golden' // desk
   | 'take_pages' // printer
   | 'plug_charger' // charger
   | 'flip_breaker' // breaker
@@ -18,6 +18,8 @@ export type StationAction =
   | 'add_water' | 'stove_on' | 'add_noodles' | 'eat' // stove
   | 'put_in_sink' | 'scrub' // sink
   | 'water_plant' // plant
+  | 'brew_coffee' | 'drink_coffee' // coffee
+  | 'blink' // anywhere, to keep tired eyes open
   | 'open_tin' | 'fill_bowl' // cat
   | 'tie_bag' | 'take_bag' // bin
   | 'load' | 'add_soap' | 'start_wash' | 'collect'; // washer
@@ -48,9 +50,19 @@ export interface GameState {
 
   room: RoomId;
   openStation: StationId | null; // which 2D close-up to show
+  focus: number; // 0-1, how full the writing streak is
+  golden: { key: string; left: number } | null; // hit this letter for a burst of work; left runs 1 to 0
   hunger: number; // 0-100, 100 is full
   energy: number; // 0-100, refilled by sleeping. More energy means faster work
   sleeping: boolean;
+  eyelids: number; // 0 is wide open. At 1 he has nodded off where he stands
+  coffee: {
+    step: 'empty' | 'brewing' | 'ready';
+    progress: number; // 0-1, while brewing
+    cups: number; // drunk tonight, 3 at most
+    boost: number; // 1 to 0, how much of the last cup's kick is left
+    wobbly: boolean; // the third cup has worn off badly
+  };
   stamina: number; // 0-100, spent by sprinting
   tasks: { id: TaskId; label: string; hint: string; done: boolean }[]; // hint is the next step
   groceries: { noodles: boolean; egg: boolean; veggies: boolean }; // taken from the fridge

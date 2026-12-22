@@ -35,11 +35,16 @@ Status notes for the next session. The project is built solo now; the slice plan
 - The character and his moods (winded, stressed, tired, hungry, asleep) are in `src/engine/character.ts`.
 - Landed (slice 7): `src/engine/taunts.ts` has Murphy's jokes about chores, each told once a night. Grades and points are in `src/ui/score.ts`. Test the end screen at `/end-dev.html`.
 - Landed (plan v3, slice A): big moments in `src/engine/impact.ts` (shake, sparks, pages, stamp, slow motion) and Murphy's shadow in `src/engine/scene.ts`. They are only for show. After a win or a loss the room plays a 2.6s finale before the end screen. Reduced motion turns off the shake, flying pieces, slow motion and finale.
-- Next: play a full night, then agree the new contract fields for `docs/PLAN_V3.md` slices B to F.
+- Landed (plan v3, slice B): the golden sentence. After 7 to 11s of writing a letter shows for 2s (`golden` in the state). Hitting it gives 3% work and a full streak, missing it ends the streak. Writing itself is slower to match (0.6% a second). The rules are in `stepGolden` in `src/engine/rules.ts`.
+- ASH approved the new fields for slices C to F. Build one slice at a time and let ASH play it before the next.
+- Landed (plan v3, slice C): coffee and tired eyes. Below 25 energy the eyelids close over 9s and Space (`blink`) pushes them back, a little less each time. Fully shut means 5s asleep. The coffee machine in the kitchen gives energy and faster writing; the third cup doubles speed, then makes his hands and feet wobble. Rules are in `stepEyes` and `stepCoffee`.
+- Next: slice D, Murphy's surprises.
 - Needs: run `npm install` after pulling.
 
 ## UI
 - Landed: title screen, HUD, end screen with score, event popups.
+- Landed: Murphy behind the house on the title screen, one arm over the bedroom wall (`src/styles/title-murphy.css`). The canvas is now see-through; his position uses the same numbers as `VIEW_W` and `VIEW_H` in `scene.ts`, so change both together.
+- Landed (slice C): coffee close-up, eyelids and the coffee badge. Preview at `/eyes-dev.html#half` and `/closeups-dev.html#coffee-third`.
 - Landed (slice 4): `src/ui/closeups` with the laptop, breaker, charger and router. Each uses the `CloseUp` frame, and `useHold` for buttons that are held down.
 - Landed (slices 5 and 5b): stove, printer and desk surface close-ups, food bar, task list, and a "Submitted, but never filed" ending.
 - Preview: `/closeups-dev.html#laptop-crashed` shows one screen in one state. All the cases are listed in `src/ui/closeups/dev.tsx`.

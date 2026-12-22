@@ -28,6 +28,9 @@ function describe(prev: GameState, next: GameState): Omit<Toast, 'id'> | null {
     if (next.trash.step === 'carrying') return good('Take the bag to the chute in the laundry room.');
     if (next.trash.step === 'gone') return good('Rubbish gone. Smells better already.');
   }
+  if (next.coffee.cups > prev.coffee.cups) return next.coffee.cups === 3 ? bad('Third cup. Your hands are vibrating.') : good('Coffee. You write 1.5x faster.');
+  if (!prev.coffee.wobbly && next.coffee.wobbly) return bad('The coffee has turned on you.');
+  if (prev.eyelids < 1 && next.eyelids >= 1) return bad('You nodded off.');
   if (prev.sleeping && !next.sleeping) return good(next.energy >= 70 ? 'Rested. You write faster now.' : 'Awake again.');
   if (prev.energy >= 25 && next.energy < 25) return bad('You are getting sleepy. Take a nap.');
   if (next.hunger - prev.hunger >= 5) return good('Dinner eaten. Much better.');
