@@ -13,7 +13,8 @@ Work at the desk, save, Murphy strikes and taunts, run to the fix, hold E, get b
 
 ## Rules (starting numbers, to be tuned)
 - Move: WASD/arrows, rotated to match the screen. Hold E: work, fix, submit. Q: save at the desk.
-- E at the charger gives 20s of charge. At zero battery, unsaved work is lost and you must recharge.
+- Battery starts at 60% and drains 1% a second. E at the charger gives 20s of charge (+40% net). At zero battery, unsaved work is lost and you must recharge to 10%.
+- One power bank a run: walk over it for +25% battery.
 - Win: 100% work, then hold E at the desk for 4s with Wi-Fi up.
 - Lose: 11:59 PM. A run is 150s, starting at 10:00 PM.
 

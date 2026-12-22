@@ -3,6 +3,8 @@ import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.j
 import type { Player } from './movement';
 import { FURNITURE, LAMP_POS, LAPTOP_POS, ROOM_D, ROOM_W, WALL_H, WINDOW } from './room';
 import type { Glow, Rgb } from './room';
+import { POWER_BANK } from './rules';
+import type { Run } from './rules';
 
 // World units that must stay visible, whatever the canvas shape.
 const VIEW_W = 12.4;
@@ -11,7 +13,7 @@ const LOOK_AT = new THREE.Vector3(2.375, 0, 1.375);
 const LAMP_POWER = 24;
 
 export interface Scene {
-  render(player: Player, powerOn: boolean, time: number, dt: number): void;
+  render(player: Player, run: Readonly<Run>, time: number, dt: number): void;
   resize(width: number, height: number): void;
   destroy(): void;
 }
@@ -109,21 +111,36 @@ export function createScene(canvas: HTMLCanvasElement): Scene {
 
   const body = createPlayerModel();
   scene.add(body.group);
+  const bank = createPowerBank();
+  scene.add(bank.group);
+  const shadowTexture = createShadowTexture();
+  const playerShadow = contactShadow(shadowTexture, 0.85);
+  const bankShadow = contactShadow(shadowTexture, 0.6);
+  bankShadow.position.set(POWER_BANK.x, 0.05, POWER_BANK.y);
+  scene.add(playerShadow, bankShadow);
 
   let darkness = 0; // eases between 0 (power on) and 1 (power cut)
 
   return {
-    render(player, powerOn, time, dt) {
-      darkness += (Number(!powerOn) - darkness) * Math.min(1, dt * 9);
+    render(player, run, time, dt) {
+      darkness += (Number(!run.powerOn) - darkness) * Math.min(1, dt * 9);
       sky.intensity = 1.1 - 0.85 * darkness;
       moon.intensity = 0.9 - 0.45 * darkness;
       lamp.intensity = LAMP_POWER * (1 - darkness);
-      laptop.intensity = 2 + 9 * darkness;
+      laptop.intensity = run.laptopOn ? 2 + 9 * darkness : 0;
       for (const { material, glow } of glowing) {
-        material.emissiveIntensity = glow === 'lamp' ? 2.2 * (1 - darkness) : glow === 'laptop' ? 1 : 0.8;
+        material.emissiveIntensity = {
+          lamp: 2.2 * (1 - darkness),
+          laptop: Number(run.laptopOn),
+          router: 0.8 * Number(run.wifiOn),
+          charger: run.chargeLeft > 0 ? 0.6 + 0.6 * Math.sin(time * 6) : 0,
+        }[glow];
       }
       city.draw(player.x);
       body.update(player, time, dt);
+      playerShadow.position.set(player.x, 0.05, player.y);
+      bank.group.visible = bankShadow.visible = !run.bankTaken;
+      bank.update(time);
       renderer.render(scene, camera);
     },
     resize(width, height) {
@@ -145,6 +162,7 @@ export function createScene(canvas: HTMLCanvasElement): Scene {
         if (o instanceof THREE.Light) o.dispose();
       });
       city.texture.dispose();
+      shadowTexture.dispose();
       renderer.dispose();
     },
   };
@@ -158,6 +176,53 @@ function pointLight(color: string, pos: { x: number; y: number; z: number }) {
   light.shadow.bias = -0.006;
   light.shadow.normalBias = 0.06;
   return light;
+}
+
+/** Soft dark blob that anchors small things to the floor. */
+function createShadowTexture() {
+  const canvas = document.createElement('canvas');
+  canvas.width = canvas.height = 64;
+  const g = canvas.getContext('2d')!;
+  const fade = g.createRadialGradient(32, 32, 0, 32, 32, 32);
+  fade.addColorStop(0, 'rgba(0,0,0,0.6)');
+  fade.addColorStop(1, 'rgba(0,0,0,0)');
+  g.fillStyle = fade;
+  g.fillRect(0, 0, 64, 64);
+  return new THREE.CanvasTexture(canvas);
+}
+
+/** A flat circle on the floor, which the camera angle turns into an ellipse. */
+function contactShadow(map: THREE.Texture, size: number) {
+  const mesh = new THREE.Mesh(
+    new THREE.PlaneGeometry(size, size),
+    new THREE.MeshBasicMaterial({ map, transparent: true, depthWrite: false }),
+  );
+  mesh.rotation.x = -Math.PI / 2;
+  return mesh;
+}
+
+/** The collectible: a small floating battery that glows, so it shows up in the dark. */
+function createPowerBank() {
+  const group = new THREE.Group();
+  const add = (w: number, h: number, y: number, rgb: Rgb, glow: number) => {
+    const material = new THREE.MeshStandardMaterial({ color: toColor(rgb), roughness: 0.5 });
+    material.emissive = toColor(rgb);
+    material.emissiveIntensity = glow;
+    const mesh = new THREE.Mesh(new RoundedBoxGeometry(w, h, w * 0.7, 3, 0.03), material);
+    mesh.position.y = y;
+    mesh.castShadow = true;
+    group.add(mesh);
+  };
+  add(0.26, 0.36, 0, [60, 200, 120], 0.7);
+  add(0.27, 0.07, 0.02, [240, 250, 220], 0.9);
+  add(0.12, 0.07, 0.21, [220, 225, 230], 0.3);
+  return {
+    group,
+    update(time: number) {
+      group.position.set(POWER_BANK.x, 0.42 + Math.sin(time * 2.5) * 0.06, POWER_BANK.y);
+      group.rotation.y = time * 1.5;
+    },
+  };
 }
 
 /** Night skyline behind the window. Layers slide at different speeds as the player moves. */

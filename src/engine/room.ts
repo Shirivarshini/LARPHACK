@@ -1,7 +1,7 @@
 // Room layout. x runs along the back wall, y comes toward the camera, z is up. Units are tiles.
 
 export type Rgb = [number, number, number];
-export type Glow = 'lamp' | 'laptop' | 'led';
+export type Glow = 'lamp' | 'laptop' | 'router' | 'charger';
 /** [x, y, z, width, depth, height, colour, glow] */
 export type Box = [number, number, number, number, number, number, Rgb, Glow?];
 /** Floor area the player can't enter: [x, y, width, depth] */
@@ -55,7 +55,7 @@ export const FURNITURE: { footprint: Footprint | null; boxes: Box[] }[] = [
       [6.8, 0.4, 1.3, 0.6, 0.4, 0.12, BLACK],
       [6.85, 0.44, 1.42, 0.04, 0.04, 0.36, BLACK],
       [7.3, 0.44, 1.42, 0.04, 0.04, 0.36, BLACK],
-      [6.95, 0.8, 1.33, 0.1, 0.02, 0.06, GREEN, 'led'],
+      [6.95, 0.8, 1.33, 0.1, 0.02, 0.06, GREEN, 'router'],
     ],
   },
   {
@@ -72,7 +72,7 @@ export const FURNITURE: { footprint: Footprint | null; boxes: Box[] }[] = [
     footprint: [0.2, 4.6, 0.5, 0.7],
     boxes: [
       [0.2, 4.6, 0, 0.5, 0.7, 0.5, [214, 168, 66]],
-      [0.7, 4.87, 0.28, 0.02, 0.14, 0.1, GREEN, 'led'],
+      [0.7, 4.87, 0.28, 0.02, 0.14, 0.1, GREEN, 'charger'],
     ],
   },
   {

@@ -6,16 +6,15 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Engine test page</title>
     <style>
-      body { margin: 0; background: #10131f; }
-      canvas { display: block; width: 100vw; height: 100vh; }
+      body { margin: 0; background: #10131f; color: #fff; font: 14px/1.4 system-ui, sans-serif; }
+      #root { height: 100vh; }
+      .panel { position: fixed; top: 12px; left: 12px; }
+      .panel p { margin: 8px 0; }
+      .panel pre { margin: 0; font-size: 13px; }
     </style>
   </head>
   <body>
-    <canvas id="game"></canvas>
-    <script type="module">
-      import { createGame } from '/src/engine/createGame.ts';
-      const game = createGame(document.getElementById('game'));
-      game.actions.start();
-    </script>
+    <div id="root"></div>
+    <script type="module" src="/src/engine/dev.tsx"></script>
   </body>
 </html>

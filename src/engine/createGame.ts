@@ -2,55 +2,50 @@ import type { CreateGame, GameState } from '../types/game';
 import { movePlayer } from './movement';
 import type { MoveInput, Player } from './movement';
 import { PLAYER_START } from './room';
+import { newRun, stepRun, toState } from './rules';
 import { createScene } from './scene';
 
-const RUN_SECONDS = 150;
+const MAX_DT = 0.05; // seconds; a slow frame slows the game instead of skipping ahead
+const PUBLISH_EVERY = 0.1; // seconds; the contract allows 10 updates a second
 
-const KEYS: Record<string, keyof MoveInput> = {
+const MOVE_KEYS: Record<string, keyof MoveInput> = {
   KeyW: 'up', ArrowUp: 'up',
   KeyS: 'down', ArrowDown: 'down',
   KeyA: 'left', ArrowLeft: 'left',
   KeyD: 'right', ArrowRight: 'right',
 };
-
-const newState = (phase: GameState['phase']): GameState => ({
-  phase,
-  timeLeft: RUN_SECONDS,
-  clock: '10:00 PM',
-  work: 0,
-  savedWork: 0,
-  battery: 100,
-  charging: false,
-  powerOn: true,
-  wifiOn: true,
-  disaster: null,
-  prompt: null,
-  murphy: null,
-  result: null,
-});
+const USE_KEY = 'KeyE';
+const SAVE_KEY = 'KeyQ';
 
 const newPlayer = (): Player => ({ ...PLAYER_START, facing: Math.PI, moving: false });
 
-// So far: room, movement and collision. The clock, work and disasters come next.
 export const createGame: CreateGame = (canvas) => {
   const scene = createScene(canvas);
   const listeners = new Set<() => void>();
   const held = new Set<string>(); // physical keys, so W and ArrowUp don't cancel each other
-  let state = newState('title');
+  const pressed = new Set<string>(); // keys that went down since the last frame
+  let run = newRun();
   let player = newPlayer();
+  let state = toState(run, 'title');
+  let sincePublish = 0;
 
-  const publish = (next: GameState) => {
-    state = next;
+  const publish = (phase: GameState['phase']) => {
+    sincePublish = 0;
+    state = toState(run, phase);
     listeners.forEach((listener) => listener());
   };
   const reset = (phase: GameState['phase']) => {
     held.clear();
+    pressed.clear();
+    run = newRun();
     player = newPlayer();
-    publish(newState(phase));
+    publish(phase);
   };
 
   const onKeyDown = (e: KeyboardEvent) => {
-    if (state.phase !== 'playing' || !KEYS[e.code] || e.ctrlKey || e.metaKey || e.altKey) return;
+    if (state.phase !== 'playing' || e.ctrlKey || e.metaKey || e.altKey) return;
+    if (!MOVE_KEYS[e.code] && e.code !== USE_KEY && e.code !== SAVE_KEY) return;
+    if (!e.repeat) pressed.add(e.code);
     held.add(e.code);
     e.preventDefault(); // stops arrow keys scrolling the page
   };
@@ -64,14 +59,33 @@ export const createGame: CreateGame = (canvas) => {
   resizer.observe(canvas);
   scene.resize(canvas.clientWidth, canvas.clientHeight);
 
+  function update(dt: number) {
+    const input: MoveInput = { up: false, down: false, left: false, right: false };
+    for (const code of held) if (MOVE_KEYS[code]) input[MOVE_KEYS[code]] = true;
+    movePlayer(player, input, dt);
+    stepRun(
+      run,
+      player,
+      { hold: held.has(USE_KEY), press: pressed.has(USE_KEY), save: pressed.has(SAVE_KEY) },
+      dt,
+    );
+    pressed.clear();
+
+    sincePublish += dt;
+    if (run.won !== null) {
+      player.moving = false;
+      publish('ended');
+    } else if (sincePublish >= PUBLISH_EVERY) {
+      publish('playing');
+    }
+  }
+
   let last = performance.now();
   let frame = requestAnimationFrame(function tick(now) {
-    const dt = Math.max(0, Math.min(0.05, (now - last) / 1000));
+    const dt = Math.max(0, Math.min(MAX_DT, (now - last) / 1000));
     last = now;
-    const input: MoveInput = { up: false, down: false, left: false, right: false };
-    held.forEach((code) => (input[KEYS[code]] = true));
-    movePlayer(player, input, dt);
-    scene.render(player, state.powerOn, now / 1000, dt);
+    if (state.phase === 'playing') update(dt);
+    scene.render(player, run, now / 1000, dt);
     frame = requestAnimationFrame(tick);
   });
 
