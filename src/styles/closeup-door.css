@@ -1,0 +1,549 @@
+/* Front door close-up. Every class starts with door- */
+
+.door-scene {
+  position: relative;
+  width: min(100%, 940px);
+  height: 100%;
+  display: grid;
+  grid-template-rows: minmax(0, 1fr) auto;
+  place-items: center;
+  gap: clamp(6px, 1.2vh, 12px);
+  box-sizing: border-box;
+}
+
+.door-room {
+  position: relative;
+  width: 100%;
+  max-width: 860px;
+  height: min(100%, 540px);
+  display: grid;
+  grid-template-columns: minmax(90px, 1fr) minmax(270px, 390px) minmax(90px, 1fr);
+  align-items: end;
+  border-radius: 18px;
+  overflow: hidden;
+  background:
+    radial-gradient(ellipse 68% 54% at 50% 6%, rgb(255 200 87 / 0.16), transparent 64%),
+    linear-gradient(180deg, #1d2538 0%, #151c2d 68%, #101624 100%);
+  box-shadow:
+    0 22px 48px rgb(8 10 16 / 0.62),
+    inset 0 1px 0 rgb(243 239 228 / 0.08);
+}
+
+.door-open .door-room {
+  background:
+    radial-gradient(ellipse 66% 72% at 50% 42%, rgb(255 200 87 / 0.24), transparent 68%),
+    linear-gradient(180deg, #1e2638 0%, #161d2e 68%, #101624 100%);
+}
+
+.door-baseboard {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: clamp(44px, 12%, 64px);
+  background: linear-gradient(180deg, #2d2624 0%, #201b1a 22%, #171416 100%);
+  border-top: 4px solid #3c3436;
+  box-shadow: inset 0 8px 16px rgb(0 0 0 / 0.45);
+  z-index: 1;
+}
+
+/* Coat hook on the left wall */
+.door-wall-left {
+  position: relative;
+  z-index: 2;
+  align-self: start;
+  justify-self: end;
+  padding: clamp(28px, 8vh, 66px) clamp(12px, 2.4vw, 28px) 0 8px;
+}
+
+.door-hook {
+  width: clamp(74px, 10vw, 106px);
+  filter: drop-shadow(0 12px 16px rgb(6 8 14 / 0.55));
+}
+
+.door-hook-svg {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+/* Center entryway: frame, door, threshold and doormat */
+.door-entry {
+  position: relative;
+  z-index: 3;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-end;
+  padding: clamp(14px, 2.8vh, 26px) 0 clamp(6px, 1.4vh, 12px);
+  box-sizing: border-box;
+}
+
+.door-casing {
+  position: relative;
+  width: 100%;
+  flex: 1 1 auto;
+  min-height: 0;
+  padding: 12px 12px 0;
+  box-sizing: border-box;
+  border-radius: 14px 14px 0 0;
+  background: linear-gradient(180deg, #3c302b 0%, #2a211e 100%);
+  border: 3.5px solid var(--ink);
+  border-bottom: 0;
+  box-shadow:
+    0 14px 28px rgb(6 8 14 / 0.56),
+    inset 0 2px 0 rgb(255 224 176 / 0.14);
+  display: flex;
+}
+
+.door-opening {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  border-radius: 7px 7px 0 0;
+  border: 3px solid var(--ink);
+  border-bottom: 0;
+  background: #101420;
+  overflow: hidden;
+  display: flex;
+}
+
+/* Closed wooden door leaf */
+.door-leaf {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  padding: clamp(14px, 2.8vh, 22px) clamp(18px, 3vw, 26px) clamp(12px, 2vh, 18px);
+  box-sizing: border-box;
+  display: grid;
+  grid-template-rows: minmax(0, 1.12fr) auto minmax(0, 0.92fr);
+  gap: clamp(8px, 1.6vh, 14px);
+  background:
+    repeating-linear-gradient(
+      90deg,
+      rgb(20 12 8 / 0.08) 0 2px,
+      transparent 2px 26px
+    ),
+    linear-gradient(180deg, #6e452b 0%, #5b3722 52%, #4a2b1a 100%);
+  box-shadow:
+    inset 0 3px 0 rgb(255 215 160 / 0.16),
+    inset 6px 0 12px rgb(20 10 6 / 0.25),
+    inset -6px 0 12px rgb(20 10 6 / 0.3);
+  transform-origin: center center;
+}
+
+.door-jolting {
+  animation: door-jolt 1.55s ease-in-out infinite;
+}
+
+@keyframes door-jolt {
+  0%, 100% { transform: translate(0, 0) scale(1); }
+  12% { transform: translate(0, -1px) scale(1.016); }
+  18% { transform: translate(-2px, 1px) scale(0.996); }
+  28% { transform: translate(0, -1px) scale(1.018); }
+  35% { transform: translate(2px, 1px) scale(0.995); }
+  44% { transform: translate(0, 0) scale(1); }
+}
+
+.door-panel {
+  position: relative;
+  border-radius: 8px;
+  background: linear-gradient(180deg, #56331e 0%, #643c24 100%);
+  border: 3px solid #331c10;
+  box-shadow:
+    inset 0 4px 10px rgb(16 8 4 / 0.42),
+    0 2px 0 rgb(255 210 155 / 0.12);
+  display: grid;
+  place-items: center;
+  min-height: 0;
+}
+
+/* Knock motion marks flanking the door frame */
+.door-marks {
+  position: absolute;
+  top: 24%;
+  width: 34px;
+  height: 76px;
+  color: var(--amber);
+  pointer-events: none;
+  z-index: 6;
+  filter: drop-shadow(0 4px 8px rgb(6 8 14 / 0.6));
+  animation: door-mark-pop 1.55s ease-in-out infinite;
+}
+
+.door-marks-left { left: -36px; }
+.door-marks-right { right: -36px; }
+
+@keyframes door-mark-pop {
+  0%, 100% { opacity: 0.22; scale: 0.92; }
+  14%, 30% { opacity: 1; scale: 1.08; }
+  46% { opacity: 0.22; scale: 0.92; }
+}
+
+/* Peephole and shrinking timer ring */
+.door-peephole {
+  width: clamp(74px, 13.5vh, 102px);
+  height: clamp(74px, 13.5vh, 102px);
+  display: grid;
+  place-items: center;
+  filter: drop-shadow(0 6px 10px rgb(8 10 16 / 0.52));
+}
+
+.door-peephole-svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.door-timer-ring {
+  stroke: var(--amber);
+  transition: stroke-dashoffset 0.14s linear, stroke 0.2s ease;
+}
+
+.door-peephole-urgent .door-timer-ring {
+  stroke: var(--red-light);
+}
+
+.door-silhouette {
+  animation: door-sway 2.8s ease-in-out infinite;
+  transform-origin: 50px 52px;
+}
+
+@keyframes door-sway {
+  0%, 100% { transform: translate(0, 0); }
+  50% { transform: translate(1.5px, -1px); }
+}
+
+/* Middle hardware row: chain + brass handle button */
+.door-mid-hardware {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  min-height: clamp(76px, 13vh, 104px);
+}
+
+.door-chain {
+  width: clamp(74px, 11vw, 104px);
+  height: auto;
+  margin-left: -18px;
+  filter: drop-shadow(0 4px 6px rgb(8 10 16 / 0.45));
+  pointer-events: none;
+}
+
+.door-chain-open {
+  position: absolute;
+  top: 40%;
+  left: 2px;
+  margin: 0;
+  width: 64px;
+  z-index: 4;
+}
+
+/* Big brass handle button */
+.door-handle-btn {
+  position: relative;
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  min-width: 108px;
+  min-height: 92px;
+  padding: 6px 10px 8px;
+  border: 2.5px solid transparent;
+  border-radius: 16px;
+  background: transparent;
+  cursor: default;
+  transition: transform 0.14s ease, background-color 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+.door-handle-svg {
+  display: block;
+  width: clamp(64px, 10vh, 84px);
+  height: auto;
+  filter: drop-shadow(0 6px 10px rgb(8 10 16 / 0.56));
+}
+
+.door-handle-active {
+  cursor: pointer;
+  border-color: rgb(255 200 87 / 0.92);
+  background: rgb(255 200 87 / 0.16);
+  animation: door-handle-pulse 1.55s ease-in-out infinite;
+}
+
+.door-handle-active:hover {
+  background: rgb(255 200 87 / 0.28);
+  border-color: var(--amber);
+  transform: scale(1.04);
+}
+
+.door-handle-active:active {
+  transform: scale(0.96);
+}
+
+.door-handle-btn:focus-visible {
+  outline: 3px solid var(--amber);
+  outline-offset: 4px;
+}
+
+.door-handle-label {
+  padding: 4px 12px;
+  border-radius: 999px;
+  background: var(--amber);
+  color: var(--ink);
+  font: 700 14px/1.2 'Segoe UI', system-ui, sans-serif;
+  white-space: nowrap;
+  box-shadow: 0 4px 10px rgb(6 8 14 / 0.52);
+}
+
+@keyframes door-handle-pulse {
+  0%, 100% {
+    box-shadow: 0 0 0 3px rgb(255 200 87 / 0.22), 0 0 18px rgb(255 200 87 / 0.34);
+  }
+  50% {
+    box-shadow: 0 0 0 8px rgb(255 200 87 / 0.42), 0 0 30px rgb(255 200 87 / 0.65);
+  }
+}
+
+/* Warmly lit hallway when the door stands open */
+.door-hallway {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  background: linear-gradient(180deg, #e5b774 0%, #c88d4b 54%, #9a6532 100%);
+  overflow: hidden;
+}
+
+.door-hallway-glow {
+  position: absolute;
+  inset: -12% 0 auto;
+  height: 76%;
+  background: radial-gradient(ellipse 74% 66% at 54% 12%, rgb(255 244 205 / 0.72), rgb(255 200 87 / 0.16) 62%, transparent 80%);
+  pointer-events: none;
+}
+
+.door-hallway-trim {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 24%;
+  height: 10px;
+  background: #7c4f28;
+  border-top: 2px solid rgb(255 232 184 / 0.35);
+  border-bottom: 2px solid #4c2d15;
+}
+
+.door-hallway-floor {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 24%;
+  background:
+    repeating-linear-gradient(90deg, rgb(42 22 10 / 0.2) 0 2px, transparent 2px 34px),
+    linear-gradient(180deg, #6b4122 0%, #4b2b15 100%);
+  border-top: 3px solid #2e190c;
+}
+
+/* Swung-open wooden door edge on the left */
+.door-ajar-leaf {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  width: 34px;
+  padding: 16px 6px 14px 4px;
+  box-sizing: border-box;
+  display: grid;
+  grid-template-rows: 1fr 1fr;
+  gap: 14px;
+  background: linear-gradient(90deg, #4b2b19 0%, #633b24 72%, #3a2012 100%);
+  border-right: 3px solid var(--ink);
+  box-shadow: 10px 0 20px rgb(16 10 6 / 0.42);
+  z-index: 3;
+}
+
+.door-ajar-panel {
+  border-radius: 3px;
+  background: #4d2c19;
+  border: 2px solid #2c170c;
+}
+
+.door-ajar-edge {
+  position: absolute;
+  top: 50%;
+  right: -6px;
+  width: 8px;
+  height: 22px;
+  translate: 0 -50%;
+  border-radius: 0 4px 4px 0;
+  background: #d9a13b;
+  border: 2px solid var(--ink);
+  border-left: 0;
+}
+
+/* Visitor illustration */
+.door-visitor {
+  position: absolute;
+  left: 53%;
+  bottom: -6px;
+  translate: -50% 0;
+  height: min(74%, 310px);
+  z-index: 4;
+  animation: door-visitor-in 0.28s cubic-bezier(0.2, 0.85, 0.25, 1);
+}
+
+.door-visitor-svg {
+  display: block;
+  height: 100%;
+  width: auto;
+  filter: drop-shadow(0 12px 18px rgb(20 12 8 / 0.45));
+}
+
+@keyframes door-visitor-in {
+  from { opacity: 0; transform: translateY(14px) scale(0.96); }
+}
+
+.door-dish-steam {
+  animation: door-steam-float 2.2s ease-in-out infinite;
+}
+
+@keyframes door-steam-float {
+  0%, 100% { transform: translateY(0); opacity: 0.72; }
+  50% { transform: translateY(-6px); opacity: 1; }
+}
+
+.door-charger-swing {
+  transform-origin: 205px 170px;
+  animation: door-dangle 2.4s ease-in-out infinite;
+}
+
+@keyframes door-dangle {
+  0%, 100% { transform: rotate(-2deg); }
+  50% { transform: rotate(3.5deg); }
+}
+
+/* Speech bubble + small note */
+.door-speech-wrap {
+  position: absolute;
+  top: clamp(10px, 2vh, 18px);
+  left: 38px;
+  right: 12px;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 6px;
+  z-index: 5;
+}
+
+.door-bubble {
+  position: relative;
+  padding: 9px 13px;
+  border-radius: 14px;
+  background: var(--paper);
+  color: var(--ink);
+  border: 3px solid var(--ink);
+  box-shadow: 0 8px 18px rgb(12 10 14 / 0.36);
+  font: 700 clamp(13px, 1.8vh, 15px)/1.3 'Segoe UI', system-ui, sans-serif;
+}
+
+.door-bubble p {
+  margin: 0;
+}
+
+.door-bubble::after {
+  content: '';
+  position: absolute;
+  left: 34px;
+  bottom: -11px;
+  width: 14px;
+  height: 14px;
+  background: var(--paper);
+  border-right: 3px solid var(--ink);
+  border-bottom: 3px solid var(--ink);
+  transform: rotate(45deg);
+}
+
+.door-note {
+  margin: 4px 0 0 6px;
+  padding: 3px 10px;
+  border-radius: 999px;
+  font: 700 12px/1.3 var(--mono);
+  border: 2px solid var(--ink);
+  box-shadow: 0 4px 10px rgb(12 10 14 / 0.35);
+}
+
+.door-note-good {
+  background: #7fd48a;
+  color: var(--ink);
+}
+
+.door-note-warn {
+  background: var(--amber);
+  color: var(--ink);
+}
+
+/* Threshold & doormat */
+.door-threshold {
+  width: calc(100% + 14px);
+  height: 10px;
+  border-radius: 4px;
+  background: linear-gradient(180deg, #916742 0%, #5c3c22 100%);
+  border: 3px solid var(--ink);
+  box-shadow: 0 4px 8px rgb(6 8 14 / 0.5);
+  z-index: 4;
+}
+
+.door-mat {
+  width: 82%;
+  height: clamp(22px, 4.4vh, 32px);
+  margin-top: 4px;
+  padding: 4px 8px;
+  box-sizing: border-box;
+  border-radius: 6px;
+  background:
+    repeating-linear-gradient(90deg, rgb(56 32 16 / 0.25) 0 3px, transparent 3px 7px),
+    linear-gradient(180deg, #b57b45 0%, #8d5a2e 100%);
+  border: 3px solid var(--ink);
+  box-shadow: 0 8px 14px rgb(6 8 14 / 0.55);
+  display: flex;
+  z-index: 4;
+}
+
+.door-mat-border {
+  width: 100%;
+  height: 100%;
+  border-radius: 3px;
+  border: 2px solid #593317;
+}
+
+/* Quiet status line */
+.door-status {
+  margin: 0;
+  padding: 6px 16px;
+  border-radius: 999px;
+  background: rgb(20 22 26 / 0.84);
+  border: 1px solid rgb(243 239 228 / 0.14);
+  color: var(--paper);
+  font: 600 15px/1.3 'Segoe UI', system-ui, sans-serif;
+  box-shadow: 0 6px 16px rgb(6 8 14 / 0.4);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .door-jolting,
+  .door-marks,
+  .door-silhouette,
+  .door-handle-active,
+  .door-visitor,
+  .door-dish-steam,
+  .door-charger-swing {
+    animation: none;
+  }
+
+  .door-timer-ring {
+    transition: none;
+  }
+}

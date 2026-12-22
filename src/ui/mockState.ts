@@ -5,6 +5,17 @@ const RUN_SECONDS = 150;
 
 export const titleState: GameState = {
   phase: 'title',
+  winStreak: 0,
+  excuses: [],
+  unlocks: [],
+  look: { hoodie: null, poster: null, lamp: null },
+  secondDisaster: null,
+  rage: 0,
+  twist: null,
+  knock: null,
+  visitor: null,
+  chargerTaken: 0,
+  distracted: 0,
   timeLeft: RUN_SECONDS,
   clock: '10:00 PM',
   work: 0,
@@ -66,7 +77,7 @@ export const endedState: GameState = {
   clock: '11:59 PM',
   disaster: null,
   prompt: null,
-  result: { won: false, finalWork: 64, costliest: 'file_crash', workLost: 23, habit: 'save_often', tasks: titleState.tasks },
+  result: { won: false, finalWork: 64, costliest: 'file_crash', workLost: 23, habit: 'save_often', tasks: titleState.tasks, ragePoints: 0, excuse: 'almost', newExcuse: true, newUnlocks: [] },
 };
 
 export function createMockGame(initial: GameState = titleState): GameHandle {
@@ -90,6 +101,7 @@ export function createMockGame(initial: GameState = titleState): GameHandle {
       close: () => set({ ...state, openStation: null }),
       act: () => {},
       hold: () => {},
+      wear: () => {},
     },
     destroy: () => listeners.clear(),
   };

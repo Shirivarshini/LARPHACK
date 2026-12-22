@@ -43,6 +43,12 @@ Play a full night after each one, and stop when the game feels right.
 - **Win streak:** nights survived in a row, with Murphy nastier each time.
 - **Unlocks:** grades earn posters, hoodies and lamps for the room.
 
+### G. Slapstick movement
+- **Bonk:** sprint into a wall, door frame or furniture and he bumps his head: a short stagger, stars and a thud.
+- **Cat jump:** sprint past the cat and both of them leap.
+- Only while sprinting, never at walking pace or on click-to-walk. A stagger lasts about 0.4s, with a few seconds before it can happen again, so it stays funny and never costs a night.
+- With reduced motion on, keep the sound and stars but skip the stagger.
+
 ## Rules for all slices
 - One surprise at a time. No knocks during a disaster or the final minute.
 - Shake, slow motion and wobble respect the reduced-motion setting.

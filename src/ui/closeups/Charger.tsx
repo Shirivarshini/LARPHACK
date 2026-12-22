@@ -38,7 +38,7 @@ function distance(a: Point, b: Point): number {
 }
 
 export function Charger({ state, actions }: CloseUpProps) {
-  const powerCut = state.disaster === 'power_cut';
+  const powerCut = !state.powerOn;
   const charging = state.charging;
   const canUse = !powerCut && !charging;
 

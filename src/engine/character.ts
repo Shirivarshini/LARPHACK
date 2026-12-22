@@ -1,7 +1,9 @@
 // The student: a jointed body, and how it moves and feels.
 import * as THREE from 'three';
+import type { UnlockId } from '../types/game';
 import type { Player } from './movement';
 import { createBag } from './props';
+import { STARTLE_SECONDS } from './slapstick';
 import type { Rgb } from './room';
 import { RUN_SECONDS, TIRED_AT } from './rules';
 import type { Run } from './rules';
@@ -10,6 +12,10 @@ const SKIN: Rgb = [206, 146, 108];
 const HAIR: Rgb = [38, 28, 28];
 const HOODIE: Rgb = [226, 120, 58];
 const HOODIE_DARK: Rgb = [190, 94, 42];
+const HOODIE_LOOKS: Partial<Record<UnlockId, [Rgb, Rgb]>> = {
+  hoodie_teal: [[56, 158, 148], [38, 120, 114]],
+  hoodie_gold: [[236, 184, 62], [194, 142, 38]],
+};
 const JEANS: Rgb = [48, 64, 98];
 const SHOE: Rgb = [232, 228, 220];
 const WHITE: Rgb = [246, 244, 240];
@@ -35,7 +41,7 @@ export type Mood = 'fine' | 'hungry' | 'tired' | 'stressed' | 'winded';
 export function moodOf(run: Readonly<Run>): Mood {
   if (run.winded) return 'winded';
   const lastMinute = RUN_SECONDS - run.elapsed < 40;
-  if (run.disaster || run.warning || lastMinute) return 'stressed';
+  if (run.disaster || run.warning || run.raging || lastMinute) return 'stressed';
   if (run.energy < TIRED_AT) return 'tired';
   return run.hunger < 25 ? 'hungry' : 'fine';
 }
@@ -94,6 +100,11 @@ function standPose(mood: Mood, time: number): Partial<Pose> {
       return { lean: breath * 0.012, nod: Math.sin(time * 0.6) * 0.05, twist: Math.sin(time * 0.4) * 0.05 };
   }
 }
+
+/** Head thrown back, one hand on the bump. */
+const BONK_POSE: Partial<Pose> = { lean: -0.32, nod: -0.4, tilt: 0.22, armR: -2.3, outR: -0.25, elbowR: -2.1, armL: 0.5, outL: 0.6, kneeL: 0.25, kneeR: 0.25, lids: 0.9, brows: 1 };
+/** Off the ground with everything out. */
+const STARTLE_POSE: Partial<Pose> = { lean: -0.1, nod: -0.2, armL: -2.5, armR: -2.5, outL: 0.8, outR: 0.8, legL: -0.5, legR: 0.4, kneeL: 0.9, kneeR: 0.9, brows: 1 };
 
 /** Arms pumping in the air, hips going, knees bouncing. */
 function dancePose(time: number): Partial<Pose> {
@@ -219,12 +230,21 @@ export function createCharacter() {
 
   const pose: Pose = { ...REST };
   let stride = 0;
+  const hoodieMat = paint(HOODIE);
+  const hoodieDarkMat = paint(HOODIE_DARK);
+  let shownHoodie: UnlockId | null = null;
 
   return {
     group,
     zs,
     /** `x` and `y` are where to draw him, which can lag behind the player at a doorway. */
     update(p: Player, run: Readonly<Run>, x: number, y: number, time: number, dt: number) {
+      if (run.look.hoodie !== shownHoodie) {
+        shownHoodie = run.look.hoodie;
+        const [main, dark] = (shownHoodie && HOODIE_LOOKS[shownHoodie]) || [HOODIE, HOODIE_DARK];
+        hoodieMat.color.setRGB(main[0] / 255, main[1] / 255, main[2] / 255, THREE.SRGBColorSpace);
+        hoodieDarkMat.color.setRGB(dark[0] / 255, dark[1] / 255, dark[2] / 255, THREE.SRGBColorSpace);
+      }
       const mood = run.won === null ? moodOf(run) : 'fine';
       const atDesk = p.room === 'bedroom' && Math.hypot(p.x - 4.3, p.y - 1.6) < 0.7;
       const ending = run.won ? dancePose(time) : atDesk ? SLUMP_DESK : SLUMP_FLOOR;
@@ -232,10 +252,10 @@ export function createCharacter() {
       stride += dt * (p.running ? 13.5 : mood === 'tired' ? 7 : 9);
       const wanted: Pose = {
         ...REST,
-        ...(run.won !== null ? ending : run.dozeLeft > 0 ? (atDesk ? SLUMP_DESK : SLUMP_FLOOR) : run.sleeping ? SLEEP_POSE : p.moving ? walkPose(!!p.running, mood === 'tired', stride) : standPose(mood, time)),
+        ...(run.won !== null ? ending : run.dozeLeft > 0 ? (atDesk ? SLUMP_DESK : SLUMP_FLOOR) : run.sleeping ? SLEEP_POSE : p.stagger ? BONK_POSE : p.startle ? STARTLE_POSE : p.moving ? walkPose(!!p.running, mood === 'tired', stride) : standPose(mood, time)),
         ...(carrying && !run.sleeping ? { armL: -0.55, armR: -0.55, outL: 0, outR: 0, elbowL: -1, elbowR: -1 } : {}),
       };
-      const ease = Math.min(1, dt * (p.moving || run.won ? 18 : 9));
+      const ease = Math.min(1, dt * (p.stagger || p.startle ? 30 : p.moving || run.won ? 18 : 9));
       for (const key of Object.keys(pose) as (keyof Pose)[]) pose[key] += (wanted[key] - pose[key]) * ease;
 
       torso.rotation.set(pose.lean, pose.twist, 0);
@@ -264,7 +284,8 @@ export function createCharacter() {
       } else {
         const turn = p.facing - group.rotation.y; // the short way round
         group.rotation.set(0, group.rotation.y + Math.atan2(Math.sin(turn), Math.cos(turn)) * Math.min(1, dt * 12), 0);
-        group.position.set(x, pose.bob, y);
+        const hop = p.startle ? Math.sin((p.startle / STARTLE_SECONDS) * Math.PI) * 0.45 : 0;
+        group.position.set(x, pose.bob + hop, y);
       }
 
       const sweating = !run.sleeping && (mood === 'stressed' || mood === 'winded');

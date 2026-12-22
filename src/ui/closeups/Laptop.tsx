@@ -148,7 +148,7 @@ export function Laptop({ state, actions }: CloseUpProps) {
   const pageRef = useRef<HTMLDivElement>(null);
 
   const isDead = state.prompt?.label.startsWith('Laptop is dead') ?? false;
-  const isCrashed = !isDead && state.disaster === 'file_crash';
+  const isCrashed = !isDead && (state.disaster === 'file_crash' || state.secondDisaster === 'file_crash');
 
   const workPct = Math.max(0, Math.min(100, state.work));
   const savedPct = Math.max(0, Math.min(workPct, state.savedWork));

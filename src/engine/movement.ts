@@ -11,6 +11,8 @@ export interface Player {
   facing: number; // radians
   moving: boolean;
   running?: boolean;
+  stagger?: number; // seconds left of holding his head
+  startle?: number; // seconds left of the jump the cat gave him
 }
 
 export interface MoveInput {
@@ -30,15 +32,15 @@ export function canStand(room: RoomId, x: number, y: number): boolean {
   });
 }
 
-/** Moves the player in place. Keys follow the screen, so "up" is away from the camera. */
-export function movePlayer(p: Player, input: MoveInput, dt: number, speed = 1, sway = 0): void {
+/** Moves the player in place. Returns true if something stood in the way. Keys follow the screen, so "up" is away from the camera. */
+export function movePlayer(p: Player, input: MoveInput, dt: number, speed = 1, sway = 0): boolean {
   const h = Number(input.right) - Number(input.left);
   const v = Number(input.down) - Number(input.up);
   const dx = h + v;
   const dy = v - h;
   const len = Math.hypot(dx, dy);
   p.moving = len > 0;
-  if (!p.moving) return;
+  if (!p.moving) return false;
 
   // Sway turns the way he walks, for when he can't go straight.
   const sx = dx * Math.cos(sway) - dy * Math.sin(sway);
@@ -46,9 +48,12 @@ export function movePlayer(p: Player, input: MoveInput, dt: number, speed = 1, s
   p.facing = Math.atan2(sx, sy);
   // One axis at a time, so the player slides along furniture instead of sticking.
   const nx = p.x + (sx / len) * SPEED * speed * dt;
-  if (canStand(p.room, nx, p.y)) p.x = nx;
+  const freeX = canStand(p.room, nx, p.y);
+  if (freeX) p.x = nx;
   const ny = p.y + (sy / len) * SPEED * speed * dt;
-  if (canStand(p.room, p.x, ny)) p.y = ny;
+  const freeY = canStand(p.room, p.x, ny);
+  if (freeY) p.y = ny;
+  return !freeX || !freeY;
 }
 
 /** Walks toward a point in place. Returns true on arrival. */

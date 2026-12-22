@@ -3,6 +3,7 @@ import type { GameHandle } from '../types/game';
 import { OpenCloseUp } from './closeups';
 import { EndScreen } from './EndScreen';
 import { Eyelids } from './Eyelids';
+import { FinalMinute } from './FinalMinute';
 import { Hud } from './Hud';
 import { TitleScreen } from './TitleScreen';
 import '../styles/hud.css';
@@ -10,10 +11,13 @@ import '../styles/hud.css';
 export function HudOverlay({ game }: { game: GameHandle }) {
   const state = useSyncExternalStore(game.subscribe, game.getState);
 
-  if (state.phase === 'title') return <TitleScreen onStart={game.actions.start} />;
+  if (state.phase === 'title') {
+    return <TitleScreen onStart={game.actions.start} state={state} actions={game.actions} />;
+  }
   return (
     <>
       <OpenCloseUp state={state} actions={game.actions} />
+      <FinalMinute timeLeft={state.timeLeft} playing={state.phase === 'playing' && state.timeLeft > 0 && state.hardCopy.step !== 'filed'} />
       <Eyelids state={state} actions={game.actions} />
       <Hud state={state} />
       {state.result && (
@@ -21,6 +25,8 @@ export function HudOverlay({ game }: { game: GameHandle }) {
           result={state.result}
           timeLeft={state.timeLeft}
           submitted={state.hardCopy.step !== 'locked'}
+          winStreak={state.winStreak}
+          look={state.look}
           actions={game.actions}
         />
       )}

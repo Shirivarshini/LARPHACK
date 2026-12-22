@@ -3,16 +3,19 @@ import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.j
 import laptopScreenUrl from '../assets/laptop-screen.png';
 import posterUrl from '../assets/poster.png';
 import skylineUrl from '../assets/skyline.png';
-import type { DisasterId, RoomId, StationId } from '../types/game';
+import type { DisasterId, RoomId, StationId, UnlockId } from '../types/game';
 import { createCharacter } from './character';
+import { cameraCreep, createFrontDoorEffects, createPosterTextures, createStorm, lampLook } from './decor';
+import { prefersCalm } from './impact';
 import type { Player } from './movement';
 import { murphyShape } from './murphyShape';
 import { createBag, createCat, createPlant } from './props';
 import {
-  DOOR_X, DOOR_Y, doorsOf, LAPTOP_POS, ROOM_AT, ROOM_D, ROOM_ORDER, ROOM_W, ROOMS, WALL_H, WALL_T, WINDOW,
+  CAT_AT, DOOR_X, DOOR_Y, doorsOf, FRONT_DOOR, LAPTOP_POS, ROOM_AT, ROOM_D, ROOM_ORDER, ROOM_W, ROOMS, WALL_H, WALL_T, WINDOW,
 } from './room';
 import type { Glow, Rgb } from './room';
-import { POWER_BANK, WARNING_SECONDS } from './rules';
+import { STARTLE_SECONDS } from './slapstick';
+import { isBroken, POWER_BANK, WARNING_SECONDS } from './rules';
 import type { Run } from './rules';
 
 // The widest view, in world units that must stay visible whatever the canvas shape: the whole flat.
@@ -54,7 +57,7 @@ export interface Scene {
   render(player: Player, run: Readonly<Run>, time: number, dt: number, zoom?: number): void;
   resize(width: number, height: number): void;
   /** Where the breaker or the laptop is on screen, in CSS pixels, or null if its room is hidden. */
-  locate(what: 'breaker' | 'desk'): { x: number; y: number } | null;
+  locate(what: 'breaker' | 'desk' | 'head'): { x: number; y: number } | null;
   /** What a click at this point (in CSS pixels) would walk to, in any room. */
   pick(x: number, y: number, room: RoomId): { station: StationId } | { room: RoomId } | null;
   destroy(): void;
@@ -124,11 +127,14 @@ export function createScene(canvas: HTMLCanvasElement): Scene {
   addBox(3.9, 2.2, 0, 2.4, 2.2, 0.03, [96, 116, 158], undefined, 0);
   addBox(4.05, 2.35, 0.01, 2.1, 1.9, 0.03, [116, 138, 182], undefined, 0);
 
-  // Walls, with a hole for the window
+  // Walls, with a hole for the window and the front door
   const { x0, x1, z0, z1 } = WINDOW;
   const wall: Rgb = [118, 140, 158];
   const frame: Rgb = [236, 228, 210];
-  addBox(-0.15, -0.15, -0.2, 0.15, ROOM_D + 0.15, WALL_H + 0.2, wall, undefined, 0);
+  addBox(-0.15, -0.15, -0.2, 0.15, FRONT_DOOR.y0 + 0.15, WALL_H + 0.2, wall, undefined, 0);
+  addBox(-0.15, FRONT_DOOR.y1, -0.2, 0.15, ROOM_D - FRONT_DOOR.y1, WALL_H + 0.2, wall, undefined, 0);
+  addBox(-0.15, FRONT_DOOR.y0, FRONT_DOOR.h, 0.15, FRONT_DOOR.y1 - FRONT_DOOR.y0, WALL_H - FRONT_DOOR.h, wall, undefined, 0);
+  addBox(-0.15, FRONT_DOOR.y0, -0.2, 0.15, FRONT_DOOR.y1 - FRONT_DOOR.y0, 0.2, wall, undefined, 0);
   addBox(0, -0.15, -0.2, x0, 0.15, WALL_H + 0.2, wall, undefined, 0);
   addBox(x1, -0.15, -0.2, ROOM_W - x1, 0.15, WALL_H + 0.2, wall, undefined, 0);
   addBox(x0, -0.15, -0.2, x1 - x0, 0.15, z0 + 0.2, wall, undefined, 0);
@@ -141,10 +147,9 @@ export function createScene(canvas: HTMLCanvasElement): Scene {
   // Poster
   addBox(1.25, 0, 1.55, 1.1, 0.03, 1.1, [232, 170, 84], undefined, 0);
   const posterTexture = loadTexture(posterUrl);
-  const poster = new THREE.Mesh(
-    new THREE.PlaneGeometry(1, 1),
-    new THREE.MeshStandardMaterial({ map: posterTexture, roughness: 0.9 }),
-  );
+  const posterTextures = createPosterTextures();
+  const posterMaterial = new THREE.MeshStandardMaterial({ map: posterTexture, roughness: 0.9 });
+  const poster = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), posterMaterial);
   poster.position.set(1.8, 2.1, 0.035);
   poster.receiveShadow = true;
   into.add(poster);
@@ -152,6 +157,8 @@ export function createScene(canvas: HTMLCanvasElement): Scene {
   const city = createCity(x1 - x0, z1 - z0);
   city.mesh.position.set((x0 + x1) / 2, (z0 + z1) / 2, -0.1);
   into.add(city.mesh);
+  const storm = createStorm();
+  into.add(storm.group);
 
   const drawer = addBox(4.66, 0.86, 0.52, 0.6, 0.34, 0.2, [150, 100, 62]);
   const drawerShut = drawer.position.z;
@@ -202,7 +209,7 @@ export function createScene(canvas: HTMLCanvasElement): Scene {
   ];
 
   const cat = createCat();
-  cat.group.position.set(2.15, 0.12, 5.3);
+  cat.group.position.set(CAT_AT.x, 0.12, CAT_AT.y);
   cat.group.rotation.y = 0.5;
   cat.group.traverse((o) => (o.userData.to = { station: 'cat' }));
   groups.get('laundry')!.add(cat.group);
@@ -215,12 +222,33 @@ export function createScene(canvas: HTMLCanvasElement): Scene {
   groups.get('kitchen')!.add(binBag);
 
   // Everything you can click: furniture, and the other rooms' floors
+  const chargerMeshes: THREE.Mesh[] = [];
+  let deskLampMaterial: THREE.MeshStandardMaterial | null = null;
+  const doorHinge = new THREE.Group();
+  doorHinge.position.set(0.02, 0, FRONT_DOOR.y0);
+  groups.get('bedroom')!.add(doorHinge);
+
   for (const id of ROOM_ORDER) {
     into = groups.get(id)!;
     for (const { station, boxes } of ROOMS[id].furniture) {
       for (const box of boxes) {
         const mesh = addBox(...box);
         if (station) mesh.userData.to = { station };
+        if (id === 'bedroom' && station === 'charger') chargerMeshes.push(mesh);
+        if (id === 'bedroom' && station === 'desk' && box[7] === 'lamp') {
+          deskLampMaterial = mesh.material as THREE.MeshStandardMaterial;
+        }
+        if (
+          id === 'bedroom' &&
+          station === 'door' &&
+          box[1] >= FRONT_DOOR.y0 &&
+          box[1] < FRONT_DOOR.y1 &&
+          box[2] >= 0.02 &&
+          box[2] < FRONT_DOOR.h
+        ) {
+          mesh.position.sub(doorHinge.position);
+          doorHinge.add(mesh);
+        }
         clickable.push({ mesh, rooms: [id] });
       }
     }
@@ -232,6 +260,8 @@ export function createScene(canvas: HTMLCanvasElement): Scene {
     into.add(floor);
     clickable.push({ mesh: floor, rooms: [id] });
   }
+  const frontDoor = createFrontDoorEffects(doorHinge);
+  groups.get('bedroom')!.add(frontDoor.group);
   cat.group.traverse((mesh) => {
     if (mesh instanceof THREE.Mesh) clickable.push({ mesh, rooms: ['laundry'] });
   });
@@ -285,6 +315,7 @@ export function createScene(canvas: HTMLCanvasElement): Scene {
     scene.add(light);
     return { id, light };
   });
+  const bedroomDimLamp = dimLamps.find(({ id }) => id === 'bedroom')!.light;
 
   const body = createCharacter();
   scene.add(body.group, body.zs);
@@ -305,9 +336,12 @@ export function createScene(canvas: HTMLCanvasElement): Scene {
   const size = new THREE.Vector2(1, 1);
   const visible = new Set<RoomId>(ROOM_ORDER);
   let view = FLAT_VIEW; // eases toward the view the player wants
+  let creep = 1;
+  let shownPoster: UnlockId | null = null;
+  let shownLamp: UnlockId | null = null;
 
   function applyView() {
-    const unit = Math.max(view.w / size.x, view.h / size.y); // world units per pixel
+    const unit = Math.max((view.w * creep) / size.x, (view.h * creep) / size.y); // world units per pixel
     camera.left = (-size.x * unit) / 2;
     camera.right = -camera.left;
     camera.top = (size.y * unit) / 2;
@@ -318,15 +352,36 @@ export function createScene(canvas: HTMLCanvasElement): Scene {
 
   return {
     render(player, run, time, dt, zoom = 0) {
-      const cut = run.disaster === 'power_cut';
-      const crashed = run.disaster === 'file_crash';
-      const offline = run.disaster === 'wifi_down';
+      const calm = prefersCalm();
+      const cut = isBroken(run, 'power_cut');
+      const crashed = isBroken(run, 'file_crash');
+      const offline = isBroken(run, 'wifi_down');
       const target = run.warning?.id; // Murphy's next victim flickers during the warning
       const flicker = Math.sin(time * 37) * Math.sin(time * 23) > 0.1;
+
+      if (run.look.poster !== shownPoster) {
+        shownPoster = run.look.poster;
+        posterMaterial.map =
+          shownPoster === 'poster_cat' ? posterTextures.cat :
+          shownPoster === 'poster_space' ? posterTextures.space :
+          posterTexture;
+        posterMaterial.needsUpdate = true;
+      }
+      if (run.look.lamp !== shownLamp) {
+        shownLamp = run.look.lamp;
+        const { shade, light } = lampLook(shownLamp);
+        if (deskLampMaterial) {
+          deskLampMaterial.color.copy(toColor(shade));
+          deskLampMaterial.emissive.copy(toColor(shade));
+        }
+        lamp.color.set(light);
+        bedroomDimLamp.color.set(light);
+      }
 
       const here = ROOM_AT[player.room];
       const wanted = viewFor(player.room, zoom);
       view = mix(view, wanted, Math.min(1, dt * 6));
+      creep = cameraCreep(run, calm);
       applyView();
       const arriving = Math.hypot(view.x - wanted.x, view.y - wanted.y) > 0.6; // keep the old room in sight while leaving it
       for (const [id, group] of groups) {
@@ -355,14 +410,18 @@ export function createScene(canvas: HTMLCanvasElement): Scene {
       murphy.update(run.warning, dt);
 
       darkness += (Number(cut) - darkness) * Math.min(1, dt * 9);
+      const flash = storm.update(run.twist === 'storm', dt, calm);
       sky.intensity = 1.1 - 0.85 * darkness;
-      moon.intensity = 0.9 - 0.45 * darkness;
+      moon.intensity = 0.9 - 0.45 * darkness + flash * 1.4;
       const lampLevel = (1 - darkness) * (target === 'power_cut' && flicker ? 0.35 : 1);
       lamp.intensity = lampAt.power * lampLevel;
       for (const { id, light } of dimLamps) {
         light.intensity = id === player.room || !visible.has(id) ? 0 : ROOMS[id].lamp.power * 0.55 * lampLevel;
       }
       laptop.intensity = run.laptopOn && visible.has('bedroom') ? 2 + 9 * darkness : 0;
+      const chargerHere = run.chargerTaken <= 0;
+      for (const mesh of chargerMeshes) mesh.visible = chargerHere;
+      frontDoor.update(run, visible.has('bedroom'), time, dt, calm);
       const { step, progress } = run.hardCopy;
       const printing = step === 'printing' && !cut;
       page.visible = step === 'printing' || step === 'printed';
@@ -371,7 +430,7 @@ export function createScene(canvas: HTMLCanvasElement): Scene {
       const spinning = wash === 'running' && !cut;
       for (const mesh of dirtyClothes) mesh.visible = wash === 'empty' && !run.laundryDone;
       washer.update(wash !== 'empty', spinning, dt);
-      cat.update(run.cat.step !== 'fed', time);
+      cat.update(run.cat.step !== 'fed', time, (player.startle ?? 0) / STARTLE_SECONDS);
       catFood.visible = run.cat.step === 'fed' && run.chores.includes('cat');
       plant.update(run.plant.step === 'watered' ? 1 : run.plant.progress, time, dt);
       binBag.visible = run.trash.step === 'full' || run.trash.step === 'tied';
@@ -408,8 +467,8 @@ export function createScene(canvas: HTMLCanvasElement): Scene {
       applyView();
     },
     locate(what) {
-      if (!visible.has('bedroom')) return null;
-      const at = what === 'breaker' ? new THREE.Vector3(0.75, 1.65, 0.15) : new THREE.Vector3(LAPTOP_POS.x, 1.2, 0.6);
+      if (what !== 'head' && !visible.has('bedroom')) return null;
+      const at = what === 'head' ? new THREE.Vector3(shown.x, 1.75, shown.y) : what === 'breaker' ? new THREE.Vector3(0.75, 1.65, 0.15) : new THREE.Vector3(LAPTOP_POS.x, 1.2, 0.6);
       at.project(camera);
       return { x: ((at.x + 1) / 2) * size.x, y: ((1 - at.y) / 2) * size.y };
     },
@@ -437,6 +496,9 @@ export function createScene(canvas: HTMLCanvasElement): Scene {
       });
       murphy.dispose();
       body.dispose();
+      posterTextures.dispose();
+      storm.dispose();
+      frontDoor.dispose();
       city.texture.dispose();
       posterTexture.dispose();
       screenTexture.dispose();

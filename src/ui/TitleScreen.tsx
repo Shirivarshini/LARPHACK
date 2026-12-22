@@ -1,4 +1,9 @@
+import { useCallback, useRef, useState } from 'react';
+import { EXCUSE_IDS, UNLOCK_IDS } from '../progress';
+import type { GameActions, GameState } from '../types/game';
+import { Collection } from './Collection';
 import '../styles/title-murphy.css';
+import '../styles/collection.css';
 
 const controls = [
   ['WASD', 'Move'],
@@ -9,7 +14,24 @@ const controls = [
   ['Scroll', 'Zoom'],
 ];
 
-export function TitleScreen({ onStart }: { onStart: () => void }) {
+interface Props {
+  onStart: () => void;
+  state: GameState;
+  actions: GameActions;
+}
+
+export function TitleScreen({ onStart, state, actions }: Props) {
+  const [collectionOpen, setCollectionOpen] = useState(false);
+  const collectionBtnRef = useRef<HTMLButtonElement>(null);
+
+  const closeCollection = useCallback(() => {
+    setCollectionOpen(false);
+    requestAnimationFrame(() => collectionBtnRef.current?.focus());
+  }, []);
+
+  const total = EXCUSE_IDS.length + UNLOCK_IDS.length;
+  const collected = state.excuses.length + state.unlocks.length;
+
   return (
     <>
       <div className="title-murphy" aria-hidden="true" />
@@ -20,9 +42,26 @@ export function TitleScreen({ onStart }: { onStart: () => void }) {
           <h1>
             <span>Murphy&rsquo;s</span> <span>Deadline</span>
           </h1>
-          <button type="button" autoFocus onClick={onStart}>
-            Start the night <kbd>Enter</kbd>
-          </button>
+          {state.winStreak > 0 && (
+            <p className="collection-title-streak">
+              {state.winStreak === 1
+                ? '1 night in a row. Murphy has noticed.'
+                : `${state.winStreak} nights in a row. Murphy has noticed.`}
+            </p>
+          )}
+          <div className="collection-title-actions">
+            <button type="button" autoFocus onClick={onStart}>
+              Start the night <kbd>Enter</kbd>
+            </button>
+            <button
+              ref={collectionBtnRef}
+              type="button"
+              className="collection-open-btn"
+              onClick={() => setCollectionOpen(true)}
+            >
+              Your collection ({collected} of {total})
+            </button>
+          </div>
         </div>
         <ul className="title-controls" aria-label="Controls">
           {controls.map(([key, action]) => (
@@ -32,6 +71,15 @@ export function TitleScreen({ onStart }: { onStart: () => void }) {
           ))}
         </ul>
       </main>
+      {collectionOpen && (
+        <Collection
+          excuses={state.excuses}
+          unlocks={state.unlocks}
+          look={state.look}
+          actions={actions}
+          onClose={closeCollection}
+        />
+      )}
     </>
   );
 }

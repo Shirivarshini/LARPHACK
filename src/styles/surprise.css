@@ -1,0 +1,161 @@
+/* Knock alerts, charger loan / distraction pills, and tonight's twist badge. */
+
+/* Knock notification inside .hud-notices */
+.knock-notice {
+  border-color: rgb(255 200 87 / 0.48);
+}
+
+.knock-notice .knock-icon {
+  color: var(--ink);
+  background: linear-gradient(#ffd97d, #e59326);
+  animation: knock-throb 1.25s ease-in-out infinite;
+}
+
+.knock-notice .notice-app span:first-child {
+  color: var(--amber);
+  font-weight: 700;
+}
+
+.knock-bar {
+  position: relative;
+  width: 100%;
+  height: 4px;
+  margin-top: 6px;
+  border-radius: 999px;
+  overflow: hidden;
+  background: rgb(243 239 228 / 0.16);
+}
+
+.knock-bar-fill {
+  display: block;
+  height: 100%;
+  border-radius: 999px;
+  background: var(--amber);
+  transition: width 0.14s linear;
+}
+
+/* Quiet status pills inside .hud-notices */
+.knock-pill {
+  display: grid;
+  gap: 5px;
+  box-sizing: border-box;
+  width: 100%;
+  max-width: 260px;
+  padding: 7px 12px 8px;
+  border-radius: 12px;
+  background: rgb(28 32 44 / 0.86);
+  border: 1px solid rgb(243 239 228 / 0.14);
+  box-shadow: 0 8px 18px rgb(0 0 0 / 0.34);
+  backdrop-filter: blur(12px);
+  color: rgb(243 239 228 / 0.9);
+  font-size: 13px;
+  line-height: 1.25;
+  animation: notice-in 0.3s ease-out;
+}
+
+.knock-pill .knock-bar {
+  margin-top: 0;
+  height: 3px;
+}
+
+.knock-distracted .knock-bar-fill {
+  background: rgb(243 239 228 / 0.62);
+}
+
+.knock-charger {
+  border-color: rgb(255 200 87 / 0.38);
+}
+
+.knock-charger .knock-bar-fill {
+  background: var(--amber);
+}
+
+.hud-closeup .knock-pill {
+  width: auto;
+  min-width: 190px;
+  padding: 6px 11px 7px;
+  font-size: 12px;
+}
+
+@keyframes knock-throb {
+  50% {
+    box-shadow:
+      inset 0 1px rgb(255 255 255 / 0.32),
+      0 0 0 5px rgb(255 200 87 / 0.28);
+  }
+}
+
+/* Tonight's twist tag under the clock at the top left */
+.twist-badge {
+  position: absolute;
+  top: 88px;
+  left: 16px;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 5px 10px 6px 8px;
+  border-radius: 6px;
+  background: rgb(20 22 26 / 0.82);
+  border: 1px solid rgb(255 200 87 / 0.34);
+  box-shadow: 0 6px 16px rgb(0 0 0 / 0.35);
+  color: var(--paper);
+}
+
+.twist-icon {
+  flex: none;
+  width: 22px;
+  height: 22px;
+  color: var(--paper);
+}
+
+.twist-copy {
+  display: grid;
+  gap: 1px;
+}
+
+.twist-title {
+  font: 700 13px/1.15 'Segoe UI', system-ui, sans-serif;
+  color: var(--paper);
+  white-space: nowrap;
+}
+
+.twist-subline {
+  font: 600 11px/1.15 var(--mono);
+  color: var(--amber);
+  white-space: nowrap;
+}
+
+.twist-party {
+  border-color: rgb(255 154 143 / 0.38);
+}
+
+.twist-party .twist-subline {
+  color: var(--red-light);
+}
+
+/* Push the to-do list below the twist tag so they never overlap, including at 1000x700 */
+.hud .twist-badge ~ .hud-tasks {
+  top: 142px;
+}
+
+@media (max-height: 740px) {
+  .twist-badge {
+    top: 86px;
+    padding: 4px 9px 5px 7px;
+  }
+
+  .hud .twist-badge ~ .hud-tasks {
+    top: 136px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .knock-notice .knock-icon,
+  .knock-pill {
+    animation: none;
+  }
+
+  .knock-bar-fill {
+    transition: none;
+  }
+}

@@ -1,0 +1,356 @@
+/* Murphy's rage meter and the final-minute tension overlay. */
+
+.rage-meter {
+  position: relative;
+  display: grid;
+  gap: 6px;
+  box-sizing: border-box;
+  width: 224px;
+  padding: 8px 11px 9px 9px;
+  border: 1.5px solid rgb(255 154 143 / 0.34);
+  border-radius: 12px;
+  background: rgb(20 22 26 / 0.88);
+  color: var(--paper);
+  box-shadow:
+    0 8px 20px rgb(0 0 0 / 0.42),
+    inset 0 1px rgb(255 255 255 / 0.08);
+  font-family: var(--mono);
+  transition: border-color 0.2s ease, background-color 0.2s ease;
+}
+
+.rage-row {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+}
+
+.rage-face {
+  flex: none;
+  width: 34px;
+  height: 34px;
+  overflow: visible;
+  color: var(--red-light);
+  filter: drop-shadow(0 2px 4px rgb(0 0 0 / 0.45));
+}
+
+.rage-head {
+  fill: #241926;
+  stroke: var(--red);
+  stroke-width: 1.8;
+  stroke-linejoin: round;
+}
+
+.rage-eye {
+  fill: var(--amber);
+  filter: drop-shadow(0 0 4px rgb(255 200 87 / 0.85));
+}
+
+.rage-track {
+  position: relative;
+  flex: 1;
+  display: flex;
+  align-items: center;
+  height: 22px;
+}
+
+.rage-bulb {
+  position: relative;
+  z-index: 2;
+  flex: none;
+  width: 20px;
+  height: 20px;
+  margin-right: -7px;
+  border: 2px solid rgb(243 239 228 / 0.28);
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 32%, #ff9a8f 0%, var(--red) 62%, #7d1712 100%);
+  box-shadow: inset 0 1px 2px rgb(255 255 255 / 0.35);
+}
+
+.rage-tube {
+  position: relative;
+  flex: 1;
+  height: 13px;
+  border: 2px solid rgb(243 239 228 / 0.26);
+  border-left: 0;
+  border-radius: 0 999px 999px 0;
+  background: rgb(12 14 22 / 0.86);
+  overflow: hidden;
+  box-shadow: inset 0 2px 4px rgb(0 0 0 / 0.55);
+}
+
+.rage-fill {
+  position: absolute;
+  inset: 0 auto 0 0;
+  border-radius: 0 999px 999px 0;
+  background: linear-gradient(180deg, #e04d40 0%, var(--red) 65%, #8a1b15 100%);
+  box-shadow: inset 0 1px rgb(255 255 255 / 0.35);
+  transition: width 0.22s ease-out;
+}
+
+.rage-ticks {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background:
+    linear-gradient(90deg, transparent 32%, rgb(243 239 228 / 0.22) 32% 33.5%, transparent 33.5%),
+    linear-gradient(90deg, transparent 66%, rgb(243 239 228 / 0.32) 66% 67.5%, transparent 67.5%);
+}
+
+.rage-high {
+  border-color: rgb(255 154 143 / 0.62);
+  background: rgb(38 15 19 / 0.9);
+}
+
+.rage-high .rage-head {
+  fill: #3a1219;
+  stroke: var(--red-light);
+}
+
+.rage-high .rage-face {
+  color: #ffd3c8;
+  animation: rage-tremble 0.28s ease-in-out infinite;
+}
+
+.rage-high .rage-eye {
+  fill: #fff1b8;
+  filter: drop-shadow(0 0 6px rgb(255 180 64 / 0.95));
+}
+
+.rage-high .rage-fill {
+  background: linear-gradient(180deg, #ff7e5f 0%, #d43225 60%, var(--red) 100%);
+}
+
+.rage-full,
+.rage-raging {
+  border-color: var(--amber);
+  background: rgb(50 14 16 / 0.94);
+  box-shadow:
+    0 8px 22px rgb(0 0 0 / 0.5),
+    0 0 16px rgb(255 120 50 / 0.38),
+    inset 0 1px rgb(255 220 150 / 0.24);
+  animation: rage-burn 0.9s ease-in-out infinite;
+}
+
+.rage-full .rage-bulb,
+.rage-raging .rage-bulb {
+  border-color: var(--amber);
+  background: radial-gradient(circle at 35% 32%, #fff0b8 0%, var(--amber) 45%, #d93822 100%);
+  box-shadow: 0 0 10px rgb(255 170 60 / 0.7);
+}
+
+.rage-full .rage-fill,
+.rage-raging .rage-fill {
+  background: linear-gradient(90deg, #d93822 0%, #ff7b2e 55%, var(--amber) 100%);
+  box-shadow:
+    0 0 12px rgb(255 160 50 / 0.75),
+    inset 0 1px rgb(255 255 255 / 0.5);
+}
+
+.rage-bump-a .rage-track {
+  animation: rage-bump-a 0.26s cubic-bezier(0.2, 1.4, 0.35, 1);
+}
+
+.rage-bump-b .rage-track {
+  animation: rage-bump-b 0.26s cubic-bezier(0.2, 1.4, 0.35, 1);
+}
+
+.rage-caption {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 6px;
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 1.2;
+  color: var(--amber);
+  letter-spacing: 0.01em;
+}
+
+.rage-raging .rage-caption {
+  color: #ffe39e;
+}
+
+.rage-flames {
+  display: inline-flex;
+  align-items: flex-end;
+  gap: 1px;
+  height: 15px;
+}
+
+.rage-flame {
+  width: 11px;
+  height: 14px;
+  transform-origin: 50% 90%;
+  animation: rage-flame-flicker 0.45s ease-in-out infinite;
+}
+
+.rage-flame-2 {
+  width: 13px;
+  height: 16px;
+  animation-delay: 0.14s;
+}
+
+.rage-flame-3 {
+  width: 10px;
+  height: 13px;
+  animation-delay: 0.28s;
+}
+
+.rage-flame-outer {
+  fill: #ff6a2b;
+}
+
+.rage-flame-inner {
+  fill: var(--amber);
+}
+
+@keyframes rage-tremble {
+  0%, 100% { translate: 0 0; rotate: 0deg; }
+  25% { translate: -1px 0.5px; rotate: -2deg; }
+  50% { translate: 1px -0.5px; rotate: 2deg; }
+  75% { translate: -0.6px -0.4px; rotate: -1deg; }
+}
+
+@keyframes rage-burn {
+  0%, 100% {
+    box-shadow:
+      0 8px 22px rgb(0 0 0 / 0.5),
+      0 0 12px rgb(255 110 45 / 0.34),
+      inset 0 1px rgb(255 220 150 / 0.2);
+  }
+  50% {
+    box-shadow:
+      0 8px 24px rgb(0 0 0 / 0.54),
+      0 0 22px rgb(255 170 60 / 0.65),
+      inset 0 1px rgb(255 235 175 / 0.36);
+  }
+}
+
+@keyframes rage-bump-a {
+  0% { scale: 1; }
+  40% { scale: 1.07 1.14; }
+  100% { scale: 1; }
+}
+
+@keyframes rage-bump-b {
+  0% { scale: 1; }
+  40% { scale: 1.07 1.14; }
+  100% { scale: 1; }
+}
+
+@keyframes rage-flame-flicker {
+  0%, 100% { scale: 1 1; rotate: -3deg; }
+  50% { scale: 0.92 1.14; rotate: 4deg; }
+}
+
+/* Final minute screen-edge vignette and countdown number. */
+.final-overlay {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  user-select: none;
+  overflow: hidden;
+}
+
+.final-vignette {
+  position: absolute;
+  inset: 0;
+  opacity: var(--final-strength, 0.25);
+  background: radial-gradient(
+    ellipse 74% 68% at 50% 50%,
+    transparent 46%,
+    rgb(179 38 30 / 0.36) 80%,
+    rgb(138 20 16 / 0.78) 100%
+  );
+  animation: final-breathe 1s ease-in-out infinite;
+}
+
+.final-fast .final-vignette {
+  animation-duration: 0.5s;
+}
+
+.final-count {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  translate: -50% -50%;
+  font: 700 clamp(140px, 24vw, 240px)/1 var(--mono);
+  color: rgb(255 154 143 / 0.22);
+  text-shadow: 0 0 36px rgb(179 38 30 / 0.3);
+  animation: final-count-pop 0.45s cubic-bezier(0.2, 0.9, 0.3, 1) both;
+}
+
+@keyframes final-breathe {
+  0%, 100% {
+    opacity: calc(var(--final-strength, 0.25) * 0.65);
+    scale: 1;
+  }
+  50% {
+    opacity: var(--final-strength, 0.25);
+    scale: 1.03;
+  }
+}
+
+@keyframes final-count-pop {
+  from {
+    opacity: 0;
+    scale: 1.14;
+  }
+  to {
+    opacity: 1;
+    scale: 1;
+  }
+}
+
+/* Final-minute HUD clock pulse. */
+.hud-clock.final-clock {
+  border: 1.5px solid rgb(255 154 143 / 0.65);
+  background: rgb(56 14 16 / 0.9);
+  color: var(--red-light);
+  box-shadow: 0 6px 18px rgb(179 38 30 / 0.35);
+  transform-origin: top left;
+  animation: final-clock-beat 1s ease-in-out infinite;
+}
+
+.hud-clock.final-clock strong {
+  font-size: 32px;
+  color: #ffd3cc;
+}
+
+.hud-clock.final-clock span {
+  color: var(--red-light);
+  font-weight: 700;
+}
+
+.hud-clock.final-clock-fast {
+  animation-duration: 0.5s;
+}
+
+@keyframes final-clock-beat {
+  0%, 100% {
+    scale: 1;
+    box-shadow: 0 6px 16px rgb(179 38 30 / 0.28);
+  }
+  50% {
+    scale: 1.045;
+    box-shadow: 0 8px 24px rgb(224 72 58 / 0.55);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .rage-high .rage-face,
+  .rage-full,
+  .rage-raging,
+  .rage-bump-a .rage-track,
+  .rage-bump-b .rage-track,
+  .rage-flame,
+  .final-vignette,
+  .final-count,
+  .hud-clock.final-clock {
+    animation: none;
+  }
+
+  .rage-fill {
+    transition: none;
+  }
+}

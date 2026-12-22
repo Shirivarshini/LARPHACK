@@ -9,6 +9,11 @@ export interface Sfx {
   play(event: GameEvent): void;
   /** One keyboard click. `focus` runs from 0 to 1 and raises the pitch. */
   type(focus: number): void;
+  /** The pulse of the last minute. `urgency` runs from 0 to 1. */
+  beat(urgency: number): void;
+  /** One thump of the party next door. */
+  party(): void;
+  thunder(): void;
   toggleMute(): void;
   destroy(): void;
 }
@@ -96,10 +101,32 @@ export function createSfx(): Sfx {
     },
     blink: () => tone('sine', 300, 520, 0, 0.08, 0.25),
     doze: () => tone('sine', 280, 90, 0, 1.1, 0.35),
+    bonk: () => {
+      tone('sine', 210, 70, 0, 0.16, 0.9);
+      hiss(300, 0, 0.07, 0.9);
+      notes([1568, 1319, 1568, 1319], 0.09, 0.08, 'sine');
+    },
+    startle: () => {
+      tone('sawtooth', 520, 1250, 0, 0.16, 0.22);
+      tone('sawtooth', 1250, 480, 0.16, 0.3, 0.2);
+    },
     slam: () => {
       hiss(320, 0, 0.16, 1);
       tone('square', 120, 45, 0, 0.16, 0.5);
     },
+    knock: () => [0, 0.2, 0.4].forEach((t) => {
+      tone('sine', 190, 90, t, 0.1, 0.9);
+      hiss(420, t, 0.06, 0.8);
+    }),
+    answer: () => hiss(600, 0, 0.35, 0.35),
+    snack: () => notes([440, 554, 659], 0.1, 0.25, 'sine'),
+    borrowed: () => notes([330, 262], 0.14, 0.25, 'square'),
+    ignored: () => tone('triangle', 300, 180, 0, 0.5, 0.35),
+    rage: () => {
+      tone('sawtooth', 90, 45, 0, 0.9, 0.5);
+      hiss(250, 0, 0.8, 0.9);
+    },
+    rage_over: () => notes([523, 659, 784, 1047], 0.08, 0.3, 'square'),
     win: () => notes([523, 659, 784, 1047, 1319], 0.12, 0.4),
     lose: () => notes([392, 370, 349, 262], 0.22, 0.5, 'sawtooth'),
   };
@@ -119,6 +146,15 @@ export function createSfx(): Sfx {
     },
     play: (event) => sounds[event](),
     type: (focus) => hiss(1800 + 1600 * focus + Math.random() * 500, 0, 0.035, 0.5),
+    beat(urgency) {
+      tone('sine', 95, 48, 0, 0.16, 0.5 + 0.4 * urgency);
+      tone('triangle', 440 + 220 * urgency, 440 + 220 * urgency, 0, 0.06, 0.06 + 0.12 * urgency);
+    },
+    party: () => tone('sine', 80, 46, 0, 0.14, 0.22),
+    thunder() {
+      hiss(110, 0, 1.6, 0.9);
+      tone('sine', 60, 32, 0.05, 1.4, 0.35);
+    },
     toggleMute() {
       muted = !muted;
       if (out) out.gain.value = muted ? 0 : VOLUME;

@@ -72,6 +72,14 @@ const cases: Record<string, GameState> = {
   'washer-no-power': { ...washer, disaster: 'power_cut', powerOn: false, washing: { step: 'running', progress: 0.4 } },
   'washer-done': { ...washer, washing: { step: 'done', progress: 1 } },
   'washer-finished': { ...washer, tasks: washer.tasks.map((t) => (t.id === 'laundry' ? { ...t, done: true } : t)) },
+  'door-knock': { ...base, openStation: 'door', knock: { left: 0.65 } },
+  'door-neighbour': { ...base, openStation: 'door', visitor: 'neighbour' },
+  'door-flatmate': { ...base, openStation: 'door', visitor: 'flatmate', chargerTaken: 0.85 },
+  'door-quiet': { ...base, openStation: 'door' },
+  'hud-knock': { ...base, openStation: null, knock: { left: 0.65 } },
+  'hud-distracted': { ...base, openStation: null, distracted: 0.55 },
+  'hud-storm': { ...base, openStation: null, twist: 'storm' },
+  'hud-party': { ...base, openStation: null, twist: 'party' },
 };
 
 const log: string[] = [];
@@ -84,6 +92,7 @@ const actions: GameActions = {
   close: record('close'),
   act: record('act'),
   hold: record('hold'),
+  wear: record('wear'),
 };
 
 function Dev() {

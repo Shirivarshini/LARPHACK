@@ -56,7 +56,7 @@ function Screw({ position }: { position: string }) {
 }
 
 export function Breaker({ state, actions }: CloseUpProps) {
-  const tripped = state.disaster === 'power_cut';
+  const tripped = !state.powerOn;
   const [wiggle, setWiggle] = useState<{ id: string; tick: number } | null>(null);
 
   useEffect(() => {

@@ -79,6 +79,9 @@ export const warningLine = (id: DisasterId) => pick(WARNINGS[id]);
 export const sulkLine = () => pick(SULKS);
 export const submittedLine = () => 'Submitted? How sweet. They want a hard copy too.';
 export const printedLine = () => "It's just paper now. Paper gets lost.";
+const RAGES = ['Enough dodging. Have two.', 'You think this is a game? Fine. Double.', 'I was being polite before.'];
+export const rageLine = () => pick(RAGES);
+export const ignoredLine = () => 'Rude. Now you will wonder who it was.';
 export const boredLine = () => 'You just let it happen? Fine, have it back.';
 
 /** The first line of the night. Murphy remembers how the last one went. */

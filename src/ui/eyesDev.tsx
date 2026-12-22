@@ -41,6 +41,7 @@ const actions: GameActions = {
   close: record('close'),
   act: record('act'),
   hold: record('hold'),
+  wear: record('wear'),
 };
 
 function EyesDev() {

@@ -15,6 +15,8 @@ export const WALL_H = 3;
 export const PLAYER_START = { x: 4.3, y: 2 };
 export const LAPTOP_POS = { x: 4.3, y: 0.95, z: 1.3 };
 export const WINDOW = { x0: 3.1, x1: 5.5, z0: 1.55, z1: 2.75 };
+export const CAT_AT = { x: 2.15, y: 5.3 }; // in the laundry room
+export const FRONT_DOOR = { y0: 2.775, y1: 3.725, h: 2.2 };
 
 const WOOD: Rgb = [156, 104, 64];
 const DARK_WOOD: Rgb = [122, 80, 50];
@@ -122,6 +124,23 @@ const BEDROOM: Furniture[] = [
     boxes: [
       [6, 5.15, 0, 0.45, 0.45, 0.4, [214, 140, 92]],
       [6.04, 5.19, 0.4, 0.37, 0.37, 0.02, DARK_WOOD],
+    ],
+  },
+  {
+    // Front door. Swings open and shakes in scene.ts.
+    station: 'door',
+    footprint: null,
+    boxes: [
+      [-0.04, 2.72, 0, 0.1, 0.055, 2.25, DARK_WOOD],
+      [-0.04, 3.725, 0, 0.1, 0.055, 2.25, DARK_WOOD],
+      [-0.04, 2.72, 2.2, 0.1, 1.06, 0.08, DARK_WOOD],
+      [0.06, 2.84, 0, 0.46, 0.82, 0.025, [146, 98, 62]],
+      [0.11, 2.9, 0.01, 0.36, 0.7, 0.02, [182, 136, 90]],
+      [-0.04, 2.775, 0.02, 0.06, 0.95, 2.18, WOOD],
+      [0.015, 2.91, 1.2, 0.018, 0.68, 0.8, DARK_WOOD],
+      [0.015, 2.91, 0.2, 0.018, 0.68, 0.8, DARK_WOOD],
+      [0.018, 3.55, 0.95, 0.015, 0.05, 0.18, [218, 178, 76]],
+      [0.03, 3.5, 1.02, 0.06, 0.12, 0.04, [236, 200, 96]],
     ],
   },
 ];

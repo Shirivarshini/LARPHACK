@@ -21,7 +21,7 @@ export function scoreOf(result: GameResult, timeLeft: number): number {
     (sum, task) => sum + (task.done ? (CHORE_POINTS[task.id] ?? 0) : 0),
     0,
   );
-  return Math.max(0, bonus + chores + Math.round(result.finalWork * 10 - result.workLost * 5));
+  return Math.max(0, bonus + chores + result.ragePoints + Math.round(result.finalWork * 10 - result.workLost * 5));
 }
 
 export function gradeOf(result: GameResult, timeLeft: number): Grade {

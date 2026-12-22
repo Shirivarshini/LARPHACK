@@ -36,9 +36,12 @@ Status notes for the next session. The project is built solo now; the slice plan
 - Landed (slice 7): `src/engine/taunts.ts` has Murphy's jokes about chores, each told once a night. Grades and points are in `src/ui/score.ts`. Test the end screen at `/end-dev.html`.
 - Landed (plan v3, slice A): big moments in `src/engine/impact.ts` (shake, sparks, pages, stamp, slow motion) and Murphy's shadow in `src/engine/scene.ts`. They are only for show. After a win or a loss the room plays a 2.6s finale before the end screen. Reduced motion turns off the shake, flying pieces, slow motion and finale.
 - Landed (plan v3, slice B): the golden sentence. After 7 to 11s of writing a letter shows for 2s (`golden` in the state). Hitting it gives 3% work and a full streak, missing it ends the streak. Writing itself is slower to match (0.6% a second). The rules are in `stepGolden` in `src/engine/rules.ts`.
-- ASH approved the new fields for slices C to F. Build one slice at a time and let ASH play it before the next.
 - Landed (plan v3, slice C): coffee and tired eyes. Below 25 energy the eyelids close over 9s and Space (`blink`) pushes them back, a little less each time. Fully shut means 5s asleep. The coffee machine in the kitchen gives energy and faster writing; the third cup doubles speed, then makes his hands and feet wobble. Rules are in `stepEyes` and `stepCoffee`.
-- Next: slice D, Murphy's surprises.
+- Landed (plan v3, slice D): once or twice a night someone knocks (`stepDoor`). Open the front door in the bedroom within 10s: food, or your charger leaves for 25s. Ignoring it stops the writing streak for 15s. Each night also has a `twist`: storm (more power cuts on top of the usual strikes) or party (sleep at 0.55 speed).
+- Landed (slice E): two dodges fill Murphy's `rage`, then the next strike breaks two things (`disaster` and `secondDisaster`) for 200 points. Use `isBroken(run, id)`, not `run.disaster`. The last minute has a pulse, a red clock and a creeping camera.
+- Landed (slice F): `src/progress.ts` keeps the win streak, excuse cards, unlocks and what is on show, in localStorage. Each night won in a row brings strikes 6% closer together, up to 5 nights.
+- Landed (slice G): sprinting into a wall or furniture bonks his head, and sprinting past the cat makes both jump (`src/engine/slapstick.ts`). Never while walking or on click-to-walk. Reduced motion keeps the bonk's sound and stars, without the stagger.
+- All slices of plan v3 are built. Next: the demo video.
 - Needs: run `npm install` after pulling.
 
 ## UI

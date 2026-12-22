@@ -2,10 +2,22 @@
 
 export type GamePhase = 'title' | 'playing' | 'ended';
 export type DisasterId = 'power_cut' | 'wifi_down' | 'file_crash';
-export type StationId = 'desk' | 'charger' | 'breaker' | 'router' | 'printer' | 'bed' | 'plant' | 'stove' | 'fridge' | 'sink' | 'bin' | 'coffee'
+export type StationId = 'desk' | 'charger' | 'breaker' | 'router' | 'printer' | 'bed' | 'plant' | 'stove' | 'fridge' | 'sink' | 'bin' | 'coffee' | 'door'
   | 'washer' | 'cat' | 'chute';
 export type RoomId = 'bedroom' | 'kitchen' | 'laundry';
 export type TaskId = 'submit' | 'hardcopy' | 'dinner' | 'dishes' | 'laundry' | 'plant' | 'cat' | 'trash';
+export type TwistId = 'storm' | 'party';
+export type VisitorId = 'neighbour' | 'flatmate';
+export type ExcuseId =
+  | 'never_filed' | 'dead_laptop' | 'file_ate_it' | 'power_company' | 'wifi_gone' | 'overslept' | 'starving'
+  | 'almost' | 'barely_started';
+export type UnlockId = 'poster_cat' | 'poster_space' | 'hoodie_teal' | 'hoodie_gold' | 'lamp_rose' | 'lamp_mint';
+/** What is on show in the flat. null is the ordinary one. */
+export interface Look {
+  hoodie: UnlockId | null;
+  poster: UnlockId | null;
+  lamp: UnlockId | null;
+}
 export type HabitId = 'save_often' | 'charge_early' | 'submit_early';
 
 export type StationAction =
@@ -19,6 +31,7 @@ export type StationAction =
   | 'put_in_sink' | 'scrub' // sink
   | 'water_plant' // plant
   | 'brew_coffee' | 'drink_coffee' // coffee
+  | 'answer_door' // door
   | 'blink' // anywhere, to keep tired eyes open
   | 'open_tin' | 'fill_bowl' // cat
   | 'tie_bag' | 'take_bag' // bin
@@ -31,10 +44,18 @@ export interface GameResult {
   workLost: number; // percentage points
   habit: HabitId;
   tasks: { id: TaskId; label: string; done: boolean }[]; // how the to-do list ended
+  ragePoints: number; // earned by getting through Murphy's rages
+  excuse: ExcuseId | null; // the card this loss is worth. null after a win
+  newExcuse: boolean; // the first time this card was earned
+  newUnlocks: UnlockId[]; // earned tonight
 }
 
 export interface GameState {
   phase: GamePhase;
+  winStreak: number; // nights survived in a row before this one
+  excuses: ExcuseId[]; // cards collected so far
+  unlocks: UnlockId[];
+  look: Look;
   timeLeft: number; // real seconds
   clock: string; // "11:42 PM"
   work: number; // 0-100
@@ -43,7 +64,14 @@ export interface GameState {
   charging: boolean;
   powerOn: boolean;
   wifiOn: boolean;
-  disaster: DisasterId | null; // one at a time
+  disaster: DisasterId | null;
+  secondDisaster: DisasterId | null; // only while Murphy rages, on top of `disaster`
+  rage: number; // 0-1, filled by dodges. At 1 the next strike is two disasters
+  twist: TwistId | null; // tonight's rule: a storm cuts power more often, a party makes sleep slower
+  knock: { left: number } | null; // someone is at the door. left runs 1 to 0
+  visitor: VisitorId | null; // who it was, while the door is open
+  chargerTaken: number; // 1 to 0, how long until the flatmate brings it back
+  distracted: number; // 1 to 0. An ignored knock stops the writing streak from building
   prompt: { station: StationId; label: string; progress: number } | null; // progress 0-1
   murphy: { line: string; source: 'ai' | 'rules' } | null;
   result: GameResult | null; // set only when ended
@@ -80,6 +108,7 @@ export interface GameState {
 }
 
 export interface GameActions {
+  wear(item: UnlockId): void; // puts an unlocked thing on show, or takes it away again
   start(): void; // also "One more night?"
   toTitle(): void;
 

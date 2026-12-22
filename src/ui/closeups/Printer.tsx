@@ -136,7 +136,7 @@ function OutputTray({
 }
 
 export function Printer({ state, actions }: CloseUpProps) {
-  const mode = getMode(state.hardCopy.step, state.disaster);
+  const mode = getMode(state.hardCopy.step, state.powerOn ? null : 'power_cut');
   const progress = Math.max(0, Math.min(1, state.hardCopy.progress));
   const pct = Math.round(progress * 100);
   const feederLow = mode === 'printed' || mode === 'done';

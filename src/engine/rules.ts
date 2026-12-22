@@ -1,7 +1,10 @@
 // The game's rules, with no drawing, sound or keyboard code, so they can be tested alone.
-import type { DisasterId, GameResult, GameState, RoomId, StationAction, StationId, TaskId } from '../types/game';
+import type {
+  DisasterId, ExcuseId, GameResult, GameState, Look, RoomId, StationAction, StationId, TaskId, TwistId, VisitorId,
+} from '../types/game';
+import type { Progress } from '../progress';
 import {
-  boredLine, chooseDisaster, openingLine, printedLine, stillMakesSense, submittedLine, sulkLine, warningLine,
+  boredLine, chooseDisaster, ignoredLine, openingLine, printedLine, rageLine, stillMakesSense, submittedLine, sulkLine, warningLine,
 } from './murphy';
 import type { Habits, Suggestion } from './murphy';
 import { tauntFor } from './taunts';
@@ -101,6 +104,33 @@ const FIX_AT: Record<DisasterId, StationId> = {
   file_crash: 'desk',
 };
 
+// Rage: dodging makes Murphy angrier, until he breaks two things at once
+const RAGE_PER_DODGE = 1 / 2;
+const RAGE_POINTS = 200; // double points for getting through it
+
+// One rule a night
+const STORM_POWER_CUTS = 4;
+const STORM_GAP = 40;
+const STORM_HASTE = 0.45; // its power cuts come on top of the other strikes, not instead of them
+const PARTY_SLEEP = 0.55; // how well you sleep through it
+
+// Every night survived in a row brings the strikes closer together
+const STREAK_HASTE = 0.06;
+const MAX_HASTE_NIGHTS = 5;
+
+// The door
+const FIRST_KNOCK = 45; // the first one comes in the minute after this
+const SECOND_KNOCK = 140;
+const KNOCK_SPREAD = 60;
+const SECOND_KNOCK_CHANCE = 0.6;
+const QUIET_END = 60; // nobody calls in the last minute
+const AFTER_KNOCK = 4; // seconds before Murphy may strike again
+const KNOCK_SECONDS = 10; // to answer
+const VISIT_SECONDS = 4; // they say their piece and go
+const SNACK = 30;
+const CHARGER_AWAY = 25;
+const DISTRACTED_SECONDS = 15; // an ignored knock stays in your head
+
 const REACH = 0.9;
 export const POWER_BANK = { x: 7.2, y: 5.2, reach: 0.5, battery: 25 };
 
@@ -113,6 +143,7 @@ export const STATIONS: { id: StationId; room: RoomId; x: number; y: number; faci
   { id: 'printer', room: 'bedroom', x: 6, y: 1.35, facing: Math.PI },
   { id: 'bed', room: 'bedroom', x: 2.2, y: 3.45, facing: 0 },
   { id: 'plant', room: 'bedroom', x: 6.2, y: 4.75, facing: 0 },
+  { id: 'door', room: 'bedroom', x: 0.6, y: 3.25, facing: -Math.PI / 2 },
   { id: 'stove', room: 'kitchen', x: 1.5, y: 2.65, facing: -Math.PI / 2 },
   { id: 'fridge', room: 'kitchen', x: 1.5, y: 0.85, facing: -Math.PI / 2 },
   { id: 'sink', room: 'kitchen', x: 1.5, y: 4.6, facing: -Math.PI / 2 },
@@ -139,6 +170,8 @@ export interface Controls {
 export type GameEvent =
   | 'warning' | 'strike' | 'dodge' | 'fixed'
   | 'open' | 'submit' | 'print' | 'staple' | 'cook' | 'eat' | 'take' | 'meow' | 'scrub' | 'sleep' | 'wake' | 'laundry' | 'wash' | 'save' | 'charge' | 'pickup' | 'dead' | 'win' | 'lose' | 'slam'
+  | 'knock' | 'answer' | 'snack' | 'borrowed' | 'ignored' | 'rage' | 'rage_over'
+  | 'bonk' | 'startle'
   | 'golden' | 'golden_hit' | 'golden_miss' | 'brew' | 'sip' | 'blink' | 'doze';
 
 /** Everything the rules track. The UI only ever sees the GameState made by toState(). */
@@ -186,9 +219,23 @@ export interface Run {
   routerLeft: number; // seconds until the router is back
   hardCopy: GameState['hardCopy'];
   holdTime: number; // seconds Submit has been held
-  warning: { id: DisasterId; left: number } | null;
+  warning: { id: DisasterId; second: DisasterId | null; left: number } | null;
   disaster: DisasterId | null;
   disasterAge: number;
+  secondDisaster: DisasterId | null; // only in a rage. It moves up to `disaster` once that is fixed
+  rage: number; // 0-1
+  raging: boolean; // the warning or disaster under way is a rage
+  ragePoints: number;
+  twist: TwistId | null;
+  knock: { by: VisitorId; left: number } | null; // seconds left
+  knocks: number[]; // when they come tonight
+  visitor: VisitorId | null;
+  visitorLeft: number; // seconds until they go
+  chargerTaken: number; // seconds
+  distracted: number; // seconds
+  dozes: number;
+  winStreak: number; // nights survived before this one
+  look: Look;
   nextStrike: number;
   strikes: Record<DisasterId, number>;
   lastStrike: DisasterId | null;
@@ -214,7 +261,16 @@ function pickChores(previous: GameResult | null): TaskId[] {
   }
 }
 
-export const newRun = (previous: GameResult | null = null, chores = pickChores(previous)): Run => ({
+function pickKnocks(): number[] {
+  const at = (from: number) => from + Math.random() * KNOCK_SPREAD;
+  return Math.random() < SECOND_KNOCK_CHANCE ? [at(FIRST_KNOCK), at(SECOND_KNOCK)] : [at(FIRST_KNOCK)];
+}
+const pickTwist = (): TwistId => (Math.random() < 0.5 ? 'storm' : 'party');
+
+export const newRun = (
+  previous: GameResult | null = null,
+  { chores = pickChores(previous), twist = pickTwist(), winStreak = 0 }: { chores?: TaskId[]; twist?: TwistId | null; winStreak?: number } = {},
+): Run => ({
   elapsed: 0,
   work: 0,
   savedWork: 0,
@@ -262,6 +318,20 @@ export const newRun = (previous: GameResult | null = null, chores = pickChores(p
   warning: null,
   disaster: null,
   disasterAge: 0,
+  secondDisaster: null,
+  rage: 0,
+  raging: false,
+  ragePoints: 0,
+  twist,
+  knock: null,
+  knocks: pickKnocks(),
+  visitor: null,
+  visitorLeft: 0,
+  chargerTaken: 0,
+  distracted: 0,
+  dozes: 0,
+  winStreak,
+  look: { hoodie: null, poster: null, lamp: null },
   nextStrike: FIRST_STRIKE,
   strikes: { power_cut: 0, wifi_down: 0, file_crash: 0 },
   lastStrike: null,
@@ -274,6 +344,9 @@ export const newRun = (previous: GameResult | null = null, chores = pickChores(p
   events: [],
   won: null,
 });
+
+/** In a rage two things are broken at once. */
+export const isBroken = (run: Readonly<Run>, id: DisasterId) => run.disaster === id || run.secondDisaster === id;
 
 const streakSpeed = (run: Run) => 1 + STREAK_BONUS * (run.streak / STREAK_SECONDS);
 const isSubmitted = (run: Run) => run.hardCopy.step !== 'locked';
@@ -310,7 +383,9 @@ export const habitsOf = (run: Run): Habits => ({
   secondsSinceSave: run.elapsed - run.savedAt,
   dodges: run.dodges,
   submitted: isSubmitted(run),
-  canCutPower: run.strikes.power_cut < MAX_POWER_CUTS && run.elapsed - run.lastPowerCut >= POWER_CUT_GAP,
+  canCutPower:
+    run.strikes.power_cut < (run.twist === 'storm' ? STORM_POWER_CUTS : MAX_POWER_CUTS) &&
+    run.elapsed - run.lastPowerCut >= (run.twist === 'storm' ? STORM_GAP : POWER_CUT_GAP),
 });
 
 /** True shortly before a strike, which is when to ask the AI for its idea. */
@@ -355,6 +430,7 @@ export function closeStation(run: Run) {
   if (run.sleeping) run.events.push('wake');
   run.sleeping = false;
   run.openStation = null;
+  run.visitor = null; // the door shuts
   run.holdTime = 0;
 }
 
@@ -362,12 +438,14 @@ export function closeStation(run: Run) {
 export function mainAction(run: Run): StationAction | null {
   switch (run.openStation) {
     case 'desk':
-      if (run.disaster === 'file_crash') return 'reopen';
+      if (isBroken(run, 'file_crash')) return 'reopen';
       if (run.hardCopy.step === 'ready') return 'print';
       if (run.hardCopy.step === 'carrying') return 'staple';
       return run.hardCopy.step === 'stapled' ? 'file_copy' : null;
     case 'printer':
       return run.hardCopy.step === 'printed' ? 'take_pages' : null;
+    case 'door':
+      return run.knock ? 'answer_door' : null;
     case 'charger':
       return 'plug_charger';
     case 'breaker':
@@ -438,11 +516,20 @@ function loseUnsaved(run: Run, cause: 'file_crash' | 'dead_battery') {
   run.work = run.savedWork;
 }
 
-function endDisaster(run: Run) {
-  run.disaster = null;
-  run.router = 'on';
+function endDisaster(run: Run, id: DisasterId) {
+  if (run.disaster === id) run.disaster = run.secondDisaster;
+  run.secondDisaster = null;
+  if (id === 'wifi_down') run.router = 'on';
   run.nextStrike = Math.max(run.nextStrike, run.elapsed + CALM_SECONDS);
   run.events.push('fixed');
+  if (!run.disaster) endRage(run);
+}
+
+function endRage(run: Run) {
+  if (!run.raging) return;
+  run.raging = false;
+  run.ragePoints += RAGE_POINTS;
+  run.events.push('rage_over');
 }
 
 /** Being ready when the warning runs out cancels the disaster. */
@@ -480,30 +567,35 @@ function stepMurphy(run: Run, dt: number) {
 
   if (run.disaster) {
     run.disasterAge += dt;
-    run.cost[run.disaster] += dt;
-    if (run.disaster !== 'file_crash' && run.disasterAge >= SELF_REPAIR_SECONDS) {
-      endDisaster(run);
+    for (const id of [run.disaster, run.secondDisaster]) {
+      if (!id) continue;
+      run.cost[id] += dt;
+      if (id === 'file_crash' || run.disasterAge < SELF_REPAIR_SECONDS) continue;
+      endDisaster(run, id);
       say(run, boredLine());
     }
   } else if (run.warning) {
     run.warning.left -= dt;
     if (run.warning.left > 0) return;
-    const { id } = run.warning;
+    const { id, second } = run.warning;
     run.warning = null;
-    if (dodged(run, id)) {
+    const hits = [id, second].filter((each) => each !== null && !dodged(run, each)) as DisasterId[];
+    if (!hits.length) {
       run.nextStrike = Math.max(run.nextStrike, run.elapsed + CALM_SECONDS);
       run.dodges++;
       run.events.push('dodge');
       say(run, sulkLine());
+      if (run.raging) endRage(run);
+      else run.rage = Math.min(1, run.rage + RAGE_PER_DODGE);
       return;
     }
-    run.disaster = id;
+    [run.disaster, run.secondDisaster = null] = hits;
     run.disasterAge = 0;
     run.holdTime = 0;
     run.events.push('strike');
-    if (id === 'power_cut') run.chargeLeft = 0;
-    if (id === 'file_crash') loseUnsaved(run, 'file_crash');
-  } else if (run.elapsed >= run.nextStrike) {
+    if (isBroken(run, 'power_cut')) run.chargeLeft = 0;
+    if (isBroken(run, 'file_crash')) loseUnsaved(run, 'file_crash');
+  } else if (run.elapsed >= run.nextStrike && !run.knock && !run.visitor) {
     const habits = habitsOf(run);
     const idea = run.suggestion && stillMakesSense(habits, run.suggestion.id) ? run.suggestion : null;
     const id = idea?.id ?? chooseDisaster(habits);
@@ -512,13 +604,54 @@ function stepMurphy(run: Run, dt: number) {
       run.nextStrike = run.elapsed + NOTHING_TO_BREAK_WAIT;
       return;
     }
-    if (id === 'power_cut') run.lastPowerCut = run.elapsed;
-    run.warning = { id, left: WARNING_SECONDS };
-    run.strikes[id]++;
+    const others = (Object.keys(FIX_AT) as DisasterId[]).filter((other) => other !== id && stillMakesSense(habits, other));
+    const second = run.rage >= 1 && others.length ? others[Math.floor(Math.random() * others.length)] : null;
+    for (const each of [id, second]) {
+      if (!each) continue;
+      run.strikes[each]++;
+      if (each === 'power_cut') run.lastPowerCut = run.elapsed;
+    }
+    run.warning = { id, second, left: WARNING_SECONDS };
     run.lastStrike = id;
-    run.nextStrike = run.elapsed + (run.elapsed < LAST_STRETCH ? STRIKE_GAP : LAST_STRETCH_GAP);
+    const haste = 1 - STREAK_HASTE * Math.min(MAX_HASTE_NIGHTS, run.winStreak);
+    const storm = run.twist === 'storm' && id === 'power_cut' ? STORM_HASTE : 1;
+    run.nextStrike = run.elapsed + (run.elapsed < LAST_STRETCH ? STRIKE_GAP : LAST_STRETCH_GAP) * haste * storm;
     run.events.push('warning');
-    say(run, idea?.line ?? warningLine(id), WARNING_SECONDS + 2, idea ? 'ai' : 'rules');
+    if (second) {
+      run.raging = true;
+      run.rage = 0;
+      run.events.push('rage');
+      say(run, rageLine(), WARNING_SECONDS + 2);
+    } else {
+      say(run, idea?.line ?? warningLine(id), WARNING_SECONDS + 2, idea ? 'ai' : 'rules');
+    }
+  }
+}
+
+/** Someone at the door: one of two people, and there is no telling which. */
+function stepDoor(run: Run, dt: number) {
+  run.chargerTaken = Math.max(0, run.chargerTaken - dt);
+  run.distracted = Math.max(0, run.distracted - dt);
+  if (run.visitor) {
+    if ((run.visitorLeft -= dt) <= 0) closeStation(run);
+    return;
+  }
+  if (run.knock) {
+    if ((run.knock.left -= dt) > 0) return;
+    run.knock = null;
+    run.distracted = DISTRACTED_SECONDS;
+    run.streak = 0;
+    run.nextStrike = Math.max(run.nextStrike, run.elapsed + AFTER_KNOCK);
+    run.events.push('ignored');
+    say(run, ignoredLine());
+    return;
+  }
+  if (!run.knocks.length || run.elapsed < run.knocks[0] || isSubmitted(run)) return; // no focus left to break
+  if (run.elapsed > RUN_SECONDS - QUIET_END - KNOCK_SECONDS) run.knocks = [];
+  else if (!run.warning && !run.disaster && !run.golden && run.dozeLeft === 0) {
+    run.knocks.shift();
+    run.knock = { by: Math.random() < 0.5 ? 'neighbour' : 'flatmate', left: KNOCK_SECONDS };
+    run.events.push('knock');
   }
 }
 
@@ -542,7 +675,7 @@ function stepBattery(run: Run, dt: number) {
 
 /** Does one action from a close-up. Anything that isn't possible right now is ignored. */
 function doAction(run: Run, action: StationAction) {
-  const { openStation: at, disaster } = run;
+  const at = run.openStation;
   if (run.dozeLeft > 0) return; // fast asleep
   switch (action) {
     case 'blink':
@@ -552,7 +685,7 @@ function doAction(run: Run, action: StationAction) {
       run.events.push('blink');
       return;
     case 'brew_coffee':
-      if (at !== 'coffee' || mainAction(run) !== action || disaster === 'power_cut') return;
+      if (at !== 'coffee' || mainAction(run) !== action || isBroken(run, 'power_cut')) return;
       run.coffee.step = 'brewing';
       run.coffee.progress = 0;
       run.events.push('brew');
@@ -565,14 +698,14 @@ function doAction(run: Run, action: StationAction) {
       run.events.push('sip');
       return;
     case 'save':
-      if (at !== 'desk' || !run.laptopOn || disaster === 'file_crash' || run.savedWork >= run.work) return;
+      if (at !== 'desk' || !run.laptopOn || isBroken(run, 'file_crash') || run.savedWork >= run.work) return;
       run.savedWork = run.work;
       run.savedAt = run.elapsed;
       run.streak = 0;
       run.events.push('save');
       return;
     case 'reopen':
-      if (at === 'desk' && run.laptopOn && disaster === 'file_crash') endDisaster(run);
+      if (at === 'desk' && run.laptopOn && isBroken(run, 'file_crash')) endDisaster(run, 'file_crash');
       return;
     case 'golden':
       if (at !== 'desk' || !run.golden) return;
@@ -602,15 +735,28 @@ function doAction(run: Run, action: StationAction) {
       run.events.push('win');
       return;
     case 'plug_charger':
-      if (at !== 'charger' || disaster === 'power_cut' || run.chargeLeft > 0) return;
+      if (at !== 'charger' || isBroken(run, 'power_cut') || run.chargeLeft > 0 || run.chargerTaken > 0) return;
       run.chargeLeft = CHARGE_SECONDS;
       run.events.push('charge');
       return;
+    case 'answer_door':
+      if (at !== 'door' || !run.knock) return;
+      run.visitor = run.knock.by;
+      run.visitorLeft = VISIT_SECONDS;
+      run.knock = null;
+      run.nextStrike = Math.max(run.nextStrike, run.elapsed + VISIT_SECONDS + AFTER_KNOCK);
+      run.events.push('answer', run.visitor === 'neighbour' ? 'snack' : 'borrowed');
+      if (run.visitor === 'neighbour') run.hunger = Math.min(100, run.hunger + SNACK);
+      else {
+        run.chargerTaken = CHARGER_AWAY;
+        run.chargeLeft = 0;
+      }
+      return;
     case 'flip_breaker':
-      if (at === 'breaker' && disaster === 'power_cut') endDisaster(run);
+      if (at === 'breaker' && isBroken(run, 'power_cut')) endDisaster(run, 'power_cut');
       return;
     case 'router_unplug':
-      if (at === 'router' && disaster === 'wifi_down' && run.router === 'on') run.router = 'unplugged';
+      if (at === 'router' && isBroken(run, 'wifi_down') && run.router === 'on') run.router = 'unplugged';
       return;
     case 'router_plug':
       if (at !== 'router' || run.router !== 'unplugged') return;
@@ -699,7 +845,7 @@ function doAction(run: Run, action: StationAction) {
 
 function stepEnergy(run: Run, dt: number) {
   if (run.sleeping && run.station !== 'bed') closeStation(run);
-  run.energy = Math.max(0, Math.min(100, run.energy + (run.sleeping ? SLEEP_RATE : -ENERGY_DRAIN) * dt));
+  run.energy = Math.max(0, Math.min(100, run.energy + (run.sleeping ? SLEEP_RATE * (run.twist === 'party' ? PARTY_SLEEP : 1) : -ENERGY_DRAIN) * dt));
   if (run.sleeping && run.energy === 100) closeStation(run);
 }
 
@@ -718,13 +864,14 @@ function stepEyes(run: Run, dt: number) {
     run.eyelids = Math.min(1, run.eyelids + dt / EYES_CLOSE_SECONDS);
     if (run.eyelids < 1) return;
     run.dozeLeft = DOZE_SECONDS;
+    run.dozes++;
     run.events.push('doze');
   }
 }
 
 function stepCoffee(run: Run, dt: number) {
   const { coffee } = run;
-  if (coffee.step === 'brewing' && run.disaster !== 'power_cut') {
+  if (coffee.step === 'brewing' && !isBroken(run, 'power_cut')) {
     coffee.progress = Math.min(1, coffee.progress + dt / BREW_SECONDS);
     if (coffee.progress === 1) coffee.step = 'ready';
   }
@@ -751,7 +898,7 @@ function stepKitchen(run: Run, dt: number) {
 
 /** A power cut pauses the wash. */
 function stepWasher(run: Run, dt: number) {
-  if (run.washing.step !== 'running' || run.disaster === 'power_cut') return;
+  if (run.washing.step !== 'running' || isBroken(run, 'power_cut')) return;
   run.washing.progress = Math.min(1, run.washing.progress + dt / WASH_SECONDS);
   if (run.washing.progress < 1) return;
   run.washing.step = 'done';
@@ -763,18 +910,24 @@ function submit(run: Run) {
   run.savedWork = run.work;
   run.hardCopy = { step: 'ready', progress: 0 };
   run.suggestion = null;
-  if (run.warning && run.warning.id !== 'power_cut') run.warning = null;
+  // Only the power still matters, for the printer.
+  if (run.warning) {
+    const power = run.warning.id === 'power_cut' || run.warning.second === 'power_cut';
+    run.warning = power ? { ...run.warning, id: 'power_cut', second: null } : null;
+    if (!power) run.raging = false;
+  }
   run.events.push('submit');
   say(run, submittedLine(), LINE_SECONDS + 1);
 }
 
 /** A power cut pauses the printer. The laptop isn't needed once it has started. */
 function stepPrinter(run: Run, dt: number) {
-  if (run.hardCopy.step !== 'printing' || run.disaster === 'power_cut') return;
+  if (run.hardCopy.step !== 'printing' || isBroken(run, 'power_cut')) return;
   run.hardCopy.progress = Math.min(1, run.hardCopy.progress + dt / PRINT_SECONDS);
   if (run.hardCopy.progress < 1) return;
   run.hardCopy.step = 'printed';
   run.warning = null;
+  run.raging = false;
   run.nextStrike = Infinity; // nothing Murphy breaks can hurt paper
   run.events.push('fixed');
   say(run, printedLine());
@@ -793,7 +946,7 @@ function stepGolden(run: Run, canType: boolean, dt: number) {
     return;
   }
   // One surprise at a time, and none on the last few words.
-  if (!run.working || run.warning || run.disaster || run.work > 100 - GOLDEN_WORK) return;
+  if (!run.working || run.warning || run.disaster || run.knock || run.distracted > 0 || run.work > 100 - GOLDEN_WORK) return;
   run.untilGolden -= dt;
   if (run.untilGolden > 0) return;
   run.golden = { key: GOLDEN_KEYS[Math.floor(Math.random() * GOLDEN_KEYS.length)], left: GOLDEN_SECONDS };
@@ -822,23 +975,24 @@ export function stepRun(run: Run, player: Position, controls: Controls, dt: numb
     run.battery += POWER_BANK.battery;
     run.events.push('pickup');
   }
-  if (run.router === 'restarting' && (run.routerLeft -= dt) <= 0) endDisaster(run);
+  if (run.router === 'restarting' && (run.routerLeft -= dt) <= 0) endDisaster(run, 'wifi_down');
   stepBattery(run, dt);
   stepEnergy(run, dt);
   stepEyes(run, dt);
   stepCoffee(run, dt);
   stepKitchen(run, dt);
+  stepDoor(run, dt);
   stepMurphy(run, dt);
   stepTaunts(run);
   stepPrinter(run, dt);
   stepWasher(run, dt);
 
   const canType = 
-    run.openStation === 'desk' && run.laptopOn && run.disaster !== 'file_crash' && run.dozeLeft === 0;
+    run.openStation === 'desk' && run.laptopOn && !isBroken(run, 'file_crash') && run.dozeLeft === 0;
   run.working = canType && controls.hold === 'write' && run.work < 100;
   if (run.working) {
     run.work = Math.min(100, run.work + WORK_RATE * streakSpeed(run) * energySpeed(run) * coffeeSpeed(run) * (isHungry(run) ? 0.5 : 1) * dt);
-    run.streak = Math.min(STREAK_SECONDS, run.streak + dt);
+    run.streak = run.distracted > 0 ? 0 : Math.min(STREAK_SECONDS, run.streak + dt);
   } else if (run.streakGrace <= 0 && !run.golden) {
     run.streak = 0;
   }
@@ -846,7 +1000,7 @@ export function stepRun(run: Run, player: Position, controls: Controls, dt: numb
   stepGolden(run, canType, dt);
 
   const submitting =
-    canType && !isSubmitted(run) && controls.hold === 'submit' && run.work >= 100 && run.disaster !== 'wifi_down';
+    canType && !isSubmitted(run) && controls.hold === 'submit' && run.work >= 100 && !isBroken(run, 'wifi_down');
   run.holdTime = submitting ? run.holdTime + dt : 0; // letting go starts it again
   if (run.holdTime >= SUBMIT_SECONDS) {
     run.holdTime = 0;
@@ -860,12 +1014,12 @@ export function stepRun(run: Run, player: Position, controls: Controls, dt: numb
 }
 
 function promptFor(run: Run): GameState['prompt'] {
-  const { station, disaster, warning } = run;
+  const { station, warning } = run;
   if (!station) return null;
   const say = (label: string, progress = 0) => ({ station, label, progress });
   const isOpen = run.openStation === station;
 
-  if (warning && warning.id !== 'file_crash' && station === FIX_AT[warning.id]) {
+  if (warning && station !== 'desk' && [warning.id, warning.second].some((id) => id && station === FIX_AT[id])) {
     return say(`Stay here to guard the ${station}`, 1 - warning.left / WARNING_SECONDS);
   }
   switch (station) {
@@ -876,10 +1030,10 @@ function promptFor(run: Run): GameState['prompt'] {
       if (step === 'printing' || step === 'printed') return say('Your pages are at the printer');
       if (!run.laptopOn) return say('Laptop is dead. Charge it');
       if (!isOpen) return say('Press E to use the laptop');
-      if (disaster === 'file_crash') return say('Press E to reopen the file');
+      if (isBroken(run, 'file_crash')) return say('Press E to reopen the file');
       if (step === 'ready') return say('Press E to print it');
       if (run.work >= 100) {
-        if (disaster === 'wifi_down') return say('No Wi-Fi. Fix the router');
+        if (isBroken(run, 'wifi_down')) return say('No Wi-Fi. Fix the router');
         return say('Hold E to submit', run.holdTime / SUBMIT_SECONDS);
       }
       if (isHungry(run)) return say('Hold E to work slowly. You need food', run.work / 100);
@@ -891,24 +1045,25 @@ function promptFor(run: Run): GameState['prompt'] {
     case 'printer': {
       const { step, progress } = run.hardCopy;
       if (step === 'printing') {
-        return disaster === 'power_cut' ? say('No power. Fix the breaker', progress) : say('Printing', progress);
+        return isBroken(run, 'power_cut') ? say('No power. Fix the breaker', progress) : say('Printing', progress);
       }
       if (step === 'printed') return say(isOpen ? 'Press E to take the pages' : 'Press E to get your pages');
       if (!isOpen) return say('Press E to look at the printer');
       return say(step === 'ready' ? 'Print from the laptop first' : 'Nothing to print');
     }
     case 'charger':
-      if (disaster === 'power_cut') return say('No power. Fix the breaker');
+      if (isBroken(run, 'power_cut')) return say('No power. Fix the breaker');
+      if (run.chargerTaken > 0) return say('Your flatmate has the charger', 1 - run.chargerTaken / CHARGER_AWAY);
       if (run.chargeLeft > 0) return say('Charging', 1 - run.chargeLeft / CHARGE_SECONDS);
       return say(isOpen ? 'Press E to plug it in' : 'Press E to use the charger');
     case 'breaker':
       if (!isOpen) return say('Press E to open the breaker');
-      return say(disaster === 'power_cut' ? 'Press E to flip the switch' : 'All switches are on');
+      return say(isBroken(run, 'power_cut') ? 'Press E to flip the switch' : 'All switches are on');
     case 'router':
       if (!isOpen) return say('Press E to check the router');
       if (run.router === 'unplugged') return say('Press E to plug it back in');
       if (run.router === 'restarting') return say('Restarting', 1 - run.routerLeft / ROUTER_RESTART);
-      return say(disaster === 'wifi_down' ? 'Press E to unplug it' : 'The Wi-Fi is fine');
+      return say(isBroken(run, 'wifi_down') ? 'Press E to unplug it' : 'The Wi-Fi is fine');
     case 'stove': {
       const { step, progress } = run.cooking;
       if (step === 'boiling' && progress < 1) return say('Heating the water', progress);
@@ -923,6 +1078,10 @@ function promptFor(run: Run): GameState['prompt'] {
       }[step];
       return say(next);
     }
+    case 'door':
+      if (run.visitor) return say('Someone is here');
+      if (run.knock) return say(isOpen ? 'Press E to open the door' : 'Press E to answer the door', run.knock.left / KNOCK_SECONDS);
+      return say('The front door. Nobody there');
     case 'bed':
       if (run.sleeping) return say('Press E to wake up', run.energy / 100);
       return say(run.energy >= AWAKE_AT ? 'You are wide awake' : 'Press E to take a nap');
@@ -937,7 +1096,7 @@ function promptFor(run: Run): GameState['prompt'] {
     }
     case 'coffee': {
       const { step, progress, cups } = run.coffee;
-      if (disaster === 'power_cut' && step !== 'ready') return say('No power. Fix the breaker');
+      if (isBroken(run, 'power_cut') && step !== 'ready') return say('No power. Fix the breaker');
       if (step === 'brewing') return say('Brewing', progress);
       if (step === 'ready') return say(isOpen ? 'Press E to drink it' : 'Press E to get your coffee');
       if (cups === MAX_CUPS) return say('No more coffee tonight');
@@ -965,7 +1124,7 @@ function promptFor(run: Run): GameState['prompt'] {
     case 'washer': {
       const { step, progress } = run.washing;
       if (step === 'running') {
-        return say(disaster === 'power_cut' ? 'No power. The wash is paused' : 'Washing. Come back later', progress);
+        return say(isBroken(run, 'power_cut') ? 'No power. The wash is paused' : 'Washing. Come back later', progress);
       }
       if (step === 'empty' && run.laundryDone) return say('Laundry is done');
       if (!isOpen) return say(step === 'done' ? 'Press E to get your clothes' : 'Press E to do the laundry');
@@ -980,6 +1139,21 @@ function promptFor(run: Run): GameState['prompt'] {
   }
 }
 
+/** The card a lost night is worth: what went wrong last, or worst. */
+function excuseFor(run: Run, costliest: GameResult['costliest']): ExcuseId {
+  if (isSubmitted(run)) return 'never_filed';
+  if (run.work >= 100 && isBroken(run, 'wifi_down')) return 'wifi_gone';
+  if (run.work >= 90) return 'almost';
+  if (!run.laptopOn) return 'dead_laptop';
+  if (run.dozes >= 2) return 'overslept';
+  if (run.hunger < 10) return 'starving';
+  if (run.work < 25 && run.workLost < 10) return 'barely_started';
+  if (costliest === 'dead_battery') return 'dead_laptop';
+  if (costliest === 'power_cut') return 'power_company';
+  return costliest === 'wifi_down' ? 'wifi_gone' : costliest === 'file_crash' ? 'file_ate_it' : 'barely_started';
+}
+
+/** `newExcuse` and `newUnlocks` depend on earlier nights, so finishNight() fills them in. */
 export function resultFor(run: Run): GameResult | null {
   if (run.won === null) return null;
   const causes = Object.keys(run.cost) as (keyof Run['cost'])[];
@@ -989,7 +1163,7 @@ export function resultFor(run: Run): GameResult | null {
   if (run.workLost >= 5) habit = 'save_often';
   else if (costliest === 'dead_battery' || costliest === 'power_cut') habit = 'charge_early';
   const tasks = tasksOf(run).map(({ id, label, done }) => ({ id, label, done }));
-  return { won: run.won, finalWork: run.work, costliest, workLost: run.workLost, habit, tasks };
+  return { won: run.won, finalWork: run.work, costliest, workLost: run.workLost, habit, tasks, ragePoints: run.ragePoints, excuse: run.won ? null : excuseFor(run, costliest), newExcuse: false, newUnlocks: [] };
 }
 
 function clockText(elapsed: number): string {
@@ -1010,7 +1184,7 @@ const HARD_COPY_HINTS: Record<GameState['hardCopy']['step'], string> = {
 function submitHint(run: Run): string {
   if (!run.laptopOn) return 'The laptop is dead. Charge it';
   if (run.work < 100) return `Write it on the laptop (${Math.min(99, Math.round(run.work))}%)`;
-  return run.disaster === 'wifi_down' ? 'Fix the Wi-Fi first' : 'Submit it on the laptop';
+  return isBroken(run, 'wifi_down') ? 'Fix the Wi-Fi first' : 'Submit it on the laptop';
 }
 
 function dinnerHint(run: Run): string {
@@ -1043,7 +1217,7 @@ function tasksOf(run: Run): GameState['tasks'] {
   return all.filter(({ id }) => !EXTRA_CHORES.includes(id) || run.chores.includes(id));
 }
 
-export function toState(run: Run, phase: GameState['phase']): GameState {
+export function toState(run: Run, phase: GameState['phase'], progress: Progress): GameState {
   const playing = phase === 'playing';
   return {
     phase,
@@ -1053,9 +1227,20 @@ export function toState(run: Run, phase: GameState['phase']): GameState {
     savedWork: run.savedWork,
     battery: run.battery,
     charging: run.chargeLeft > 0,
-    powerOn: run.disaster !== 'power_cut',
-    wifiOn: run.disaster !== 'wifi_down',
+    powerOn: !isBroken(run, 'power_cut'),
+    wifiOn: !isBroken(run, 'wifi_down'),
     disaster: run.disaster,
+    secondDisaster: run.secondDisaster,
+    rage: run.rage,
+    twist: run.twist,
+    knock: playing && run.won === null && run.knock ? { left: run.knock.left / KNOCK_SECONDS } : null,
+    visitor: run.visitor,
+    chargerTaken: run.chargerTaken / CHARGER_AWAY,
+    distracted: run.distracted / DISTRACTED_SECONDS,
+    winStreak: progress.winStreak,
+    excuses: progress.excuses,
+    unlocks: progress.unlocks,
+    look: progress.look,
     prompt: playing ? promptFor(run) : null,
     murphy: playing && run.line ? { line: run.line.text, source: run.line.source } : null,
     result: phase === 'ended' ? resultFor(run) : null,

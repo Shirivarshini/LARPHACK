@@ -65,9 +65,14 @@ export function createCat() {
 
   return {
     group,
-    update(hungry: boolean, time: number) {
-      sitting.visible = hungry;
-      curled.visible = !hungry;
+    /** `fright` runs from 1 to 0 after someone sprints past. */
+    update(hungry: boolean, time: number, fright = 0) {
+      const air = Math.sin(fright * Math.PI);
+      sitting.position.y = curled.position.y = air * 0.7;
+      sitting.rotation.y = curled.rotation.y = fright * Math.PI * 2;
+      sitting.scale.setScalar(1 + air * 0.18);
+      sitting.visible = hungry || fright > 0; // wide awake now
+      curled.visible = !sitting.visible;
       loaf.scale.y = 0.62 + Math.sin(time * 1.6) * 0.025;
       head.rotation.set(Math.sin(time * 0.7) * 0.08, Math.sin(time * 0.43) * 0.35, Math.sin(time * 0.9) * 0.1);
       tail.rotation.z = Math.sin(time * 2.6) * 0.3;

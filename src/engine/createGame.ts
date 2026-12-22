@@ -1,5 +1,5 @@
 import type { CreateGame, GameResult, GameState, RoomId, StationAction, StationId } from '../types/game';
-import { movePlayer, walkToward } from './movement';
+import { walkToward } from './movement';
 import type { MoveInput, Player } from './movement';
 import { doorAt, doorToward, PLAYER_START } from './room';
 import { createImpact, prefersCalm } from './impact';
@@ -8,10 +8,12 @@ import { findPath } from './path';
 import type { Point } from './path';
 import {
   closeStation, habitsOf, mainAction, newRun, openStation, resultFor,
-  sprint, STATIONS, stepRun, STREAK_SECONDS, strikeIsNear, toState,
+  RUN_SECONDS, sprint, STATIONS, stepRun, STREAK_SECONDS, strikeIsNear, toState,
 } from './rules';
+import { finishNight, readProgress, wear, writeProgress } from '../progress';
 import { createScene } from './scene';
 import { createSfx } from './sfx';
+import { newSlapstick, stumble } from './slapstick';
 
 const MAX_DT = 0.05; // seconds; a slow frame slows the game instead of skipping ahead
 const PUBLISH_EVERY = 0.1; // seconds; the contract allows 10 updates a second
@@ -48,18 +50,24 @@ export const createGame: CreateGame = (canvas) => {
   let buttonHeld: 'write' | 'submit' | null = null; // from the UI's close-up
   let walk: { to: Destination; route: Point[] } | null = null;
   let run = newRun();
+  let slapstick = newSlapstick();
   let player = newPlayer();
-  let state = toState(run, 'title');
+  let progress = readProgress();
+  run.look = progress.look;
+  let state = toState(run, 'title', progress);
   let zoom = 0.5; // 0 is the whole flat, 1 is only the player's room
   let sincePublish = 0;
   let untilKeyClick = 0;
+  let untilBeat = 0; // the pulse of the last minute, or the party through the wall
+  let untilThunder = 8;
   let finale = 0; // seconds until the end screen
   let askedAi = false; // once per strike
   let lastNight: GameResult | null = null; // Murphy brings it up next time
 
   const publish = (phase: GameState['phase']) => {
     sincePublish = 0;
-    state = toState(run, phase);
+    state = toState(run, phase, progress);
+    if (phase === 'ended') state.result = lastNight;
     listeners.forEach((listener) => listener());
   };
   const reset = (phase: GameState['phase']) => {
@@ -67,9 +75,12 @@ export const createGame: CreateGame = (canvas) => {
     pending = [];
     buttonHeld = null;
     walk = null;
-    run = newRun(lastNight);
+    run = newRun(lastNight, { winStreak: progress.winStreak });
+    run.look = progress.look;
+    untilBeat = 0;
     askedAi = false;
     finale = 0;
+    slapstick = newSlapstick();
     impact.clear();
     player = newPlayer();
     publish(phase);
@@ -167,6 +178,7 @@ export const createGame: CreateGame = (canvas) => {
 
   function playEffects() {
     for (const event of run.events) {
+      if (event === 'rage') impact.rage();
       if (event === 'warning' && run.warning && run.openStation) impact.shadow(run.warning.left);
       if (event === 'dodge') impact.dodge();
       if (event !== 'strike') continue;
@@ -185,6 +197,7 @@ export const createGame: CreateGame = (canvas) => {
     finale = calm ? 0 : FINALE_SECONDS;
     walk = null;
     player.moving = player.running = false;
+    player.stagger = player.startle = 0;
     run.openStation = run.station = null;
     run.sleeping = false;
     run.line = null;
@@ -218,6 +231,8 @@ export const createGame: CreateGame = (canvas) => {
     const sway = wobbly && !prefersCalm() ? Math.sin(run.elapsed * 2.6) * 0.75 : 0;
     impact.wobble(wobbly);
     player.running = pace > 1;
+    player.stagger = Math.max(0, (player.stagger ?? 0) - dt);
+    player.startle = Math.max(0, (player.startle ?? 0) - dt);
     if (walk) {
       if (walkToward(player, walk.route[0], dt, speed)) walk.route.shift();
       if (!walk.route.length) {
@@ -232,7 +247,9 @@ export const createGame: CreateGame = (canvas) => {
         }
       }
     } else {
-      movePlayer(player, input, dt, speed, sway);
+      const oops = stumble(slapstick, player, input, dt, speed, sway, prefersCalm());
+      if (oops) run.events.push(oops);
+      if (oops === 'bonk') impact.bonk(scene.locate('head')!);
     }
 
     const door = doorAt(player.room, player.x, player.y);
@@ -271,9 +288,24 @@ export const createGame: CreateGame = (canvas) => {
       untilKeyClick = 0.17 - 0.08 * focus + Math.random() * 0.05;
     }
 
+    untilBeat -= dt;
+    const left = RUN_SECONDS - run.elapsed;
+    if (untilBeat <= 0) {
+      if (left <= 60) sfx.beat(1 - left / 60);
+      else if (run.twist === 'party') sfx.party();
+      untilBeat = left <= 15 ? 0.5 : left <= 60 ? 1 : 60 / 110;
+    }
+    if (run.twist === 'storm' && (untilThunder -= dt) <= 0) {
+      sfx.thunder();
+      untilThunder = 12 + Math.random() * 14;
+    }
+
     sincePublish += dt;
     if (run.won !== null) {
-      lastNight = resultFor(run);
+      const night = finishNight(progress, resultFor(run)!, RUN_SECONDS - run.elapsed);
+      progress = night.progress;
+      lastNight = night.result;
+      writeProgress(progress);
       startFinale();
     } else if (sincePublish >= PUBLISH_EVERY) {
       publish('playing');
@@ -296,6 +328,12 @@ export const createGame: CreateGame = (canvas) => {
       return () => listeners.delete(listener);
     },
     actions: {
+      wear: (item) => {
+        progress = wear(progress, item);
+        writeProgress(progress);
+        run.look = progress.look;
+        publish(state.phase);
+      },
       start: () => {
         sfx.unlock();
         reset('playing');

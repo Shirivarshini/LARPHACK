@@ -1,6 +1,9 @@
 import type { ReactNode } from 'react';
 import type { DisasterId, GameState, TaskId } from '../types/game';
 import { BoostBadge } from './BoostBadge';
+import { KnockAlert } from './KnockAlert';
+import { RageMeter } from './RageMeter';
+import { TwistBadge } from './TwistBadge';
 import { useToast } from './useToast';
 
 /** Each disaster arrives as a notification from the thing that broke. */
@@ -128,14 +131,23 @@ export function Hud({ state }: { state: GameState }) {
   const battery = Math.round(state.battery);
   const toast = useToast(state);
   const doneCount = state.tasks.filter((task) => task.done).length;
+  const finalMinute = state.phase === 'playing' && state.timeLeft <= 60 && state.hardCopy.step !== 'filed';
+  const finalFast = finalMinute && state.timeLeft <= 15;
+  const clockClass = finalMinute
+    ? finalFast
+      ? 'hud-clock final-clock final-clock-fast'
+      : 'hud-clock final-clock'
+    : 'hud-clock';
 
   return (
     <div className={state.openStation ? 'hud hud-closeup' : 'hud'}>
-      <div className="hud-clock">
+      <div className={clockClass}>
         <span className="sr-only">Time </span>
         <strong>{state.clock}</strong>
-        <span>due 11:59</span>
+        <span>{finalMinute ? 'due 11:59. Hurry' : 'due 11:59'}</span>
       </div>
+
+      <TwistBadge twist={state.twist} />
 
       <ul className="hud-status">
         <li className={battery <= 20 ? 'bad' : undefined}>
@@ -158,11 +170,18 @@ export function Hud({ state }: { state: GameState }) {
       </section>
 
       <div className="hud-notices" aria-live="polite">
+        <RageMeter rage={state.rage} raging={state.secondDisaster !== null} />
         {state.disaster && (
           <Notice key={state.disaster} kind="alert" {...alerts[state.disaster]}>
             {alerts[state.disaster].text}
           </Notice>
         )}
+        {state.secondDisaster && (
+          <Notice key={state.secondDisaster} kind="alert" {...alerts[state.secondDisaster]}>
+            {alerts[state.secondDisaster].text}
+          </Notice>
+        )}
+        <KnockAlert state={state} />
         {state.murphy && (
           <Notice key={state.murphy.line} kind="murphy" app="Murphy" icon={murphyFace}>
             {state.murphy.line}

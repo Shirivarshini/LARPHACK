@@ -186,7 +186,7 @@ function ResetChecklist({ mode }: { mode: RouterMode }) {
 }
 
 export function Router({ state, actions }: CloseUpProps) {
-  const mode = getMode(state.router, state.disaster);
+  const mode = getMode(state.router, state.wifiOn ? null : 'wifi_down');
 
   function handlePlugClick() {
     if (mode === 'down') actions.act('router_unplug');
