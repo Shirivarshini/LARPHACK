@@ -1,33 +1,32 @@
 const controls = [
-  ['WASD / arrows', 'Move'],
-  ['Hold E', 'Work, fix, submit'],
-  ['Q', 'Save at the desk'],
+  ['WASD', 'Move'],
+  ['E', 'Work, fix, submit'],
+  ['Q', 'Save'],
+  ['M', 'Mute'],
 ];
 
 export function TitleScreen({ onStart }: { onStart: () => void }) {
   return (
-    <main className="screen">
-      <div className="sheet">
-        <p className="stamp">Due 11:59 PM</p>
-        <h1>Murphy&rsquo;s Deadline</h1>
-        <p>
-          Finish your assignment and submit it before midnight. Murphy is watching how you play, and
-          will break things to match.
+    <main className="title">
+      <div className="title-copy">
+        <p className="title-stamp">Due 11:59 PM</p>
+        <h1>
+          <span>Murphy&rsquo;s</span> <span>Deadline</span>
+        </h1>
+        <p className="title-pitch">
+          One assignment. One night. Murphy is watching how you play, and will break things to match.
         </p>
-        <dl className="rows">
-          {controls.map(([key, action]) => (
-            <div key={key}>
-              <dt>
-                <kbd>{key}</kbd>
-              </dt>
-              <dd>{action}</dd>
-            </div>
-          ))}
-        </dl>
         <button type="button" autoFocus onClick={onStart}>
-          Start the night
+          Start the night <kbd>Enter</kbd>
         </button>
       </div>
+      <ul className="title-controls" aria-label="Controls">
+        {controls.map(([key, action]) => (
+          <li key={key}>
+            <kbd>{key}</kbd> {action}
+          </li>
+        ))}
+      </ul>
     </main>
   );
 }
