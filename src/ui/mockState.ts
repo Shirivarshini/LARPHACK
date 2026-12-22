@@ -29,7 +29,7 @@ export const playingState: GameState = {
   battery: 18,
   powerOn: false,
   disaster: 'power_cut',
-  prompt: { station: 'breaker', label: 'Reset the breaker', progress: 0.45 },
+  prompt: { station: 'breaker', label: 'Hold E to restore power', progress: 0.45 },
   murphy: { line: 'You were going to charge it later. It is later.', source: 'rules' },
 };
 

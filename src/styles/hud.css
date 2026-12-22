@@ -18,7 +18,7 @@
 .hud { pointer-events: none; color: var(--paper); }
 .hud p, .hud ul { margin: 0; padding: 0; }
 
-.hud-clock, .hud-status, .hud-work, .hud-prompt, .alert, .murphy {
+.hud-clock, .hud-status, .hud-work, .hud-prompt, .hud-controls, .alert, .murphy, .toast {
   background: rgb(20 22 26 / 0.78);
   border-radius: 4px;
   padding: 8px 12px;
@@ -48,26 +48,46 @@
   justify-items: center;
   gap: 8px;
 }
-.hud .alert, .hud .murphy { max-width: 46ch; padding: 8px 12px; }
+.hud .alert, .hud .murphy, .hud .toast { max-width: 46ch; padding: 8px 12px; }
 .hud .alert { background: var(--red); font-weight: 600; }
+.hud .toast { background: var(--paper); color: var(--ink); font-weight: 600; }
+.alert, .toast { animation: drop-in 0.25s ease-out; }
+@keyframes drop-in { from { opacity: 0; translate: 0 -12px; } }
+@media (prefers-reduced-motion: reduce) { .alert, .toast { animation: none; } }
 .murphy span { color: var(--amber); font-weight: 700; margin-right: 6px; }
 
-.hud-prompt { position: absolute; bottom: 104px; left: 50%; translate: -50%; text-align: center; width: max-content; max-width: calc(100% - 32px); box-sizing: border-box; }
-.hud-prompt progress { width: 100%; height: 6px; accent-color: var(--amber); }
-
-.hud-work {
+.hud-bottom {
   position: absolute;
+  left: 16px;
   bottom: 16px;
-  left: 50%;
-  translate: -50%;
-  width: min(440px, calc(100% - 32px));
-  box-sizing: border-box;
+  display: grid;
+  justify-items: start;
+  gap: 8px;
+  width: min(340px, calc(100% - 32px));
 }
+.hud-prompt progress { display: block; width: 100%; height: 6px; margin-top: 6px; accent-color: var(--amber); }
+.hud-work { width: 100%; box-sizing: border-box; }
 .hud .hud-work p { display: flex; justify-content: space-between; margin-bottom: 6px; font: 14px var(--mono); }
 .bar { position: relative; height: 12px; background: rgb(243 239 228 / 0.18); }
 .bar i { position: absolute; inset: 0 auto 0 0; }
 .bar .saved { background: var(--paper); }
 .bar .unsaved { background: repeating-linear-gradient(135deg, var(--amber) 0 4px, transparent 4px 7px); }
+
+.hud .hud-controls {
+  position: absolute;
+  right: 16px;
+  bottom: 16px;
+  display: grid;
+  gap: 6px;
+  padding: 8px 12px;
+  list-style: none;
+  font-size: 13px;
+}
+.hud-controls kbd { display: inline-block; min-width: 40px; margin-right: 6px; text-align: center; }
+@media (max-width: 700px) { .hud .hud-controls { display: none; } }
+
+.sheet .score { display: flex; align-items: baseline; gap: 12px; }
+.score strong { font: 700 36px/1 var(--mono); }
 
 kbd {
   font: 0.85em var(--mono);

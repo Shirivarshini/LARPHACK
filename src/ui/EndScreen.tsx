@@ -1,4 +1,6 @@
+import { useEffect, useState } from 'react';
 import type { GameActions, GameResult, HabitId } from '../types/game';
+import { readBest, scoreOf, writeBest } from './score';
 
 const costs: Record<NonNullable<GameResult['costliest']>, string> = {
   power_cut: 'Power cut',
@@ -13,12 +15,28 @@ const habits: Record<HabitId, string> = {
   submit_early: 'Submit the moment it is done.',
 };
 
-export function EndScreen({ result, actions }: { result: GameResult; actions: GameActions }) {
+interface Props {
+  result: GameResult;
+  timeLeft: number;
+  actions: GameActions;
+}
+
+export function EndScreen({ result, timeLeft, actions }: Props) {
+  const score = scoreOf(result, timeLeft);
+  const [previousBest] = useState(readBest);
+  useEffect(() => {
+    if (score > previousBest) writeBest(score);
+  }, [score, previousBest]);
+
   return (
     <div className="screen">
       <div className="sheet" role="dialog" aria-modal="true" aria-labelledby="end-title">
         <p className="stamp">{result.won ? 'Submitted' : 'Missed'}</p>
         <h2 id="end-title">{result.won ? 'You made it.' : 'The portal closed.'}</h2>
+        <p className="score">
+          <strong>{score}</strong>
+          <span>{score > previousBest ? 'New high score' : `High score ${previousBest}`}</span>
+        </p>
         <dl className="rows">
           <div>
             <dt>Final work</dt>
