@@ -1,0 +1,111 @@
+/* Late-night desk: ink plates over the room, paper sheets for title and end. */
+:root {
+  --ink: #14161a;
+  --paper: #f3efe4;
+  --red: #b3261e;
+  --red-light: #ff9a8f;
+  --amber: #ffc857;
+  --mono: 'Cascadia Mono', Consolas, ui-monospace, monospace;
+}
+
+.hud,
+.screen {
+  position: fixed;
+  inset: 0;
+  font: 16px/1.45 'Segoe UI', system-ui, sans-serif;
+}
+
+.hud { pointer-events: none; color: var(--paper); }
+.hud p, .hud ul { margin: 0; padding: 0; }
+
+.hud-clock, .hud-status, .hud-work, .hud-prompt, .alert, .murphy {
+  background: rgb(20 22 26 / 0.78);
+  border-radius: 4px;
+  padding: 8px 12px;
+}
+
+.hud-clock { position: absolute; top: 16px; left: 16px; font-family: var(--mono); }
+.hud-clock strong { display: block; font-size: 28px; line-height: 1.1; }
+.hud-clock span { font-size: 13px; }
+
+.hud .hud-status {
+  position: absolute;
+  top: 16px;
+  right: 16px;
+  padding: 8px 12px;
+  list-style: none;
+  text-align: right;
+  font: 14px/1.7 var(--mono);
+}
+.hud-status .bad { color: var(--red-light); font-weight: 700; }
+
+.hud-notices {
+  position: absolute;
+  top: 112px;
+  left: 16px;
+  right: 16px;
+  display: grid;
+  justify-items: center;
+  gap: 8px;
+}
+.hud .alert, .hud .murphy { max-width: 46ch; padding: 8px 12px; }
+.hud .alert { background: var(--red); font-weight: 600; }
+.murphy span { color: var(--amber); font-weight: 700; margin-right: 6px; }
+
+.hud-prompt { position: absolute; bottom: 104px; left: 50%; translate: -50%; text-align: center; width: max-content; max-width: calc(100% - 32px); box-sizing: border-box; }
+.hud-prompt progress { width: 100%; height: 6px; accent-color: var(--amber); }
+
+.hud-work {
+  position: absolute;
+  bottom: 16px;
+  left: 50%;
+  translate: -50%;
+  width: min(440px, calc(100% - 32px));
+  box-sizing: border-box;
+}
+.hud .hud-work p { display: flex; justify-content: space-between; margin-bottom: 6px; font: 14px var(--mono); }
+.bar { position: relative; height: 12px; background: rgb(243 239 228 / 0.18); }
+.bar i { position: absolute; inset: 0 auto 0 0; }
+.bar .saved { background: var(--paper); }
+.bar .unsaved { background: repeating-linear-gradient(135deg, var(--amber) 0 4px, transparent 4px 7px); }
+
+kbd {
+  font: 0.85em var(--mono);
+  border: 1px solid currentColor;
+  border-bottom-width: 2px;
+  border-radius: 3px;
+  padding: 1px 6px;
+}
+
+.screen { display: grid; overflow: auto; padding: 16px; background: rgb(20 22 26 / 0.72); }
+.sheet {
+  margin: auto;
+  width: min(420px, 100%);
+  box-sizing: border-box;
+  padding: 28px 32px;
+  background: var(--paper);
+  color: var(--ink);
+  border-top: 6px solid var(--red);
+}
+.sheet h1, .sheet h2 { margin: 4px 0 12px; font: 700 30px/1.15 Georgia, serif; }
+.sheet p { margin: 0 0 16px; }
+.sheet .stamp { margin: 0; color: var(--red); font: 700 14px var(--mono); }
+
+.rows { margin: 0 0 20px; }
+.rows div { display: flex; justify-content: space-between; gap: 16px; padding: 7px 0; border-bottom: 1px solid rgb(20 22 26 / 0.18); }
+.rows dd { margin: 0; text-align: right; }
+
+.actions { display: flex; flex-wrap: wrap; gap: 12px; }
+.sheet button {
+  font: 600 16px 'Segoe UI', system-ui, sans-serif;
+  padding: 10px 18px;
+  border: 2px solid var(--ink);
+  border-radius: 4px;
+  background: var(--ink);
+  color: var(--paper);
+  cursor: pointer;
+}
+.sheet button.quiet { background: transparent; color: var(--ink); }
+.sheet button:focus-visible { outline: 3px solid var(--red); outline-offset: 3px; }
+
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
