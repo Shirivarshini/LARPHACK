@@ -86,6 +86,10 @@ export function createSfx(): Sfx {
     charge: () => tone('sine', 180, 520, 0, 0.4, 0.4),
     pickup: () => notes([659, 988], 0.08, 0.22, 'square'),
     dead: () => tone('triangle', 440, 60, 0, 0.9, 0.5),
+    slam: () => {
+      hiss(320, 0, 0.16, 1);
+      tone('square', 120, 45, 0, 0.16, 0.5);
+    },
     win: () => notes([523, 659, 784, 1047, 1319], 0.12, 0.4),
     lose: () => notes([392, 370, 349, 262], 0.22, 0.5, 'sawtooth'),
   };

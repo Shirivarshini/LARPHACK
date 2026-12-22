@@ -1,0 +1,30 @@
+/* Effects drawn over everything, including close-ups. See src/engine/impact.ts. */
+body { background: #10131f; } /* shows at the edges while the screen shakes */
+.impact { position: absolute; inset: 0; z-index: 40; overflow: hidden; pointer-events: none; }
+.impact > div { position: absolute; }
+.impact-spark { width: 5px; height: 5px; border-radius: 50%; background: #fff3c4; box-shadow: 0 0 8px 3px rgb(255 190 80 / 0.9); }
+.impact-page {
+  width: 46px;
+  height: 62px;
+  background:
+    repeating-linear-gradient(transparent 0 6px, rgb(20 22 26 / 0.4) 6px 7px) 7px 9px / 30px 44px no-repeat,
+    #f6f2e6;
+  border-radius: 2px;
+  box-shadow: 0 5px 12px rgb(0 0 0 / 0.35);
+}
+.impact-stamp {
+  top: 34%;
+  left: 50%;
+  translate: -50% -50%;
+  rotate: -7deg;
+  padding: 6px 24px 8px;
+  border: 6px solid #ffc857;
+  border-radius: 10px;
+  outline: 2px solid #ffc857;
+  outline-offset: 4px;
+  background: rgb(20 22 26 / 0.72);
+  color: #ffc857;
+  font: 800 clamp(40px, 7vw, 76px) / 1 Georgia, serif;
+}
+.impact-shadow { bottom: 0; left: 50%; width: min(46vh, 40vw); translate: -50% 0; }
+.impact-shadow svg { display: block; width: 100%; fill: rgb(6 8 16 / 0.3); filter: blur(5px); }

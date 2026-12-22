@@ -64,7 +64,7 @@ const MAX_POWER_CUTS = 2; // a night
 const POWER_CUT_GAP = 75; // seconds between two of them
 const NOTHING_TO_BREAK_WAIT = 6; // seconds before Murphy looks again
 const CALM_SECONDS = 8; // always some peace after a disaster ends
-const WARNING_SECONDS = 3;
+export const WARNING_SECONDS = 3;
 const ASK_AI_SECONDS = 7; // longer than the AI's 5.5s limit
 const SELF_REPAIR_SECONDS = 20; // power and Wi-Fi come back by themselves
 const DODGE_UNSAVED = 2; // this little unsaved work isn't worth crashing
@@ -114,7 +114,7 @@ export interface Controls {
 /** Things that just happened, for sound effects. */
 export type GameEvent =
   | 'warning' | 'strike' | 'dodge' | 'fixed'
-  | 'open' | 'submit' | 'print' | 'staple' | 'cook' | 'eat' | 'take' | 'meow' | 'scrub' | 'sleep' | 'wake' | 'laundry' | 'wash' | 'save' | 'charge' | 'pickup' | 'dead' | 'win' | 'lose';
+  | 'open' | 'submit' | 'print' | 'staple' | 'cook' | 'eat' | 'take' | 'meow' | 'scrub' | 'sleep' | 'wake' | 'laundry' | 'wash' | 'save' | 'charge' | 'pickup' | 'dead' | 'win' | 'lose' | 'slam';
 
 /** Everything the rules track. The UI only ever sees the GameState made by toState(). */
 export interface Run {

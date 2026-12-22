@@ -34,7 +34,8 @@ Status notes for the next session. The project is built solo now; the slice plan
 - Murphy cuts the power at most twice a night, at least 75s apart. If nothing would hurt, `chooseDisaster` returns null and he waits.
 - The character and his moods (winded, stressed, tired, hungry, asleep) are in `src/engine/character.ts`.
 - Landed (slice 7): `src/engine/taunts.ts` has Murphy's jokes about chores, each told once a night. Grades and points are in `src/ui/score.ts`. Test the end screen at `/end-dev.html`.
-- Next: Slice 8, playtest and balance.
+- Landed (plan v3, slice A): big moments in `src/engine/impact.ts` (shake, sparks, pages, stamp, slow motion) and Murphy's shadow in `src/engine/scene.ts`. They are only for show. After a win or a loss the room plays a 2.6s finale before the end screen. Reduced motion turns off the shake, flying pieces, slow motion and finale.
+- Next: play a full night, then agree the new contract fields for `docs/PLAN_V3.md` slices B to F.
 - Needs: run `npm install` after pulling.
 
 ## UI

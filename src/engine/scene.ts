@@ -3,15 +3,16 @@ import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.j
 import laptopScreenUrl from '../assets/laptop-screen.png';
 import posterUrl from '../assets/poster.png';
 import skylineUrl from '../assets/skyline.png';
-import type { RoomId, StationId } from '../types/game';
+import type { DisasterId, RoomId, StationId } from '../types/game';
 import { createCharacter } from './character';
 import type { Player } from './movement';
+import { murphyShape } from './murphyShape';
 import { createBag, createCat, createPlant } from './props';
 import {
   DOOR_X, DOOR_Y, doorsOf, LAPTOP_POS, ROOM_AT, ROOM_D, ROOM_ORDER, ROOM_W, ROOMS, WALL_H, WALL_T, WINDOW,
 } from './room';
 import type { Glow, Rgb } from './room';
-import { POWER_BANK } from './rules';
+import { POWER_BANK, WARNING_SECONDS } from './rules';
 import type { Run } from './rules';
 
 // The widest view, in world units that must stay visible whatever the canvas shape: the whole flat.
@@ -52,6 +53,8 @@ export interface Scene {
   /** `zoom` runs from 0, the whole flat, to 1, only the player's room. */
   render(player: Player, run: Readonly<Run>, time: number, dt: number, zoom?: number): void;
   resize(width: number, height: number): void;
+  /** Where the breaker or the laptop is on screen, in CSS pixels, or null if its room is hidden. */
+  locate(what: 'breaker' | 'desk'): { x: number; y: number } | null;
   /** What a click at this point (in CSS pixels) would walk to, in any room. */
   pick(x: number, y: number, room: RoomId): { station: StationId } | { room: RoomId } | null;
   destroy(): void;
@@ -149,6 +152,11 @@ export function createScene(canvas: HTMLCanvasElement): Scene {
   const city = createCity(x1 - x0, z1 - z0);
   city.mesh.position.set((x0 + x1) / 2, (z0 + z1) / 2, -0.1);
   into.add(city.mesh);
+
+  const drawer = addBox(4.66, 0.86, 0.52, 0.6, 0.34, 0.2, [150, 100, 62]);
+  const drawerShut = drawer.position.z;
+  const murphy = createMurphyShadow();
+  into.add(murphy.mesh);
 
   const screenTexture = loadTexture(laptopScreenUrl);
   const screen = {
@@ -341,6 +349,11 @@ export function createScene(canvas: HTMLCanvasElement): Scene {
       glide.setLength(Math.max(0, glide.length() - dt * GLIDE_SPEED * (player.running ? 1.7 : 1)));
       shown.copy(at).add(glide);
 
+      // Open while there are pages to put in it, then slammed shut.
+      const drawerOut = run.hardCopy.step === 'stapled' ? 0.3 : 0;
+      drawer.position.z += (drawerShut + drawerOut - drawer.position.z) * Math.min(1, dt * (drawerOut ? 8 : 30));
+      murphy.update(run.warning, dt);
+
       darkness += (Number(cut) - darkness) * Math.min(1, dt * 9);
       sky.intensity = 1.1 - 0.85 * darkness;
       moon.intensity = 0.9 - 0.45 * darkness;
@@ -394,6 +407,12 @@ export function createScene(canvas: HTMLCanvasElement): Scene {
       size.set(width, height);
       applyView();
     },
+    locate(what) {
+      if (!visible.has('bedroom')) return null;
+      const at = what === 'breaker' ? new THREE.Vector3(0.75, 1.65, 0.15) : new THREE.Vector3(LAPTOP_POS.x, 1.2, 0.6);
+      at.project(camera);
+      return { x: ((at.x + 1) / 2) * size.x, y: ((1 - at.y) / 2) * size.y };
+    },
     pick(x, y, room) {
       raycaster.setFromCamera(new THREE.Vector2((x / size.x) * 2 - 1, 1 - (y / size.y) * 2), camera);
       // All furniture counts, so you can't click an object through the one in front of it.
@@ -416,6 +435,7 @@ export function createScene(canvas: HTMLCanvasElement): Scene {
         }
         if (o instanceof THREE.Light) o.dispose();
       });
+      murphy.dispose();
       body.dispose();
       city.texture.dispose();
       posterTexture.dispose();
@@ -435,6 +455,38 @@ function pointLight(color: string, pos: { x: number; y: number; z: number }) {
   light.shadow.bias = -0.006;
   light.shadow.normalBias = 0.06;
   return light;
+}
+
+/** Murphy's shadow, sliding along the bedroom wall to whatever he is about to break. */
+function createMurphyShadow() {
+  const canvas = document.createElement('canvas');
+  canvas.width = 200;
+  canvas.height = 280;
+  const g = canvas.getContext('2d')!;
+  g.scale(2, 2);
+  g.filter = 'blur(2px)';
+  g.fill(new Path2D(murphyShape));
+  const texture = new THREE.CanvasTexture(canvas);
+  const material = new THREE.MeshBasicMaterial({ map: texture, transparent: true, depthWrite: false, opacity: 0 });
+  const mesh = new THREE.Mesh(new THREE.PlaneGeometry(1.75, 2.45), material);
+  mesh.position.set(0, 1.35, 0.1);
+  const targets: Record<DisasterId, number> = { power_cut: 1.7, file_crash: 5.2, wifi_down: 6.9 };
+  return {
+    mesh,
+    update(warning: Run['warning'], dt: number) {
+      if (warning) {
+        const to = targets[warning.id];
+        const from = to < 4 ? 6.9 : 1.2; // the long way across the wall
+        const t = 1 - warning.left / WARNING_SECONDS;
+        mesh.position.x = from + (to - from) * t * t * (3 - 2 * t);
+        mesh.position.y = 1.35 + Math.abs(Math.sin(t * 16)) * 0.05; // creeping
+        mesh.scale.x = to < from ? 1 : -1; // his hand reaches the way he is going
+      }
+      material.opacity += ((warning ? 0.62 : 0) - material.opacity) * Math.min(1, dt * 7);
+      mesh.visible = material.opacity > 0.01;
+    },
+    dispose: () => texture.dispose(),
+  };
 }
 
 /** The washing machine's round window, with clothes that tumble behind it. */

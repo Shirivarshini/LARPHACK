@@ -2,6 +2,7 @@ import type { CreateGame, GameResult, GameState, RoomId, StationAction, StationI
 import { movePlayer, walkToward } from './movement';
 import type { MoveInput, Player } from './movement';
 import { doorAt, doorToward, PLAYER_START } from './room';
+import { createImpact, prefersCalm } from './impact';
 import { askMurphyAi } from './murphyAi';
 import { findPath } from './path';
 import type { Point } from './path';
@@ -14,6 +15,8 @@ import { createSfx } from './sfx';
 
 const MAX_DT = 0.05; // seconds; a slow frame slows the game instead of skipping ahead
 const PUBLISH_EVERY = 0.1; // seconds; the contract allows 10 updates a second
+
+const FINALE_SECONDS = 2.6; // the dance or the slump, before the end screen
 
 const MOVE_KEYS: Record<string, keyof MoveInput> = {
   KeyW: 'up', ArrowUp: 'up',
@@ -37,6 +40,7 @@ const newPlayer = (): Player => ({ room: 'bedroom', ...PLAYER_START, facing: Mat
 export const createGame: CreateGame = (canvas) => {
   const scene = createScene(canvas);
   const sfx = createSfx();
+  const impact = createImpact(canvas);
   const listeners = new Set<() => void>();
   const held = new Set<string>(); // physical keys, so W and ArrowUp don't cancel each other
   let pending: StationAction[] = []; // actions since the last frame
@@ -48,6 +52,7 @@ export const createGame: CreateGame = (canvas) => {
   let zoom = 0.5; // 0 is the whole flat, 1 is only the player's room
   let sincePublish = 0;
   let untilKeyClick = 0;
+  let finale = 0; // seconds until the end screen
   let askedAi = false; // once per strike
   let lastNight: GameResult | null = null; // Murphy brings it up next time
 
@@ -63,10 +68,13 @@ export const createGame: CreateGame = (canvas) => {
     walk = null;
     run = newRun(lastNight);
     askedAi = false;
+    finale = 0;
+    impact.clear();
     player = newPlayer();
     publish(phase);
   };
 
+  const isOver = () => run.won !== null;
   const close = () => {
     walk = null;
     buttonHeld = null;
@@ -81,7 +89,7 @@ export const createGame: CreateGame = (canvas) => {
     return point ? findPath(player.room, player, point) : null;
   };
   const goTo = (to: Destination) => {
-    if (state.phase !== 'playing' || ('station' in to && run.openStation === to.station)) return;
+    if (state.phase !== 'playing' || isOver() || ('station' in to && run.openStation === to.station)) return;
     const route = routeTo(to);
     if (!route) return;
     close();
@@ -124,6 +132,7 @@ export const createGame: CreateGame = (canvas) => {
     if (state.phase !== 'playing') return;
     if (e.code === CLOSE_KEY) return close();
     if (ZOOM_KEYS[e.code]) return zoomBy(ZOOM_KEYS[e.code]);
+    if (isOver()) return;
     if (!MOVE_KEYS[e.code] && e.code !== USE_KEY && e.code !== SAVE_KEY && !SPRINT_KEYS.includes(e.code)) return;
     if (!e.repeat) {
       if (e.code === SAVE_KEY) pending.push('save');
@@ -145,7 +154,46 @@ export const createGame: CreateGame = (canvas) => {
   resizer.observe(canvas);
   scene.resize(canvas.clientWidth, canvas.clientHeight);
 
+  function playEffects() {
+    for (const event of run.events) {
+      if (event === 'warning' && run.warning && run.openStation) impact.shadow(run.warning.left);
+      if (event === 'dodge') impact.dodge();
+      if (event !== 'strike') continue;
+      if (run.disaster === 'power_cut') impact.powerCut(run.openStation ? null : scene.locate('breaker'));
+      if (run.disaster === 'file_crash') {
+        const middle = { x: canvas.clientWidth / 2, y: canvas.clientHeight * 0.45 };
+        const laptop = run.openStation ? middle : scene.locate('desk');
+        if (laptop) impact.fileCrash(laptop);
+      }
+    }
+  }
+
+  /** Back to the room, for a dance or a slump before the end screen. */
+  function startFinale() {
+    const calm = prefersCalm();
+    finale = calm ? 0 : FINALE_SECONDS;
+    walk = null;
+    player.moving = player.running = false;
+    run.openStation = run.station = null;
+    run.sleeping = false;
+    run.line = null;
+    if (run.won) {
+      player.facing = Math.PI / 4; // toward the camera
+      sfx.play('slam');
+      impact.slam();
+    }
+    publish('playing');
+  }
+
   function update(dt: number) {
+    if (isOver()) {
+      finale -= dt;
+      if (finale <= 0) {
+        impact.clear();
+        publish('ended');
+      }
+      return;
+    }
     const input: MoveInput = { up: false, down: false, left: false, right: false };
     for (const code of held) if (MOVE_KEYS[code]) input[MOVE_KEYS[code]] = true;
     if (input.up || input.down || input.left || input.right) close(); // walking away beats everything
@@ -196,6 +244,7 @@ export const createGame: CreateGame = (canvas) => {
       });
     }
 
+    playEffects();
     for (const event of run.events) sfx.play(event);
     run.events.length = 0;
     untilKeyClick -= dt;
@@ -207,9 +256,8 @@ export const createGame: CreateGame = (canvas) => {
 
     sincePublish += dt;
     if (run.won !== null) {
-      player.moving = false;
       lastNight = resultFor(run);
-      publish('ended');
+      startFinale();
     } else if (sincePublish >= PUBLISH_EVERY) {
       publish('playing');
     }
@@ -217,10 +265,10 @@ export const createGame: CreateGame = (canvas) => {
 
   let last = performance.now();
   let frame = requestAnimationFrame(function tick(now) {
-    const dt = Math.max(0, Math.min(MAX_DT, (now - last) / 1000));
+    const dt = Math.max(0, Math.min(MAX_DT, (now - last) / 1000)) * impact.speed(performance.now());
     last = now;
     if (state.phase === 'playing') update(dt);
-    scene.render(player, run, now / 1000, dt, state.phase === 'title' ? 0 : zoom);
+    scene.render(player, run, now / 1000, dt, state.phase === 'title' ? 0 : isOver() ? 1 : zoom);
     frame = requestAnimationFrame(tick);
   });
 
@@ -257,6 +305,7 @@ export const createGame: CreateGame = (canvas) => {
       window.removeEventListener('blur', onBlur);
       listeners.clear();
       sfx.destroy();
+      impact.destroy();
       scene.destroy();
     },
   };

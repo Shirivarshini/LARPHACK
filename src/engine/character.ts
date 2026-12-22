@@ -95,6 +95,21 @@ function standPose(mood: Mood, time: number): Partial<Pose> {
   }
 }
 
+/** Arms pumping in the air, hips going, knees bouncing. */
+function dancePose(time: number): Partial<Pose> {
+  const beat = time * 9;
+  const swing = Math.sin(beat);
+  return {
+    lean: -0.05, twist: swing * 0.38, tilt: swing * 0.2, nod: -0.1 + Math.abs(swing) * 0.15, bob: Math.abs(swing) * 0.1,
+    armL: -2.7 + swing * 0.35, armR: -2.7 - swing * 0.35, outL: 0.35, outR: 0.35, elbowL: -0.5 + swing * 0.4, elbowR: -0.5 - swing * 0.4,
+    legL: -Math.max(0, swing) * 0.6, legR: -Math.max(0, -swing) * 0.6, kneeL: 0.1 + Math.max(0, swing) * 1.1, kneeR: 0.1 + Math.max(0, -swing) * 1.1,
+  };
+}
+
+/** Face down on the desk if he is at it. Anywhere else he drops to his knees. */
+const SLUMP_DESK: Partial<Pose> = { lean: 0.95, nod: 0.45, tilt: 0.3, armL: -1.5, armR: -1.35, outL: 0.25, outR: 0.3, elbowL: -0.4, elbowR: -0.6, lids: 1, brows: 1 };
+const SLUMP_FLOOR: Partial<Pose> = { bob: -0.37, kneeL: 1.5, kneeR: 1.5, lean: 0.4, nod: 0.65, armL: -0.15, armR: -0.15, lids: 0.7, brows: 1 };
+
 const SLEEP_POSE: Partial<Pose> = { armL: -0.1, outL: 0.35, elbowL: -0.5, armR: 0, outR: 0.25, legR: 0.03, kneeR: 0.12, lids: 1, tilt: 0.3 };
 
 export function createCharacter() {
@@ -210,15 +225,17 @@ export function createCharacter() {
     zs,
     /** `x` and `y` are where to draw him, which can lag behind the player at a doorway. */
     update(p: Player, run: Readonly<Run>, x: number, y: number, time: number, dt: number) {
-      const mood = moodOf(run);
+      const mood = run.won === null ? moodOf(run) : 'fine';
+      const atDesk = p.room === 'bedroom' && Math.hypot(p.x - 4.3, p.y - 1.6) < 0.7;
+      const ending = run.won ? dancePose(time) : atDesk ? SLUMP_DESK : SLUMP_FLOOR;
       const carrying = run.hardCopy.step === 'carrying' || run.hardCopy.step === 'stapled';
       stride += dt * (p.running ? 13.5 : mood === 'tired' ? 7 : 9);
       const wanted: Pose = {
         ...REST,
-        ...(run.sleeping ? SLEEP_POSE : p.moving ? walkPose(!!p.running, mood === 'tired', stride) : standPose(mood, time)),
+        ...(run.won !== null ? ending : run.sleeping ? SLEEP_POSE : p.moving ? walkPose(!!p.running, mood === 'tired', stride) : standPose(mood, time)),
         ...(carrying && !run.sleeping ? { armL: -0.55, armR: -0.55, outL: 0, outR: 0, elbowL: -1, elbowR: -1 } : {}),
       };
-      const ease = Math.min(1, dt * (p.moving ? 18 : 9));
+      const ease = Math.min(1, dt * (p.moving || run.won ? 18 : 9));
       for (const key of Object.keys(pose) as (keyof Pose)[]) pose[key] += (wanted[key] - pose[key]) * ease;
 
       torso.rotation.set(pose.lean, pose.twist, 0);
