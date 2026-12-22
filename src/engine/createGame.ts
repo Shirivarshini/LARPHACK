@@ -7,7 +7,7 @@ import { findPath } from './path';
 import type { Point } from './path';
 import {
   closeStation, habitsOf, mainAction, newRun, openStation, resultFor,
-  STATIONS, stepRun, STREAK_SECONDS, strikeIsNear, toState,
+  sprint, STATIONS, stepRun, STREAK_SECONDS, strikeIsNear, toState,
 } from './rules';
 import { createScene } from './scene';
 import { createSfx } from './sfx';
@@ -25,6 +25,7 @@ const USE_KEY = 'KeyE';
 const SAVE_KEY = 'KeyQ';
 const MUTE_KEY = 'KeyM';
 const CLOSE_KEY = 'Escape';
+const SPRINT_KEYS = ['ShiftLeft', 'ShiftRight'];
 const ZOOM_KEYS: Record<string, number> = { Equal: 0.125, NumpadAdd: 0.125, Minus: -0.125, NumpadSubtract: -0.125 };
 const ZOOM_PER_PIXEL = 0.00125; // four notches of a mouse wheel from the normal view to either end
 
@@ -88,6 +89,7 @@ export const createGame: CreateGame = (canvas) => {
   };
   /** E opens whatever is in reach. Once it is open, E works it. */
   const use = () => {
+    if (run.sleeping) return close();
     const action = mainAction(run);
     if (action) pending.push(action);
     else if (run.station && !run.openStation) {
@@ -122,7 +124,7 @@ export const createGame: CreateGame = (canvas) => {
     if (state.phase !== 'playing') return;
     if (e.code === CLOSE_KEY) return close();
     if (ZOOM_KEYS[e.code]) return zoomBy(ZOOM_KEYS[e.code]);
-    if (!MOVE_KEYS[e.code] && e.code !== USE_KEY && e.code !== SAVE_KEY) return;
+    if (!MOVE_KEYS[e.code] && e.code !== USE_KEY && e.code !== SAVE_KEY && !SPRINT_KEYS.includes(e.code)) return;
     if (!e.repeat) {
       if (e.code === SAVE_KEY) pending.push('save');
       if (e.code === USE_KEY) use();
@@ -147,8 +149,12 @@ export const createGame: CreateGame = (canvas) => {
     const input: MoveInput = { up: false, down: false, left: false, right: false };
     for (const code of held) if (MOVE_KEYS[code]) input[MOVE_KEYS[code]] = true;
     if (input.up || input.down || input.left || input.right) close(); // walking away beats everything
+    const wantsSprint = SPRINT_KEYS.some((key) => held.has(key));
+    const moving = !!walk || input.up !== input.down || input.left !== input.right;
+    const speed = sprint(run, wantsSprint, moving, dt);
+    player.running = speed > 1;
     if (walk) {
-      if (walkToward(player, walk.route[0], dt)) walk.route.shift();
+      if (walkToward(player, walk.route[0], dt, speed)) walk.route.shift();
       if (!walk.route.length) {
         const { to } = walk;
         const target = 'station' in to ? STATIONS.find((s) => s.id === to.station) : null;
@@ -161,7 +167,7 @@ export const createGame: CreateGame = (canvas) => {
         }
       }
     } else {
-      movePlayer(player, input, dt);
+      movePlayer(player, input, dt, speed);
     }
 
     const door = doorAt(player.room, player.x, player.y);

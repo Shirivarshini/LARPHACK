@@ -3,6 +3,7 @@ const controls = [
   ['E', 'Work, fix, submit'],
   ['Q', 'Save'],
   ['M', 'Mute'],
+  ['Shift', 'Sprint'],
   ['Scroll', 'Zoom'],
 ];
 

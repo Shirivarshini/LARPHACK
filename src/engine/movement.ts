@@ -10,6 +10,7 @@ export interface Player {
   y: number;
   facing: number; // radians
   moving: boolean;
+  running?: boolean;
 }
 
 export interface MoveInput {
@@ -30,7 +31,7 @@ export function canStand(room: RoomId, x: number, y: number): boolean {
 }
 
 /** Moves the player in place. Keys follow the screen, so "up" is away from the camera. */
-export function movePlayer(p: Player, input: MoveInput, dt: number): void {
+export function movePlayer(p: Player, input: MoveInput, dt: number, speed = 1): void {
   const h = Number(input.right) - Number(input.left);
   const v = Number(input.down) - Number(input.up);
   const dx = h + v;
@@ -41,18 +42,18 @@ export function movePlayer(p: Player, input: MoveInput, dt: number): void {
 
   p.facing = Math.atan2(dx, dy);
   // One axis at a time, so the player slides along furniture instead of sticking.
-  const nx = p.x + (dx / len) * SPEED * dt;
+  const nx = p.x + (dx / len) * SPEED * speed * dt;
   if (canStand(p.room, nx, p.y)) p.x = nx;
-  const ny = p.y + (dy / len) * SPEED * dt;
+  const ny = p.y + (dy / len) * SPEED * speed * dt;
   if (canStand(p.room, p.x, ny)) p.y = ny;
 }
 
 /** Walks toward a point in place. Returns true on arrival. */
-export function walkToward(p: Player, to: { x: number; y: number }, dt: number): boolean {
+export function walkToward(p: Player, to: { x: number; y: number }, dt: number, speed = 1): boolean {
   const dx = to.x - p.x;
   const dy = to.y - p.y;
   const distance = Math.hypot(dx, dy);
-  const step = SPEED * dt;
+  const step = SPEED * speed * dt;
   p.moving = true;
   if (distance <= step) {
     p.x = to.x;

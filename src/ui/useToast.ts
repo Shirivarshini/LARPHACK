@@ -17,6 +17,9 @@ function describe(prev: GameState, next: GameState): string | null {
     if (next.washing.step === 'done') return 'The wash is done. Go and collect it.';
     if (prev.washing.step === 'done') return 'Laundry done. One less thing.';
   }
+  if (prev.dishes.step !== next.dishes.step && next.dishes.step === 'clean') return 'Dishes done. Spotless.';
+  if (prev.sleeping && !next.sleeping) return next.energy >= 70 ? 'Rested. You write faster now.' : 'Awake again.';
+  if (prev.energy >= 25 && next.energy < 25) return 'You are getting sleepy. Take a nap.';
   if (next.hunger - prev.hunger >= 5) return 'Dinner eaten. Much better.';
   if (prev.hunger >= 25 && next.hunger < 25) return 'You are hungry. Cook something.';
   const lost = Math.round(prev.work - next.work);

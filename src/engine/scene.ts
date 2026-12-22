@@ -4,6 +4,7 @@ import laptopScreenUrl from '../assets/laptop-screen.png';
 import posterUrl from '../assets/poster.png';
 import skylineUrl from '../assets/skyline.png';
 import type { RoomId, StationId } from '../types/game';
+import { createCharacter } from './character';
 import type { Player } from './movement';
 import {
   DOOR_Y, LAPTOP_POS, ROOM_D, ROOM_ORDER, ROOM_SPACING, ROOM_W, ROOMS, WALL_H, WALL_T, WINDOW,
@@ -154,7 +155,7 @@ export function createScene(canvas: HTMLCanvasElement): Scene {
   into.add(screen.document, screen.crash);
 
   // The page coming out of the printer
-  const page = addBox(2.42, 5.3, 0.6, 0.56, 0.4, 0.015, [246, 242, 234], undefined, 0);
+  const page = addBox(5.72, 0.75, 0.6, 0.56, 0.4, 0.015, [246, 242, 234], undefined, 0);
   const pageY = page.position.z;
 
   // Kitchen shell: checked floor, tiled splashback, and a doorway in the left wall
@@ -251,8 +252,8 @@ export function createScene(canvas: HTMLCanvasElement): Scene {
     return { id, light };
   });
 
-  const body = createPlayerModel();
-  scene.add(body.group);
+  const body = createCharacter();
+  scene.add(body.group, body.zs);
   const bank = createPowerBank();
   scene.add(bank.group);
   const shadowTexture = createShadowTexture();
@@ -311,7 +312,7 @@ export function createScene(canvas: HTMLCanvasElement): Scene {
         glide.copy(shown).sub(at);
         if (glide.length() > 2) glide.set(0, 0); // a new game, not a door
       }
-      glide.setLength(Math.max(0, glide.length() - dt * GLIDE_SPEED));
+      glide.setLength(Math.max(0, glide.length() - dt * GLIDE_SPEED * (player.running ? 1.7 : 1)));
       shown.copy(at).add(glide);
 
       darkness += (Number(cut) - darkness) * Math.min(1, dt * 9);
@@ -327,7 +328,6 @@ export function createScene(canvas: HTMLCanvasElement): Scene {
       const printing = step === 'printing' && !cut;
       page.visible = step === 'printing' || step === 'printed';
       page.position.z = pageY - 0.3 * (1 - progress);
-      body.pages.visible = step === 'carrying' || step === 'stapled';
       const { step: wash } = run.washing;
       const spinning = wash === 'running' && !cut;
       for (const mesh of dirtyClothes) mesh.visible = wash === 'empty' && !run.laundryDone;
@@ -351,9 +351,8 @@ export function createScene(canvas: HTMLCanvasElement): Scene {
       screen.crash.visible = run.laptopOn && (crashed || (target === 'file_crash' && flicker));
       screen.document.visible = run.laptopOn && !screen.crash.visible;
       city.update(shown.x);
-      body.update(player, time, dt);
-      body.group.position.x = shown.x;
-      body.group.position.z = shown.y;
+      body.update(player, run, shown.x, shown.y, time, dt);
+      playerShadow.visible = !run.sleeping;
       playerShadow.position.set(shown.x, 0.05, shown.y);
       bank.group.visible = bankShadow.visible = !run.bankTaken && visible.has('bedroom');
       bank.update(time);
@@ -388,6 +387,7 @@ export function createScene(canvas: HTMLCanvasElement): Scene {
         }
         if (o instanceof THREE.Light) o.dispose();
       });
+      body.dispose();
       city.texture.dispose();
       posterTexture.dispose();
       screenTexture.dispose();
@@ -517,57 +517,6 @@ function createCity(width: number, height: number) {
     update(playerX: number) {
       texture.offset.x = 0.1 + playerX * 0.012;
       moon.position.set(0.75 - playerX * 0.008, height / 2 - 0.2, 0.01);
-    },
-  };
-}
-
-function createPlayerModel() {
-  const group = new THREE.Group();
-  const part = (geometry: THREE.BufferGeometry, rgb: Rgb, x: number, y: number, z = 0) => {
-    const mesh = new THREE.Mesh(
-      geometry,
-      new THREE.MeshStandardMaterial({ color: toColor(rgb), roughness: 0.7 }),
-    );
-    mesh.position.set(x, y, z);
-    mesh.castShadow = true;
-    mesh.receiveShadow = true;
-    group.add(mesh);
-    return mesh;
-  };
-  const trousers: Rgb = [43, 56, 86];
-  const hoodie: Rgb = [238, 133, 65];
-  const sleeve: Rgb = [222, 118, 54];
-  const leg = new THREE.CapsuleGeometry(0.075, 0.22, 4, 10);
-  const arm = new THREE.CapsuleGeometry(0.055, 0.26, 4, 10);
-  const legL = part(leg, trousers, -0.1, 0.18);
-  const legR = part(leg, trousers, 0.1, 0.18);
-  const armL = part(arm, sleeve, -0.27, 0.62);
-  const armR = part(arm, sleeve, 0.27, 0.62);
-  part(new THREE.CapsuleGeometry(0.2, 0.24, 6, 16), hoodie, 0, 0.62);
-  part(new THREE.SphereGeometry(0.22, 24, 18), [215, 156, 116], 0, 1.12);
-  const hair = part(
-    new THREE.SphereGeometry(0.235, 24, 14, 0, Math.PI * 2, 0, 1.5),
-    [44, 32, 32], 0, 1.15, -0.02,
-  );
-  hair.rotation.x = -0.3;
-
-  const pages = part(new THREE.BoxGeometry(0.34, 0.04, 0.26), [246, 242, 234], 0, 0.72, 0.32);
-  pages.rotation.x = 0.35;
-
-  return {
-    group,
-    pages,
-    update(p: Player, time: number, dt: number) {
-      const swing = p.moving ? Math.sin(time * 10) : 0;
-      group.position.set(p.x, Math.abs(swing) * 0.05, p.y);
-      // Turn the short way round.
-      const turn = p.facing - group.rotation.y;
-      group.rotation.y += Math.atan2(Math.sin(turn), Math.cos(turn)) * Math.min(1, dt * 12);
-      legL.rotation.x = swing * 0.7;
-      legR.rotation.x = -swing * 0.7;
-      // Both arms reach forward while carrying the pages.
-      armL.rotation.x = pages.visible ? -1 : -swing * 0.6;
-      armR.rotation.x = pages.visible ? -1 : swing * 0.6;
     },
   };
 }

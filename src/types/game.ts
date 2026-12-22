@@ -2,9 +2,9 @@
 
 export type GamePhase = 'title' | 'playing' | 'ended';
 export type DisasterId = 'power_cut' | 'wifi_down' | 'file_crash';
-export type StationId = 'desk' | 'charger' | 'breaker' | 'router' | 'printer' | 'stove' | 'washer';
+export type StationId = 'desk' | 'charger' | 'breaker' | 'router' | 'printer' | 'bed' | 'stove' | 'fridge' | 'sink' | 'washer';
 export type RoomId = 'bedroom' | 'kitchen' | 'laundry';
-export type TaskId = 'submit' | 'hardcopy' | 'dinner' | 'laundry';
+export type TaskId = 'submit' | 'hardcopy' | 'dinner' | 'dishes' | 'laundry';
 export type HabitId = 'save_often' | 'charge_early' | 'submit_early';
 
 export type StationAction =
@@ -13,7 +13,9 @@ export type StationAction =
   | 'plug_charger' // charger
   | 'flip_breaker' // breaker
   | 'router_unplug' | 'router_plug' // router
+  | 'take_noodles' | 'take_egg' | 'take_veggies' // fridge
   | 'add_water' | 'stove_on' | 'add_noodles' | 'eat' // stove
+  | 'put_in_sink' | 'scrub' // sink
   | 'load' | 'add_soap' | 'start_wash' | 'collect'; // washer
 
 export interface GameResult {
@@ -22,6 +24,7 @@ export interface GameResult {
   costliest: DisasterId | 'dead_battery' | null;
   workLost: number; // percentage points
   habit: HabitId;
+  tasks: { id: TaskId; label: string; done: boolean }[]; // how the to-do list ended
 }
 
 export interface GameState {
@@ -42,9 +45,14 @@ export interface GameState {
   room: RoomId;
   openStation: StationId | null; // which 2D close-up to show
   hunger: number; // 0-100, 100 is full
-  tasks: { id: TaskId; label: string; done: boolean }[];
+  energy: number; // 0-100, refilled by sleeping. More energy means faster work
+  sleeping: boolean;
+  stamina: number; // 0-100, spent by sprinting
+  tasks: { id: TaskId; label: string; hint: string; done: boolean }[]; // hint is the next step
+  groceries: { noodles: boolean; egg: boolean; veggies: boolean }; // taken from the fridge
   cooking: { step: 'empty' | 'water' | 'boiling' | 'noodles' | 'ready'; progress: number }; // progress 0-1
   washing: { step: 'empty' | 'loaded' | 'soaped' | 'running' | 'done'; progress: number }; // progress 0-1
+  dishes: { step: 'none' | 'dirty' | 'in_sink' | 'clean'; progress: number }; // progress 0-1, while scrubbing
   router: 'on' | 'unplugged' | 'restarting';
   hardCopy: {
     step: 'locked' | 'ready' | 'printing' | 'printed' | 'carrying' | 'stapled' | 'filed';

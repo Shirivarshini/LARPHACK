@@ -1,0 +1,698 @@
+/* Sink close-up. Every class starts with sink- */
+
+.sink-scene {
+  position: relative;
+  width: min(100%, 1120px);
+  height: 100%;
+  display: grid;
+  grid-template-rows: minmax(0, 1fr) auto;
+  place-items: center;
+  gap: clamp(8px, 1.6vh, 16px);
+  padding: clamp(2px, 0.6vh, 8px) 0;
+  box-sizing: border-box;
+}
+
+.sink-workspace {
+  position: relative;
+  width: 100%;
+  max-width: 1080px;
+  height: min(100%, 540px);
+  display: grid;
+  grid-template-rows: minmax(96px, 0.85fr) minmax(180px, 1.35fr);
+  overflow: hidden;
+  border-radius: 18px;
+  background:
+    radial-gradient(ellipse 68% 60% at 50% 6%, rgb(255 200 87 / 0.18), transparent 64%),
+    repeating-linear-gradient(
+      90deg,
+      rgb(243 239 228 / 0.035) 0 1px,
+      transparent 1px 64px
+    ),
+    repeating-linear-gradient(
+      180deg,
+      rgb(243 239 228 / 0.035) 0 1px,
+      transparent 1px 40px
+    ),
+    linear-gradient(180deg, #1d2638 0%, #141c2c 62%, #0f1522 100%);
+  box-shadow:
+    0 22px 48px rgb(8 10 16 / 0.6),
+    inset 0 1px 0 rgb(243 239 228 / 0.08);
+}
+
+/* Upper backsplash wall: progress meter, tall tap, paper checklist */
+.sink-wall {
+  position: relative;
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: start;
+  padding: clamp(10px, 2vh, 20px) clamp(14px, 2.2vw, 28px) 0;
+  box-sizing: border-box;
+  z-index: 3;
+}
+
+.sink-wall-left {
+  display: flex;
+  align-items: flex-start;
+  justify-content: flex-start;
+}
+
+.sink-wall-right {
+  display: flex;
+  align-items: flex-start;
+  justify-content: flex-end;
+}
+
+/* Progress meter (shown while scrubbing) */
+.sink-progress {
+  width: clamp(148px, 17vw, 204px);
+  padding: clamp(8px, 1.2vh, 11px) clamp(10px, 1.4vw, 14px);
+  box-sizing: border-box;
+  border-radius: 10px;
+  background: rgb(20 22 26 / 0.88);
+  border: 2px solid rgb(255 200 87 / 0.5);
+  box-shadow: 0 10px 20px rgb(6 8 14 / 0.48);
+}
+
+.sink-progress-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  margin-bottom: 7px;
+  font: 700 13px/1 var(--mono);
+  color: var(--paper);
+}
+
+.sink-progress-pct {
+  color: var(--amber);
+}
+
+.sink-progress-track {
+  width: 100%;
+  height: 11px;
+  border-radius: 99px;
+  background: rgb(243 239 228 / 0.16);
+  overflow: hidden;
+}
+
+.sink-progress-fill {
+  display: block;
+  height: 100%;
+  border-radius: 99px;
+  background: linear-gradient(90deg, #ff9f43 0%, var(--amber) 100%);
+  transition: width 0.25s ease;
+}
+
+/* Tall gooseneck tap */
+.sink-tap {
+  position: relative;
+  width: clamp(120px, 13vw, 156px);
+  height: clamp(108px, 16vh, 156px);
+  margin-bottom: -36px;
+  display: flex;
+  justify-content: center;
+  align-items: flex-end;
+  pointer-events: none;
+  z-index: 4;
+}
+
+.sink-tap-svg {
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  filter: drop-shadow(0 8px 12px rgb(6 8 14 / 0.5));
+}
+
+.sink-tap-lever {
+  transform-origin: 34px 100px;
+  transition: transform 0.25s ease;
+}
+
+.sink-tap-on .sink-tap-lever {
+  transform: rotate(34deg);
+}
+
+.sink-stream {
+  position: absolute;
+  top: 38%;
+  left: 50%;
+  width: 12px;
+  height: clamp(92px, 16vh, 148px);
+  translate: -50% 0;
+  border-radius: 6px;
+  background: linear-gradient(
+    180deg,
+    rgb(186 238 255 / 0.92) 0%,
+    rgb(106 199 240 / 0.85) 60%,
+    rgb(160 232 255 / 0.55) 100%
+  );
+  box-shadow: 0 0 12px rgb(120 214 255 / 0.45);
+  overflow: hidden;
+}
+
+.sink-stream::before {
+  content: '';
+  position: absolute;
+  inset: -40px 2px 0;
+  background: repeating-linear-gradient(
+    180deg,
+    rgb(255 255 255 / 0.72) 0 12px,
+    transparent 12px 28px
+  );
+  animation: sink-water-fall 0.42s linear infinite;
+}
+
+@keyframes sink-water-fall {
+  from { transform: translateY(0); }
+  to { transform: translateY(28px); }
+}
+
+/* Paper step card */
+.sink-card {
+  position: relative;
+  width: clamp(164px, 18vw, 214px);
+  padding: clamp(9px, 1.4vh, 14px) clamp(12px, 1.5vw, 16px);
+  box-sizing: border-box;
+  border-radius: 4px;
+  background:
+    repeating-linear-gradient(
+      180deg,
+      transparent 0 22px,
+      rgb(20 22 26 / 0.08) 22px 23px
+    ),
+    var(--paper);
+  color: var(--ink);
+  transform: rotate(1.6deg);
+  box-shadow:
+    0 12px 24px rgb(6 8 14 / 0.52),
+    inset 0 0 0 1px rgb(20 22 26 / 0.12);
+}
+
+.sink-tape {
+  position: absolute;
+  top: -8px;
+  left: 50%;
+  translate: -50% 0;
+  width: 52px;
+  height: 15px;
+  border-radius: 2px;
+  background: rgb(255 200 87 / 0.7);
+  box-shadow: 0 2px 4px rgb(6 8 14 / 0.24);
+}
+
+.sink-card-title {
+  margin: 0 0 6px;
+  padding-bottom: 4px;
+  border-bottom: 2px solid rgb(20 22 26 / 0.2);
+  font: 700 12px/1.2 var(--mono);
+  color: var(--ink);
+}
+
+.sink-card-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.sink-step {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font: 600 clamp(12px, 1.1vw, 14px)/1.2 'Segoe UI', system-ui, sans-serif;
+  color: rgb(20 22 26 / 0.68);
+}
+
+.sink-step-box {
+  flex-shrink: 0;
+  width: 17px;
+  height: 17px;
+  border-radius: 4px;
+  border: 2px solid rgb(20 22 26 / 0.45);
+  background: rgb(255 255 255 / 0.55);
+  display: grid;
+  place-items: center;
+}
+
+.sink-step-current {
+  color: var(--ink);
+  font-weight: 700;
+}
+
+.sink-step-current .sink-step-box {
+  border-color: var(--red);
+  background: rgb(255 200 87 / 0.55);
+}
+
+.sink-step-done {
+  color: rgb(20 22 26 / 0.5);
+}
+
+.sink-step-done .sink-step-text {
+  text-decoration: line-through;
+  text-decoration-thickness: 2px;
+}
+
+.sink-step-done .sink-step-box {
+  border-color: #1f7a44;
+  background: #1f7a44;
+}
+
+.sink-step-tick {
+  width: 12px;
+  height: 12px;
+  fill: none;
+  stroke: var(--paper);
+  stroke-width: 2.6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+/* Dark counter surface holding left stack, steel sink, sponge, and drying rack */
+.sink-counter {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(140px, 0.85fr) minmax(280px, 1.55fr) minmax(150px, 0.9fr);
+  align-items: center;
+  gap: clamp(10px, 1.8vw, 24px);
+  padding: clamp(12px, 2vh, 22px) clamp(14px, 2.2vw, 28px) clamp(14px, 2.2vh, 24px);
+  box-sizing: border-box;
+  background:
+    linear-gradient(180deg, #332e2b 0%, #262220 14%, #1e1b1a 86%, #141212 100%);
+  border-top: 3px solid rgb(255 200 87 / 0.24);
+  box-shadow:
+    inset 0 8px 18px rgb(0 0 0 / 0.35),
+    inset 0 -10px 18px rgb(0 0 0 / 0.55);
+  z-index: 2;
+}
+
+.sink-counter::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 14px;
+  background: linear-gradient(180deg, #1b1817 0%, #100e0e 100%);
+  border-top: 1px solid rgb(243 239 228 / 0.06);
+  pointer-events: none;
+}
+
+.sink-left,
+.sink-right {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 100%;
+  z-index: 2;
+}
+
+.sink-center {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 100%;
+  z-index: 2;
+}
+
+/* Shared interactive object button (>= 100x100px) */
+.sink-obj-btn {
+  position: relative;
+  min-width: 100px;
+  min-height: 100px;
+  padding: 6px;
+  box-sizing: border-box;
+  border: 2px solid transparent;
+  border-radius: 16px;
+  background: transparent;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  cursor: default;
+  transition:
+    transform 0.18s ease,
+    border-color 0.2s ease,
+    background-color 0.2s ease,
+    box-shadow 0.2s ease;
+}
+
+.sink-obj-btn:disabled {
+  opacity: 0.94;
+}
+
+.sink-obj-btn:focus-visible {
+  outline: 3px solid var(--amber);
+  outline-offset: 3px;
+}
+
+.sink-active {
+  cursor: pointer;
+  border-color: rgb(255 200 87 / 0.92);
+  background: rgb(255 200 87 / 0.14);
+  box-shadow: 0 0 0 4px rgb(255 200 87 / 0.2);
+  animation: sink-glow-pulse 1.75s ease-in-out infinite;
+}
+
+.sink-active:hover {
+  background: rgb(255 200 87 / 0.24);
+  border-color: var(--amber);
+  transform: translateY(-2px) scale(1.03);
+}
+
+.sink-active:active {
+  transform: scale(0.96);
+}
+
+@keyframes sink-glow-pulse {
+  0%, 100% { box-shadow: 0 0 0 3px rgb(255 200 87 / 0.18), 0 0 18px rgb(255 200 87 / 0.26); }
+  50% { box-shadow: 0 0 0 8px rgb(255 200 87 / 0.32), 0 0 28px rgb(255 200 87 / 0.48); }
+}
+
+.sink-action-tag {
+  padding: 3px 10px;
+  border-radius: 99px;
+  background: var(--amber);
+  color: var(--ink);
+  font: 700 12px/1.2 'Segoe UI', system-ui, sans-serif;
+  white-space: nowrap;
+  box-shadow: 0 3px 8px rgb(6 8 14 / 0.48);
+}
+
+/* Left dirty stack */
+.sink-stack-btn {
+  width: clamp(132px, 16vw, 194px);
+  min-height: clamp(128px, 21vh, 178px);
+}
+
+.sink-stack-svg {
+  display: block;
+  width: 100%;
+  max-width: 170px;
+  height: auto;
+  filter: drop-shadow(0 10px 14px rgb(6 8 14 / 0.56));
+}
+
+.sink-empty-spot {
+  width: clamp(110px, 12vw, 150px);
+  height: clamp(72px, 10vh, 96px);
+  border-radius: 14px;
+  background: rgb(0 0 0 / 0.14);
+  border: 2px dashed rgb(243 239 228 / 0.08);
+}
+
+/* Recessed stainless-steel sink basin */
+.sink-basin-wrap {
+  position: relative;
+  width: 100%;
+  max-width: 470px;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+}
+
+.sink-basin-rim {
+  position: relative;
+  width: 100%;
+  height: clamp(164px, 27vh, 242px);
+  padding: clamp(10px, 1.4vw, 16px);
+  box-sizing: border-box;
+  border-radius: 22px;
+  background: linear-gradient(160deg, #cfd7e6 0%, #98a4b8 42%, #687387 100%);
+  border: 3px solid #14161a;
+  box-shadow:
+    0 12px 24px rgb(6 8 14 / 0.58),
+    inset 0 2px 0 rgb(255 255 255 / 0.55);
+}
+
+.sink-basin-inner {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  border-radius: 14px;
+  overflow: hidden;
+  background:
+    radial-gradient(ellipse 80% 60% at 50% 48%, #778399 0%, #566075 58%, #3c4454 100%);
+  border: 2.5px solid #14161a;
+  box-shadow:
+    inset 0 14px 24px rgb(10 14 22 / 0.65),
+    inset 0 -6px 14px rgb(255 255 255 / 0.12);
+}
+
+/* Subtle steel bevel highlights inside the basin */
+.sink-basin-inner::before {
+  content: '';
+  position: absolute;
+  inset: 6px;
+  border-radius: 10px;
+  border: 1.5px solid rgb(255 255 255 / 0.12);
+  pointer-events: none;
+}
+
+/* Drain strainer at center of empty basin */
+.sink-drain {
+  position: absolute;
+  top: 52%;
+  left: 50%;
+  translate: -50% -50%;
+  width: 42px;
+  height: 30px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 45% 40%, #b8c2d4 0%, #6b768a 58%, #2a303d 100%);
+  border: 2.5px solid #14161a;
+  box-shadow: inset 0 3px 6px rgb(0 0 0 / 0.6);
+  display: grid;
+  place-items: center;
+}
+
+.sink-drain-holes {
+  width: 24px;
+  height: 14px;
+  border-radius: 50%;
+  background:
+    radial-gradient(circle, #14161a 2px, transparent 2.5px) 0 0 / 8px 7px;
+}
+
+/* Soapy water inside basin */
+.sink-water {
+  position: absolute;
+  inset: 14px 8px 8px;
+  border-radius: 10px;
+  background: linear-gradient(180deg, rgb(125 208 242 / 0.82) 0%, rgb(58 142 186 / 0.92) 100%);
+  border-top: 2px solid rgb(225 247 255 / 0.65);
+  overflow: hidden;
+}
+
+.sink-water-ripple {
+  position: absolute;
+  top: 12%;
+  left: 50%;
+  width: 68px;
+  height: 22px;
+  translate: -50% 0;
+  border-radius: 50%;
+  border: 2px solid rgb(243 239 228 / 0.6);
+  animation: sink-ripple 1.2s ease-out infinite;
+}
+
+@keyframes sink-ripple {
+  0% { transform: scale(0.55); opacity: 0.9; }
+  100% { transform: scale(1.7); opacity: 0; }
+}
+
+.sink-in-basin-svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+
+.sink-foam-bubble {
+  fill: rgb(247 252 255 / 0.9);
+  stroke: rgb(146 212 242 / 0.7);
+  stroke-width: 1.5;
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: sink-foam-bob 2s ease-in-out infinite;
+}
+
+.sink-foam-bubble-alt {
+  animation-delay: 0.6s;
+}
+
+@keyframes sink-foam-bob {
+  0%, 100% { transform: translateY(0) scale(1); }
+  50% { transform: translateY(-2.5px) scale(1.06); }
+}
+
+/* Scrubbing motion overlay triggered on each sponge click */
+.sink-scrub-motion {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 84px;
+  height: 58px;
+  translate: -50% -50%;
+  pointer-events: none;
+  z-index: 6;
+  animation: sink-scrub-swipe 0.42s ease-in-out forwards;
+}
+
+.sink-scrub-motion-svg {
+  width: 100%;
+  height: 100%;
+  filter: drop-shadow(0 6px 10px rgb(6 8 14 / 0.45));
+}
+
+@keyframes sink-scrub-swipe {
+  0% { transform: translate(-52px, -10px) rotate(-14deg) scale(0.95); opacity: 0.95; }
+  28% { transform: translate(48px, 8px) rotate(12deg) scale(1.08); opacity: 1; }
+  58% { transform: translate(-36px, 12px) rotate(-10deg) scale(1.05); opacity: 1; }
+  82% { transform: translate(34px, -6px) rotate(9deg) scale(1.02); opacity: 0.9; }
+  100% { transform: translate(0, 0) rotate(0deg) scale(0.9); opacity: 0; }
+}
+
+/* Sponge button perched on front-right rim of the sink */
+.sink-sponge-btn {
+  position: absolute;
+  right: clamp(-18px, -1.2vw, -6px);
+  bottom: clamp(-14px, -1.4vh, -6px);
+  width: clamp(106px, 11vw, 128px);
+  height: clamp(102px, 13vh, 122px);
+  min-width: 100px;
+  min-height: 100px;
+  z-index: 7;
+}
+
+.sink-sponge-svg {
+  display: block;
+  width: clamp(76px, 8vw, 96px);
+  height: auto;
+  filter: drop-shadow(0 7px 10px rgb(6 8 14 / 0.58));
+}
+
+.sink-sponge-scrubbing .sink-sponge-svg {
+  transform: scale(0.9) rotate(-8deg);
+}
+
+/* Wooden drying rack on the right */
+.sink-rack {
+  position: relative;
+  width: clamp(144px, 17vw, 212px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.sink-rack-svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  filter: drop-shadow(0 10px 14px rgb(6 8 14 / 0.54));
+}
+
+.sink-sparkle {
+  fill: var(--amber);
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: sink-twinkle 1.6s ease-in-out infinite;
+}
+
+.sink-sparkle-2 { animation-delay: 0.5s; }
+.sink-sparkle-3 { animation-delay: 1s; }
+
+@keyframes sink-twinkle {
+  0%, 100% { opacity: 0.35; transform: scale(0.75) rotate(0deg); }
+  50% { opacity: 1; transform: scale(1.18) rotate(18deg); }
+}
+
+/* Bottom status line */
+.sink-status {
+  margin: 0;
+  padding: clamp(8px, 1.2vh, 12px) clamp(16px, 2vw, 24px);
+  border-radius: 8px;
+  background: rgb(20 22 26 / 0.88);
+  border: 2px solid rgb(243 239 228 / 0.16);
+  color: var(--paper);
+  font: 600 clamp(15px, 1.5vw, 18px)/1.3 'Segoe UI', system-ui, sans-serif;
+  text-align: center;
+  box-shadow: 0 8px 20px rgb(6 8 14 / 0.45);
+}
+
+.sink-step-dirty .sink-status,
+.sink-step-in_sink .sink-status {
+  border-color: rgb(255 200 87 / 0.6);
+  color: var(--amber);
+}
+
+.sink-step-clean .sink-status {
+  border-color: rgb(127 212 138 / 0.55);
+  color: #a9e6b1;
+}
+
+/* Compact viewport fit (1000x700) */
+@media (max-height: 740px) {
+  .sink-workspace {
+    grid-template-rows: minmax(84px, 0.78fr) minmax(168px, 1.35fr);
+  }
+
+  .sink-wall {
+    padding: 8px 16px 0;
+  }
+
+  .sink-tap {
+    height: 98px;
+    margin-bottom: -28px;
+  }
+
+  .sink-card {
+    padding: 7px 11px;
+  }
+
+  .sink-card-list {
+    gap: 3px;
+  }
+
+  .sink-counter {
+    padding: 10px 14px 14px;
+    gap: 10px;
+  }
+
+  .sink-basin-rim {
+    height: clamp(152px, 26vh, 196px);
+    padding: 9px;
+  }
+
+  .sink-stack-btn {
+    min-height: 112px;
+  }
+
+  .sink-sponge-btn {
+    width: 102px;
+    height: 100px;
+    right: -10px;
+    bottom: -10px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sink-active,
+  .sink-stream::before,
+  .sink-water-ripple,
+  .sink-foam-bubble,
+  .sink-scrub-motion,
+  .sink-sparkle {
+    animation: none;
+  }
+
+  .sink-obj-btn,
+  .sink-tap-lever,
+  .sink-progress-fill {
+    transition: none;
+  }
+}

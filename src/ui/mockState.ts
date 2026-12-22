@@ -20,11 +20,17 @@ export const titleState: GameState = {
   room: 'bedroom',
   openStation: null,
   hunger: 100,
+  energy: 80,
+  sleeping: false,
+  stamina: 100,
+  groceries: { noodles: false, egg: false, veggies: false },
+  dishes: { step: 'none', progress: 0 },
   tasks: [
-    { id: 'submit', label: 'Submit the assignment', done: false },
-    { id: 'hardcopy', label: 'Hand in a hard copy', done: false },
-    { id: 'dinner', label: 'Eat dinner', done: false },
-    { id: 'laundry', label: 'Do the laundry', done: false },
+    { id: 'submit', label: 'Submit the assignment', hint: 'Write it on the laptop', done: false },
+    { id: 'hardcopy', label: 'Hand in a hard copy', hint: 'After you submit', done: false },
+    { id: 'dinner', label: 'Eat dinner', hint: 'Get ingredients from the fridge', done: false },
+    { id: 'dishes', label: 'Wash the dishes', hint: 'After dinner', done: false },
+    { id: 'laundry', label: 'Do the laundry', hint: 'Load the washing machine', done: false },
   ],
   cooking: { step: 'empty', progress: 0 },
   washing: { step: 'empty', progress: 0 },
@@ -53,7 +59,7 @@ export const endedState: GameState = {
   clock: '11:59 PM',
   disaster: null,
   prompt: null,
-  result: { won: false, finalWork: 64, costliest: 'file_crash', workLost: 23, habit: 'save_often' },
+  result: { won: false, finalWork: 64, costliest: 'file_crash', workLost: 23, habit: 'save_often', tasks: titleState.tasks },
 };
 
 export function createMockGame(initial: GameState = titleState): GameHandle {

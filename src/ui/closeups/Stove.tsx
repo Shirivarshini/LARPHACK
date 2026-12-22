@@ -11,7 +11,7 @@ const STATUS_LINES: Record<StovePhase, string> = {
   empty: 'Pour water into the pot.',
   water: 'Turn on the stove.',
   heating: 'Heating up. You can walk away.',
-  boiled: 'Boiling! Add the noodles.',
+  boiled: 'Boiling! Add everything to the pot.',
   noodles: 'Cooking. Almost dinner.',
   ready: 'Dinner is ready.',
 };
@@ -448,6 +448,8 @@ function NoodleBowlButton({ active, filled, onClick }: { active: boolean; filled
 
 export function Stove({ state, actions }: CloseUpProps) {
   const phase = getPhase(state.cooking);
+  const { noodles, egg, veggies } = state.groceries;
+  const hasFood = noodles && egg && veggies;
   const progress = Math.max(0, Math.min(1, state.cooking.progress));
 
   return (
@@ -475,9 +477,9 @@ export function Stove({ state, actions }: CloseUpProps) {
                 }}
               />
               <NoodlePacketButton
-                active={phase === 'boiled'}
+                active={phase === 'boiled' && hasFood}
                 onClick={() => {
-                  if (phase === 'boiled') actions.act('add_noodles');
+                  if (phase === 'boiled' && hasFood) actions.act('add_noodles');
                 }}
               />
               <NoodleBowlButton
@@ -494,7 +496,7 @@ export function Stove({ state, actions }: CloseUpProps) {
         </div>
 
         <p className="stove-status" aria-live="polite">
-          {STATUS_LINES[phase]}
+          {phase === 'boiled' && !hasFood ? 'Boiling! Get the ingredients from the fridge.' : STATUS_LINES[phase]}
         </p>
       </div>
     </CloseUp>

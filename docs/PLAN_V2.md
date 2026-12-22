@@ -62,7 +62,8 @@ hold(action: 'write' | 'submit' | null): void;   // null when the button is rele
 | 5 | Kitchen | Done | Done | Done |
 | 5b | Hard copy ([design](HARD_COPY.md)) | Done | Done | Done |
 | 6 | Laundry room | Done | Done | Done |
-| 7 | Murphy and score | Taunts about hunger and laundry, tasks in the score | End screen with tasks, grade and near miss; title controls | A win and a loss both read well |
+| 6b | Playtest changes: sprint, sleep, groceries, dishes, new character | Done | Done | Done |
+| 7 | Murphy and score | Done | Done | Done |
 | 8 | Playtest | Balance, bugs, slow-laptop check | Small-screen fixes | New players win by their second or third try |
 | 9 | Demo | Optional public link with a server function | 60-90s video | Video recorded from a stable build |
 

@@ -14,6 +14,7 @@ export interface Habits {
   secondsSinceSave: number;
   dodges: number;
   submitted: boolean;
+  canCutPower: boolean; // power cuts are limited, because fixing one takes a long walk
 }
 
 /** What the AI wants to do next. */
@@ -27,15 +28,16 @@ const WIFI_MATTERS_AT = 60; // Wi-Fi is only needed to submit, so an early cut d
 
 /** Things change while the AI thinks, so check that its pick still does something. */
 export function stillMakesSense(h: Habits, id: DisasterId): boolean {
-  if (h.submitted) return id === 'power_cut'; // only the printer can still be stopped
+  if (id === 'power_cut') return h.canCutPower;
+  if (h.submitted) return false; // only the printer can still be stopped
   if (id === 'file_crash') return h.laptopOn && h.work - h.savedWork >= MIN_UNSAVED;
-  if (id === 'wifi_down') return h.work >= WIFI_MATTERS_AT;
-  return true; // a power cut always fits, so there is always something to pick
+  return h.work >= WIFI_MATTERS_AT;
 }
 
 const clamp = (n: number) => Math.max(0, Math.min(1, n));
 
-export function chooseDisaster(h: Habits): DisasterId {
+/** The strike that hurts most, or null when nothing would hurt right now. */
+export function chooseDisaster(h: Habits): DisasterId | null {
   const unsaved = h.work - h.savedWork;
   const scores: Record<DisasterId, number> = {
     file_crash: clamp(unsaved / 25),
@@ -45,6 +47,7 @@ export function chooseDisaster(h: Habits): DisasterId {
   if (h.last) scores[h.last] -= 0.35; // repeating himself is only worth it for a glaring weakness
 
   const options = (Object.keys(scores) as DisasterId[]).filter((id) => stillMakesSense(h, id));
+  if (!options.length) return null;
   const worst = options.reduce((a, b) => (scores[b] > scores[a] ? b : a));
   if (scores[worst] >= 0.3) return worst;
   return options.reduce((a, b) => (h.strikes[b] < h.strikes[a] ? b : a));

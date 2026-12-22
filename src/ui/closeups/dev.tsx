@@ -10,6 +10,7 @@ import '../../styles/hud.css';
 const base: GameState = { ...titleState, phase: 'playing', clock: '10:48 PM', work: 46, savedWork: 30, battery: 55 };
 const desk: GameState = { ...base, openStation: 'desk', prompt: { station: 'desk', label: 'Hold E to work, Q to save', progress: 0.46 } };
 const washer: GameState = { ...base, room: 'laundry', openStation: 'washer' };
+const kitchen: GameState = { ...base, room: 'kitchen' };
 const cases: Record<string, GameState> = {
   laptop: desk,
   'laptop-crashed': { ...desk, disaster: 'file_crash', work: 30, prompt: { station: 'desk', label: 'Press E to reopen the file', progress: 0 } },
@@ -28,7 +29,7 @@ const cases: Record<string, GameState> = {
   'stove-empty': { ...base, room: 'kitchen', openStation: 'stove', hunger: 30 },
   'stove-water': { ...base, room: 'kitchen', openStation: 'stove', cooking: { step: 'water', progress: 0 } },
   'stove-heating': { ...base, room: 'kitchen', openStation: 'stove', cooking: { step: 'boiling', progress: 0.4 } },
-  'stove-boiled': { ...base, room: 'kitchen', openStation: 'stove', cooking: { step: 'boiling', progress: 1 } },
+  'stove-boiled': { ...base, room: 'kitchen', openStation: 'stove', cooking: { step: 'boiling', progress: 1 }, groceries: { noodles: true, egg: true, veggies: true } },
   'stove-noodles': { ...base, room: 'kitchen', openStation: 'stove', cooking: { step: 'noodles', progress: 0.6 } },
   'stove-ready': { ...base, room: 'kitchen', openStation: 'stove', cooking: { step: 'ready', progress: 1 } },
   'laptop-submitted': { ...desk, work: 100, savedWork: 100, hardCopy: { step: 'ready', progress: 0 } },
@@ -39,6 +40,15 @@ const cases: Record<string, GameState> = {
   'printer-printing': { ...base, openStation: 'printer', hardCopy: { step: 'printing', progress: 0.5 } },
   'printer-no-power': { ...base, openStation: 'printer', disaster: 'power_cut', powerOn: false, hardCopy: { step: 'printing', progress: 0.5 } },
   'printer-printed': { ...base, openStation: 'printer', hardCopy: { step: 'printed', progress: 1 } },
+  'stove-no-food': { ...kitchen, openStation: 'stove', cooking: { step: 'boiling', progress: 1 } },
+  'fridge-full': { ...kitchen, openStation: 'fridge' },
+  'fridge-some': { ...kitchen, openStation: 'fridge', groceries: { noodles: true, egg: false, veggies: false } },
+  'fridge-done': { ...kitchen, openStation: 'fridge', groceries: { noodles: true, egg: true, veggies: true } },
+  'sink-none': { ...kitchen, openStation: 'sink' },
+  'sink-dirty': { ...kitchen, openStation: 'sink', dishes: { step: 'dirty', progress: 0 } },
+  'sink-soaking': { ...kitchen, openStation: 'sink', dishes: { step: 'in_sink', progress: 0 } },
+  'sink-scrubbing': { ...kitchen, openStation: 'sink', dishes: { step: 'in_sink', progress: 0.5 } },
+  'sink-clean': { ...kitchen, openStation: 'sink', dishes: { step: 'clean', progress: 1 } },
   'washer-empty': { ...washer, washing: { step: 'empty', progress: 0 } },
   'washer-loaded': { ...washer, washing: { step: 'loaded', progress: 0 } },
   'washer-soaped': { ...washer, washing: { step: 'soaped', progress: 0 } },
