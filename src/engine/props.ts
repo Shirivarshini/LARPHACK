@@ -123,3 +123,60 @@ export function createBag() {
   add(new THREE.TorusGeometry(0.04, 0.014, 6, 12), '#c8372b', 0, 0.36, 0).rotation.x = Math.PI / 2;
   return group;
 }
+
+/** Small kitchen counter and splashback props in kitchen-group coordinates (X=room x, Y=up, Z=room y). */
+export function createKitchenDetails() {
+  const group = new THREE.Group();
+  const add = builder(group);
+
+  // Splashback tile grout lines (4 rows x 7 columns across y 1.5..5.8, z 0.92..1.82)
+  const hGrout = new THREE.BoxGeometry(0.008, 0.012, 4.28);
+  for (const y of [1.14, 1.37, 1.6]) add(hGrout, '#c6d2d0', 0.023, y, 3.65);
+  const vGrout = new THREE.BoxGeometry(0.008, 0.88, 0.012);
+  for (const z of [2.11, 2.73, 3.34, 3.96, 4.57, 5.19]) add(vGrout, '#c6d2d0', 0.023, 1.37, z);
+
+  // Hanging rail with a frying pan and a ladle
+  add(new THREE.CylinderGeometry(0.012, 0.012, 0.68, 8), '#9aa4ac', 0.055, 1.62, 3.72).rotation.x = Math.PI / 2;
+  add(new THREE.BoxGeometry(0.015, 0.16, 0.025), '#30343e', 0.055, 1.52, 3.55);
+  add(new THREE.CylinderGeometry(0.11, 0.1, 0.03, 14), '#30343e', 0.06, 1.34, 3.55).rotation.z = Math.PI / 2;
+  add(new THREE.BoxGeometry(0.014, 0.22, 0.02), '#b0b8be', 0.055, 1.49, 3.88);
+  add(new THREE.SphereGeometry(0.055, 10, 8, 0, Math.PI * 2, 0, Math.PI * 0.6), '#b0b8be', 0.06, 1.35, 3.88).rotation.z = -Math.PI / 2;
+
+  // Kettle between fridge and stove
+  add(new THREE.CylinderGeometry(0.08, 0.115, 0.17, 14), '#c44e44', 0.56, 1.005, 1.73);
+  add(new THREE.CylinderGeometry(0.055, 0.07, 0.03, 12), '#b0b8be', 0.56, 1.105, 1.73);
+  add(new THREE.TorusGeometry(0.07, 0.014, 6, 12, Math.PI), '#2a2e38', 0.56, 1.11, 1.73);
+  add(new THREE.ConeGeometry(0.03, 0.11, 8), '#b0b8be', 0.66, 1.03, 1.73).rotation.z = -0.75;
+
+  // Wooden chopping board with a knife
+  add(new THREE.BoxGeometry(0.32, 0.028, 0.34), '#b8824e', 0.78, 0.934, 3.53);
+  add(new THREE.BoxGeometry(0.16, 0.008, 0.045), '#c8d0d6', 0.74, 0.953, 3.53).rotation.y = 0.25;
+  add(new THREE.BoxGeometry(0.09, 0.018, 0.03), '#2a2e38', 0.855, 0.957, 3.56).rotation.y = 0.25;
+
+  // Utensil jar with spatula and whisk
+  add(new THREE.CylinderGeometry(0.068, 0.075, 0.17, 12), '#e8e2d4', 0.35, 1.005, 3.45);
+  add(new THREE.CylinderGeometry(0.01, 0.01, 0.18, 6), '#b8824e', 0.34, 1.14, 3.43).rotation.z = 0.18;
+  add(new THREE.BoxGeometry(0.012, 0.07, 0.055), '#b8824e', 0.32, 1.24, 3.43).rotation.z = 0.18;
+  add(new THREE.CylinderGeometry(0.012, 0.012, 0.16, 6), '#b0b8be', 0.37, 1.13, 3.47).rotation.z = -0.2;
+  const whisk = add(new THREE.SphereGeometry(0.038, 8, 6), '#b0b8be', 0.395, 1.23, 3.47);
+  whisk.scale.set(0.75, 1.3, 0.75);
+  whisk.rotation.z = -0.2;
+
+  // Salt and pepper shakers
+  const shaker = new THREE.CylinderGeometry(0.028, 0.032, 0.09, 10);
+  add(shaker, '#f0ece2', 0.34, 0.965, 3.66);
+  add(shaker, '#343844', 0.34, 0.965, 3.76);
+
+  // Open shelf: two mugs and a small potted herb
+  const mugCup = new THREE.CylinderGeometry(0.048, 0.044, 0.1, 10);
+  const mugHandle = new THREE.TorusGeometry(0.028, 0.008, 6, 10, Math.PI);
+  for (const [z, color] of [[3.48, '#e8e2d4'], [3.66, '#548c7e']] as const) {
+    add(mugCup, color, 0.16, 2.12, z);
+    add(mugHandle, color, 0.205, 2.12, z).rotation.z = -Math.PI / 2;
+  }
+  add(new THREE.CylinderGeometry(0.068, 0.05, 0.1, 10), '#c47048', 0.16, 2.12, 3.9);
+  add(new THREE.DodecahedronGeometry(0.065, 0), '#4e9456', 0.15, 2.2, 3.89);
+  add(new THREE.DodecahedronGeometry(0.052, 0), '#5fa662', 0.19, 2.19, 3.93);
+
+  return group;
+}

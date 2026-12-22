@@ -43,6 +43,7 @@ Status notes for the next session. The project is built solo now; the slice plan
 - Landed (slice G): sprinting into a wall or furniture bonks his head, and sprinting past the cat makes both jump (`src/engine/slapstick.ts`). Never while walking or on click-to-walk. Reduced motion keeps the bonk's sound and stars, without the stagger.
 - Landed (plan v4): a pause (P, Esc, or leaving the window) stops the rules, drawing, animations and sound. The night's `dish` comes from `src/dishes.ts`. At the door there is a dark shape for 1.5s that can be slapped with F (`DARK_SECONDS`, `meetVisitor` in rules.ts).
 - `src/progress.ts` also keeps the ten best nights and lifetime totals. `finishNight` records a night; giving up from the pause menu does not.
+- Landed (room tweaks): the printer is by the front door, the bookshelf under the poster, and the charger is an amber unit beside the desk whose bolt goes dark in a power cut. The laundry sink is gone and the chute has a sign. Move furniture in `room.ts` and its standing spot in `STATIONS` (`rules.ts`) together, and leave a gap to the breaker.
 - All slices of plan v3 are built. Next: the demo video.
 - Needs: run `npm install` after pulling.
 

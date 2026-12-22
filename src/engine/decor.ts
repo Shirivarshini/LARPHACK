@@ -1170,3 +1170,53 @@ export function createFrontDoorEffects(hinge: THREE.Group) {
     },
   };
 }
+
+/** Enamel sign for the laundry rubbish chute: cream letters on red with border and downward arrow. */
+export function createChuteSignTexture() {
+  return makeCanvasTexture(512, 148, (g) => {
+    g.fillStyle = '#b4322b';
+    g.fillRect(0, 0, 512, 148);
+
+    // Cream enamel border
+    g.strokeStyle = '#f8eed8';
+    g.lineWidth = 7;
+    g.beginPath();
+    g.roundRect(10, 10, 492, 128, 12);
+    g.stroke();
+
+    // Subtle corner rivets
+    g.fillStyle = '#f8eed8';
+    for (const [rx, ry] of [[24, 24], [488, 24], [24, 124], [488, 124]]) {
+      g.beginPath();
+      g.arc(rx, ry, 4, 0, Math.PI * 2);
+      g.fill();
+    }
+
+    // Bold cream CHUTE lettering
+    g.save();
+    g.translate(212, 77);
+    g.font = '900 80px "Arial Black", Impact, "Trebuchet MS", system-ui, sans-serif';
+    g.textAlign = 'center';
+    g.textBaseline = 'middle';
+    const text = 'CHUTE';
+    const measured = g.measureText(text).width;
+    const scaleX = measured > 0 ? Math.min(1, 320 / measured) : 1;
+    g.scale(scaleX, 1);
+    g.fillStyle = '#fff5df';
+    g.fillText(text, 0, 0);
+    g.restore();
+
+    // Small downward arrow on the right
+    g.fillStyle = '#fff5df';
+    g.beginPath();
+    g.moveTo(418, 42);
+    g.lineTo(442, 42);
+    g.lineTo(442, 76);
+    g.lineTo(460, 76);
+    g.lineTo(430, 112);
+    g.lineTo(400, 76);
+    g.lineTo(418, 76);
+    g.closePath();
+    g.fill();
+  });
+}

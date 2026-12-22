@@ -4,11 +4,11 @@ import laptopScreenUrl from '../assets/laptop-screen.png';
 import skylineUrl from '../assets/skyline.png';
 import type { DisasterId, RoomId, StationId, UnlockId } from '../types/game';
 import { createCharacter } from './character';
-import { cameraCreep, createFrontDoorEffects, createPosterTextures, createStorm, lampLook } from './decor';
+import { cameraCreep, createChuteSignTexture, createFrontDoorEffects, createPosterTextures, createStorm, lampLook } from './decor';
 import { prefersCalm } from './impact';
 import type { Player } from './movement';
 import { murphyShape } from './murphyShape';
-import { createBag, createCat, createPlant } from './props';
+import { createBag, createCat, createKitchenDetails, createPlant } from './props';
 import {
   CAT_AT, DOOR_X, DOOR_Y, doorsOf, FRONT_DOOR, LAPTOP_POS, ROOM_AT, ROOM_D, ROOM_ORDER, ROOM_W, ROOMS, WALL_H, WALL_T, WINDOW,
 } from './room';
@@ -171,8 +171,8 @@ export function createScene(canvas: HTMLCanvasElement): Scene {
   into.add(screen.document, screen.crash);
 
   // The page coming out of the printer
-  const page = addBox(5.72, 0.75, 0.6, 0.56, 0.4, 0.015, [246, 242, 234], undefined, 0);
-  const pageY = page.position.z;
+  const page = addBox(0.7, 1.62, 0.6, 0.4, 0.56, 0.015, [246, 242, 234], undefined, 0);
+  const pageX = page.position.x;
 
   // Kitchen shell: checked floor, and a tiled splashback on the outside wall
   {
@@ -205,6 +205,18 @@ export function createScene(canvas: HTMLCanvasElement): Scene {
     addBox(1.03, 0.4, 0.58, 0.45, 0.75, 0.28, [224, 150, 90]),
     addBox(1.46, 0.42, 0.58, 0.45, 0.7, 0.2, [232, 226, 212]),
   ];
+  const chuteSignTexture = createChuteSignTexture();
+  const chuteSignBack = addBox(6.45, 0, 1.7, 0.9, 0.025, 0.26, [180, 50, 43], undefined, 0);
+  chuteSignBack.userData.to = { station: 'chute' };
+  const chuteSign = new THREE.Mesh(
+    new THREE.PlaneGeometry(0.9, 0.26),
+    new THREE.MeshStandardMaterial({ map: chuteSignTexture, roughness: 0.45 }),
+  );
+  chuteSign.position.set(6.9, 1.83, 0.028);
+  chuteSign.receiveShadow = true;
+  chuteSign.userData.to = { station: 'chute' };
+  into.add(chuteSign);
+  clickable.push({ mesh: chuteSignBack, rooms: ['laundry'] }, { mesh: chuteSign, rooms: ['laundry'] });
 
   const cat = createCat();
   cat.group.position.set(CAT_AT.x, 0.12, CAT_AT.y);
@@ -217,7 +229,7 @@ export function createScene(canvas: HTMLCanvasElement): Scene {
   groups.get('bedroom')!.add(plant.group);
   const binBag = createBag();
   binBag.position.set(7.1, 0.5, 0.5);
-  groups.get('kitchen')!.add(binBag);
+  groups.get('kitchen')!.add(binBag, createKitchenDetails());
 
   // Everything you can click: furniture, and the other rooms' floors
   const chargerMeshes: THREE.Mesh[] = [];
@@ -260,6 +272,15 @@ export function createScene(canvas: HTMLCanvasElement): Scene {
   }
   const frontDoor = createFrontDoorEffects(doorHinge);
   groups.get('bedroom')!.add(frontDoor.group);
+  const chargerDetails = createChargerDetails();
+  groups.get('bedroom')!.add(chargerDetails.group);
+  chargerDetails.group.traverse((mesh) => {
+    if (mesh instanceof THREE.Mesh) {
+      mesh.userData.to = { station: 'charger' };
+      chargerMeshes.push(mesh);
+      clickable.push({ mesh, rooms: ['bedroom'] });
+    }
+  });
   cat.group.traverse((mesh) => {
     if (mesh instanceof THREE.Mesh) clickable.push({ mesh, rooms: ['laundry'] });
   });
@@ -419,11 +440,12 @@ export function createScene(canvas: HTMLCanvasElement): Scene {
       laptop.intensity = run.laptopOn && visible.has('bedroom') ? 2 + 9 * darkness : 0;
       const chargerHere = run.chargerTaken <= 0;
       for (const mesh of chargerMeshes) mesh.visible = chargerHere;
+      chargerDetails.boltMaterial.emissiveIntensity = 1.1 * (1 - darkness);
       frontDoor.update(run, visible.has('bedroom'), time, dt, calm);
       const { step, progress } = run.hardCopy;
       const printing = step === 'printing' && !cut;
       page.visible = step === 'printing' || step === 'printed';
-      page.position.z = pageY - 0.3 * (1 - progress);
+      page.position.x = pageX - 0.3 * (1 - progress);
       const { step: wash } = run.washing;
       const spinning = wash === 'running' && !cut;
       for (const mesh of dirtyClothes) mesh.visible = wash === 'empty' && !run.laundryDone;
@@ -495,6 +517,7 @@ export function createScene(canvas: HTMLCanvasElement): Scene {
       murphy.dispose();
       body.dispose();
       posterTextures.dispose();
+      chuteSignTexture.dispose();
       storm.dispose();
       frontDoor.dispose();
       city.texture.dispose();
@@ -627,6 +650,69 @@ function loadTexture(url: string) {
   texture.colorSpace = THREE.SRGBColorSpace;
   texture.anisotropy = 4;
   return texture;
+}
+
+/** Glowing amber lightning bolt on the front, plus coiled cable and plug on top of the charger. */
+function createChargerDetails() {
+  const group = new THREE.Group();
+  const boltShape = new THREE.Shape();
+  boltShape.moveTo(0.04, 0.2);
+  boltShape.lineTo(-0.14, -0.02);
+  boltShape.lineTo(-0.02, -0.02);
+  boltShape.lineTo(-0.07, -0.2);
+  boltShape.lineTo(0.14, 0.03);
+  boltShape.lineTo(0.01, 0.03);
+  boltShape.closePath();
+
+  const boltMaterial = new THREE.MeshStandardMaterial({
+    color: '#ffc64a',
+    emissive: '#ffaa22',
+    emissiveIntensity: 1.1,
+    roughness: 0.4,
+  });
+  const bolt = new THREE.Mesh(
+    new THREE.ExtrudeGeometry(boltShape, { depth: 0.025, bevelEnabled: false }),
+    boltMaterial,
+  );
+  bolt.position.set(6, 0.32, 0.815);
+  bolt.castShadow = true;
+  bolt.receiveShadow = true;
+  group.add(bolt);
+
+  const cableMat = new THREE.MeshStandardMaterial({ color: '#282c36', roughness: 0.7 });
+  const prongMat = new THREE.MeshStandardMaterial({ color: '#b0b8be', roughness: 0.4, metalness: 0.5 });
+
+  const coils: [number, number, number, number, number][] = [
+    [0.15, 0.022, 5.88, 0.77, 0.5],
+    [0.11, 0.022, 5.89, 0.79, 0.51],
+    [0.14, 0.02, 5.87, 0.81, 0.49],
+  ];
+  for (const [radius, tube, x, y, z] of coils) {
+    const loop = new THREE.Mesh(new THREE.TorusGeometry(radius, tube, 8, 24), cableMat);
+    loop.rotation.x = Math.PI / 2;
+    loop.position.set(x, y, z);
+    loop.castShadow = true;
+    loop.receiveShadow = true;
+    group.add(loop);
+  }
+
+  const plug = new THREE.Group();
+  plug.position.set(6.22, 0.785, 0.52);
+  plug.rotation.y = 0.35;
+  const addPlugPart = (w: number, h: number, d: number, x: number, y: number, z: number, mat: THREE.Material) => {
+    const mesh = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat);
+    mesh.position.set(x, y, z);
+    mesh.castShadow = true;
+    mesh.receiveShadow = true;
+    plug.add(mesh);
+  };
+  addPlugPart(0.11, 0.07, 0.13, 0, 0, 0, cableMat);
+  addPlugPart(0.04, 0.04, 0.06, 0, 0, -0.08, cableMat);
+  addPlugPart(0.016, 0.016, 0.06, -0.025, 0, 0.09, prongMat);
+  addPlugPart(0.016, 0.016, 0.06, 0.025, 0, 0.09, prongMat);
+  group.add(plug);
+
+  return { group, boltMaterial };
 }
 
 /** A panel sitting just in front of the laptop's screen. */

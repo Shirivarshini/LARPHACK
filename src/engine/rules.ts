@@ -137,10 +137,10 @@ export const POWER_BANK = { x: 7.2, y: 5.2, reach: 0.5, battery: 25 };
 /** Where to stand to use each object, and which way to face. */
 export const STATIONS: { id: StationId; room: RoomId; x: number; y: number; facing: number }[] = [
   { id: 'desk', room: 'bedroom', x: 4.3, y: 1.6, facing: Math.PI },
-  { id: 'charger', room: 'bedroom', x: 2.75, y: 1.1, facing: Math.PI },
+  { id: 'charger', room: 'bedroom', x: 6, y: 1.2, facing: Math.PI },
   { id: 'breaker', room: 'bedroom', x: 0.75, y: 0.5, facing: Math.PI },
   { id: 'router', room: 'bedroom', x: 7.2, y: 1.4, facing: Math.PI },
-  { id: 'printer', room: 'bedroom', x: 6, y: 1.35, facing: Math.PI },
+  { id: 'printer', room: 'bedroom', x: 1.35, y: 1.9, facing: -Math.PI / 2 },
   { id: 'bed', room: 'bedroom', x: 2.2, y: 3.45, facing: 0 },
   { id: 'plant', room: 'bedroom', x: 6.2, y: 4.75, facing: 0 },
   { id: 'door', room: 'bedroom', x: 0.6, y: 3.25, facing: -Math.PI / 2 },
