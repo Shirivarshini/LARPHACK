@@ -1,21 +1,42 @@
-// The game's rules, with no drawing or keyboard code, so they can be tested alone.
-import type { GameResult, GameState, StationId } from '../types/game';
+// The game's rules, with no drawing, sound or keyboard code, so they can be tested alone.
+import type { DisasterId, GameResult, GameState, StationId } from '../types/game';
+import { boredLine, chooseDisaster, openingLine, sulkLine, warningLine } from './murphy';
 
 export const RUN_SECONDS = 150;
 const START_MINUTES = 22 * 60; // 10:00 PM
 const NIGHT_MINUTES = 119; // to 11:59 PM
 
-const WORK_RATE = 1.25; // percent per second
+// Work
+const WORK_RATE = 0.8; // percent per second, before the focus streak
+const STREAK_BONUS = 0.5; // a full streak works 1.5x as fast
+export const STREAK_SECONDS = 12; // time to build a full streak
 const SUBMIT_SECONDS = 4;
+
+// Battery
 const BATTERY_START = 60;
 const BATTERY_DRAIN = 1; // per second
 const CHARGE_RATE = 3; // per second, before drain
 const CHARGE_SECONDS = 20;
 const REBOOT_BATTERY = 10; // a dead laptop needs this much to turn back on
-const BREAKER_SECONDS = 3;
-const POWER_CUTS_AT = [35, 90]; // seconds into the run; Murphy will choose these later
-const REACH = 0.9;
 
+// Murphy
+const FIRST_STRIKE = 30; // act 1 is calm
+const LAST_STRETCH = 100; // act 3 starts here
+const STRIKE_GAP = 25;
+const LAST_STRETCH_GAP = 18;
+const CALM_SECONDS = 8; // always some peace after a disaster ends
+const WARNING_SECONDS = 3;
+const SELF_REPAIR_SECONDS = 20; // power and Wi-Fi come back by themselves
+const DODGE_UNSAVED = 2; // this little unsaved work isn't worth crashing
+const LINE_SECONDS = 4;
+const FIX_SECONDS: Record<DisasterId, number> = { power_cut: 3, wifi_down: 3, file_crash: 2 };
+const FIX_AT: Record<DisasterId, StationId> = {
+  power_cut: 'breaker',
+  wifi_down: 'router',
+  file_crash: 'desk',
+};
+
+const REACH = 0.9;
 export const POWER_BANK = { x: 7.2, y: 5.2, reach: 0.5, battery: 25 };
 
 const STATIONS: { id: StationId; x: number; y: number }[] = [
@@ -31,46 +52,67 @@ export interface Controls {
   save: boolean; // Q went down this frame
 }
 
+/** Things that just happened, for sound effects. */
+export type GameEvent =
+  | 'warning' | 'strike' | 'dodge' | 'fixed'
+  | 'save' | 'charge' | 'pickup' | 'dead' | 'win' | 'lose';
+
 /** Everything the rules track. The UI only ever sees the GameState made by toState(). */
 export interface Run {
   elapsed: number;
   work: number;
   savedWork: number;
+  streak: number; // seconds of unbroken work, up to STREAK_SECONDS
+  working: boolean;
   battery: number;
   laptopOn: boolean;
   chargeLeft: number; // seconds of charge still to come
-  powerOn: boolean;
-  wifiOn: boolean;
-  cutsDone: number;
   bankTaken: boolean;
   station: StationId | null;
   holdTime: number; // seconds E has been held on a timed action
-  working: boolean;
+  warning: { id: DisasterId; left: number } | null;
+  disaster: DisasterId | null;
+  disasterAge: number;
+  nextStrike: number;
+  strikes: Record<DisasterId, number>;
+  lastStrike: DisasterId | null;
+  line: { text: string; left: number } | null;
   workLost: number;
-  batteryDeaths: number;
-  darkSeconds: number;
+  cost: Record<DisasterId | 'dead_battery', number>; // rough seconds lost to each
+  events: GameEvent[]; // emptied by the caller
   won: boolean | null; // null while playing
 }
 
-export const newRun = (): Run => ({
+export const newRun = (previous: GameResult | null = null): Run => ({
   elapsed: 0,
   work: 0,
   savedWork: 0,
+  streak: 0,
+  working: false,
   battery: BATTERY_START,
   laptopOn: true,
   chargeLeft: 0,
-  powerOn: true,
-  wifiOn: true,
-  cutsDone: 0,
   bankTaken: false,
   station: null,
   holdTime: 0,
-  working: false,
+  warning: null,
+  disaster: null,
+  disasterAge: 0,
+  nextStrike: FIRST_STRIKE,
+  strikes: { power_cut: 0, wifi_down: 0, file_crash: 0 },
+  lastStrike: null,
+  line: { text: openingLine(previous), left: LINE_SECONDS + 1 },
   workLost: 0,
-  batteryDeaths: 0,
-  darkSeconds: 0,
+  cost: { power_cut: 0, wifi_down: 0, file_crash: 0, dead_battery: 0 },
+  events: [],
   won: null,
 });
+
+const streakSpeed = (run: Run) => 1 + STREAK_BONUS * (run.streak / STREAK_SECONDS);
+
+function say(run: Run, text: string, seconds = LINE_SECONDS) {
+  run.line = { text, left: seconds };
+}
 
 function nearestStation(x: number, y: number): StationId | null {
   let best: StationId | null = null;
@@ -93,98 +135,189 @@ function holdFor(run: Run, held: boolean, seconds: number, dt: number): boolean 
   return true;
 }
 
-/** Moves the run forward by dt seconds, in place. */
-export function stepRun(run: Run, player: { x: number; y: number }, controls: Controls, dt: number): void {
-  if (run.won !== null) return;
-  run.elapsed += dt;
+function loseUnsaved(run: Run, cause: 'file_crash' | 'dead_battery') {
+  const lost = run.work - run.savedWork;
+  run.workLost += lost;
+  run.cost[cause] += lost / WORK_RATE;
+  run.work = run.savedWork;
+}
 
-  // Hazard: the power cut
-  if (run.cutsDone < POWER_CUTS_AT.length && run.elapsed >= POWER_CUTS_AT[run.cutsDone]) {
-    run.cutsDone++;
-    run.powerOn = false;
-    run.chargeLeft = 0;
+function endDisaster(run: Run) {
+  run.disaster = null;
+  run.nextStrike = Math.max(run.nextStrike, run.elapsed + CALM_SECONDS);
+  run.events.push('fixed');
+}
+
+/** Being ready when the warning runs out cancels the disaster. */
+function dodged(run: Run, id: DisasterId): boolean {
+  if (id === 'file_crash') return run.work - run.savedWork < DODGE_UNSAVED;
+  return run.station === FIX_AT[id];
+}
+
+function stepMurphy(run: Run, dt: number) {
+  if (run.line && (run.line.left -= dt) <= 0) run.line = null;
+
+  if (run.disaster) {
+    run.disasterAge += dt;
+    run.cost[run.disaster] += dt;
+    if (run.disaster !== 'file_crash' && run.disasterAge >= SELF_REPAIR_SECONDS) {
+      endDisaster(run);
+      say(run, boredLine());
+    }
+  } else if (run.warning) {
+    run.warning.left -= dt;
+    if (run.warning.left > 0) return;
+    const { id } = run.warning;
+    run.warning = null;
+    if (dodged(run, id)) {
+      run.nextStrike = Math.max(run.nextStrike, run.elapsed + CALM_SECONDS);
+      run.events.push('dodge');
+      say(run, sulkLine());
+      return;
+    }
+    run.disaster = id;
+    run.disasterAge = 0;
+    run.holdTime = 0;
+    run.events.push('strike');
+    if (id === 'power_cut') run.chargeLeft = 0;
+    if (id === 'file_crash') loseUnsaved(run, 'file_crash');
+  } else if (run.elapsed >= run.nextStrike) {
+    const id = chooseDisaster({
+      work: run.work,
+      savedWork: run.savedWork,
+      battery: run.battery,
+      laptopOn: run.laptopOn,
+      charging: run.chargeLeft > 0,
+      strikes: run.strikes,
+      last: run.lastStrike,
+    });
+    run.warning = { id, left: WARNING_SECONDS };
+    run.strikes[id]++;
+    run.lastStrike = id;
+    run.nextStrike = run.elapsed + (run.elapsed < LAST_STRETCH ? STRIKE_GAP : LAST_STRETCH_GAP);
+    run.events.push('warning');
+    say(run, warningLine(id), WARNING_SECONDS + 2);
   }
-  if (!run.powerOn) run.darkSeconds += dt;
+}
 
-  // Collectible: the power bank
-  if (!run.bankTaken && Math.hypot(POWER_BANK.x - player.x, POWER_BANK.y - player.y) < POWER_BANK.reach) {
-    run.bankTaken = true;
-    run.battery += POWER_BANK.battery;
-  }
-
-  // Battery
+function stepBattery(run: Run, dt: number) {
   if (run.chargeLeft > 0) {
     run.battery += CHARGE_RATE * dt;
     run.chargeLeft = Math.max(0, run.chargeLeft - dt);
   }
   if (run.laptopOn) run.battery -= BATTERY_DRAIN * dt;
+  else run.cost.dead_battery += dt;
   run.battery = Math.max(0, Math.min(100, run.battery));
+
   if (run.laptopOn && run.battery === 0) {
     run.laptopOn = false;
-    run.batteryDeaths++;
-    run.workLost += run.work - run.savedWork;
-    run.work = run.savedWork;
+    run.events.push('dead');
+    loseUnsaved(run, 'dead_battery');
   } else if (!run.laptopOn && run.battery >= REBOOT_BATTERY) {
     run.laptopOn = true;
   }
+}
 
-  // Whatever the player is standing at
+/** Moves the run forward by dt seconds, in place. */
+export function stepRun(run: Run, player: { x: number; y: number }, controls: Controls, dt: number): void {
+  if (run.won !== null) return;
+  run.elapsed += dt;
+
   const station = nearestStation(player.x, player.y);
   if (station !== run.station) {
     run.station = station;
     run.holdTime = 0;
   }
+
+  // Saving comes first, so pressing Q at the last moment still beats a crash.
+  const canType = station === 'desk' && run.laptopOn && run.disaster !== 'file_crash';
+  if (canType && controls.save && run.savedWork < run.work) {
+    run.savedWork = run.work;
+    run.streak = 0;
+    run.events.push('save');
+  }
+
+  if (!run.bankTaken && Math.hypot(POWER_BANK.x - player.x, POWER_BANK.y - player.y) < POWER_BANK.reach) {
+    run.bankTaken = true;
+    run.battery += POWER_BANK.battery;
+    run.events.push('pickup');
+  }
+  stepBattery(run, dt);
+  stepMurphy(run, dt);
+
   run.working = false;
-  if (station === 'desk' && run.laptopOn) {
+  if (run.disaster && station === FIX_AT[run.disaster] && (run.disaster !== 'file_crash' || run.laptopOn)) {
+    if (holdFor(run, controls.hold, FIX_SECONDS[run.disaster], dt)) endDisaster(run);
+  } else if (station === 'desk' && run.laptopOn) {
     if (run.work < 100) {
       run.holdTime = 0;
       if (controls.hold) {
         run.working = true;
-        run.work = Math.min(100, run.work + WORK_RATE * dt);
+        run.work = Math.min(100, run.work + WORK_RATE * streakSpeed(run) * dt);
+        run.streak = Math.min(STREAK_SECONDS, run.streak + dt);
       }
-    } else if (holdFor(run, controls.hold && run.wifiOn, SUBMIT_SECONDS, dt)) {
+    } else if (holdFor(run, controls.hold && run.disaster !== 'wifi_down', SUBMIT_SECONDS, dt)) {
       run.won = true;
+      run.events.push('win');
       return;
     }
-    if (controls.save) run.savedWork = run.work;
-  } else if (station === 'breaker' && !run.powerOn) {
-    if (holdFor(run, controls.hold, BREAKER_SECONDS, dt)) run.powerOn = true;
   } else {
     run.holdTime = 0;
-    if (station === 'charger' && run.powerOn && controls.press) run.chargeLeft = CHARGE_SECONDS;
+    if (station === 'charger' && controls.press && run.disaster !== 'power_cut' && run.chargeLeft === 0) {
+      run.chargeLeft = CHARGE_SECONDS;
+      run.events.push('charge');
+    }
   }
+  if (!run.working) run.streak = 0;
 
-  if (run.elapsed >= RUN_SECONDS) run.won = false;
+  if (run.elapsed >= RUN_SECONDS) {
+    run.won = false;
+    run.events.push('lose');
+  }
 }
 
 function promptFor(run: Run): GameState['prompt'] {
-  const { station } = run;
+  const { station, disaster, warning } = run;
+  if (!station) return null;
+  if (station === 'desk' && !run.laptopOn) return { station, label: 'Laptop is dead. Charge it', progress: 0 };
+  if (disaster && station === FIX_AT[disaster]) {
+    const label = {
+      power_cut: 'Hold E to restore power',
+      wifi_down: 'Hold E to restart the router',
+      file_crash: 'Hold E to reopen the file',
+    }[disaster];
+    return { station, label, progress: run.holdTime / FIX_SECONDS[disaster] };
+  }
   if (station === 'desk') {
-    if (!run.laptopOn) return { station, label: 'Laptop is dead. Charge it', progress: 0 };
-    if (run.work < 100) return { station, label: 'Hold E to work, Q to save', progress: run.work / 100 };
-    if (!run.wifiOn) return { station, label: 'No Wi-Fi. Fix the router', progress: 0 };
+    if (run.work < 100) {
+      const speed = streakSpeed(run);
+      const label = speed >= 1.1 ? `Focus x${speed.toFixed(1)}. Q saves but breaks it` : 'Hold E to work, Q to save';
+      return { station, label, progress: run.work / 100 };
+    }
+    if (disaster === 'wifi_down') return { station, label: 'No Wi-Fi. Fix the router', progress: 0 };
     return { station, label: 'Hold E to submit', progress: run.holdTime / SUBMIT_SECONDS };
   }
   if (station === 'charger') {
-    if (!run.powerOn) return { station, label: 'No power. Fix the breaker', progress: 0 };
+    if (disaster === 'power_cut') return { station, label: 'No power. Fix the breaker', progress: 0 };
     if (run.chargeLeft > 0) return { station, label: 'Charging', progress: 1 - run.chargeLeft / CHARGE_SECONDS };
     return { station, label: 'Press E to charge', progress: 0 };
   }
-  if (station === 'breaker' && !run.powerOn) {
-    return { station, label: 'Hold E to restore power', progress: run.holdTime / BREAKER_SECONDS };
+  if (warning && station === FIX_AT[warning.id]) {
+    const label = station === 'breaker' ? 'Stay here to guard the breaker' : 'Stay here to guard the router';
+    return { station, label, progress: 1 - warning.left / WARNING_SECONDS };
   }
   return null;
 }
 
-function resultFor(run: Run): GameResult | null {
+export function resultFor(run: Run): GameResult | null {
   if (run.won === null) return null;
-  return {
-    won: run.won,
-    finalWork: run.work,
-    costliest: run.batteryDeaths > 0 ? 'dead_battery' : run.darkSeconds > 5 ? 'power_cut' : null,
-    workLost: run.workLost,
-    habit: run.workLost > 0 ? 'save_often' : run.batteryDeaths > 0 ? 'charge_early' : 'submit_early',
-  };
+  const causes = Object.keys(run.cost) as (keyof Run['cost'])[];
+  const worst = causes.reduce((a, b) => (run.cost[b] > run.cost[a] ? b : a));
+  const costliest = run.cost[worst] > 3 ? worst : null;
+  let habit: GameResult['habit'] = 'submit_early';
+  if (run.workLost >= 5) habit = 'save_often';
+  else if (costliest === 'dead_battery' || costliest === 'power_cut') habit = 'charge_early';
+  return { won: run.won, finalWork: run.work, costliest, workLost: run.workLost, habit };
 }
 
 function clockText(elapsed: number): string {
@@ -193,6 +326,7 @@ function clockText(elapsed: number): string {
 }
 
 export function toState(run: Run, phase: GameState['phase']): GameState {
+  const playing = phase === 'playing';
   return {
     phase,
     timeLeft: Math.max(0, RUN_SECONDS - run.elapsed),
@@ -201,11 +335,11 @@ export function toState(run: Run, phase: GameState['phase']): GameState {
     savedWork: run.savedWork,
     battery: run.battery,
     charging: run.chargeLeft > 0,
-    powerOn: run.powerOn,
-    wifiOn: run.wifiOn,
-    disaster: run.powerOn ? null : 'power_cut',
-    prompt: phase === 'playing' ? promptFor(run) : null,
-    murphy: null,
+    powerOn: run.disaster !== 'power_cut',
+    wifiOn: run.disaster !== 'wifi_down',
+    disaster: run.disaster,
+    prompt: playing ? promptFor(run) : null,
+    murphy: playing && run.line ? { line: run.line.text, source: 'rules' } : null,
     result: phase === 'ended' ? resultFor(run) : null,
   };
 }

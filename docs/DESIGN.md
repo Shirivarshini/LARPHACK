@@ -18,6 +18,27 @@ Work at the desk, save, Murphy strikes and taunts, run to the fix, hold E, get b
 - Win: 100% work, then hold E at the desk for 4s with Wi-Fi up.
 - Lose: 11:59 PM. A run is 150s, starting at 10:00 PM.
 
+## Game flow (approved, not built yet)
+Title, 150s night, end screen, "One more night?" (restarts straight into play).
+
+| Act | Time | What happens |
+|---|---|---|
+| 1. Settle in | 0-30s | No disasters; Murphy watches |
+| 2. Murphy strikes | 30-100s | A disaster about every 25s, aimed at the worst habit |
+| 3. Last stretch | 100-150s | Wi-Fi is the likely target once work passes 80% |
+
+- Each strike: taunt, 3s warning, disaster, fix, calm.
+- Murphy's pick: unsaved work, file crash; low battery, power cut; nearly done, Wi-Fi down. If nothing stands out, the one used least.
+- One disaster at a time. Power and Wi-Fi return by themselves after 20s, so an unfixed one can't block the rest.
+- Balance goal: narrowly lose the first try, win the second.
+
+Replay hooks (no contract change):
+1. **Focus streak (A):** holding E speeds work up to 1.5x. Saving or leaving the desk resets it. Shown in the prompt label.
+2. **Dodge (A):** reacting during the warning, such as saving before a crash, makes Murphy sulk.
+3. **Near miss (B):** the end screen says how close the player was.
+4. **Grade (B):** a win earns C to S from `timeLeft`; the best is kept in the browser.
+5. **Murphy remembers (A):** the next night opens with a line about the last mistake.
+
 ## Cut list
 1. Corridor, friend's room, print shop
 2. Endless, Daily, leaderboard
@@ -30,6 +51,7 @@ Work at the desk, save, Murphy strikes and taunts, run to the fix, hold E, get b
 ## Risks
 - Three.js lights and shadows may be slow on the demo laptop: lower the shadow map sizes first, then turn off the moon's shadow.
 - Slow or failed AI: rules take over after 2.5s.
+- The focus streak speeds up work, so the run needs rebalancing and playtesting.
 
 ## Decision log
 | Decision | Alternatives | Why |
@@ -39,3 +61,5 @@ Work at the desk, save, Murphy strikes and taunts, run to the fix, hold E, get b
 | Power cut, Wi-Fi down, file crash | Laptop update, surprise guest | Each punishes a different habit and is fixable in one room |
 | Vite, React, TypeScript | Other stacks | Small and fast to build in 5 hours |
 | Three.js for the room (replaces plain Canvas; relaxes the "no heavy libs" rule) | Plain Canvas, Kaplay, Phaser, Babylon.js | Best look side by side, real light and shadow for the power cut, and drawing order is automatic. Adds about 136 KB gzipped |
+| Three-act night | Fixed script, fully random | Murphy visibly reacts, and it still feels fair |
+| Five replay hooks, led by the focus streak | Harder nights after each win | Makes not saving tempting; harder nights are Endless mode, which is cut |

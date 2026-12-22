@@ -1,0 +1,70 @@
+// Murphy's brain (rules version): picks the disaster that hurts most, and what to say about it.
+import type { DisasterId, GameResult } from '../types/game';
+
+/** What Murphy can see. Kept small so an AI can be given the same facts later. */
+export interface Habits {
+  work: number;
+  savedWork: number;
+  battery: number;
+  laptopOn: boolean;
+  charging: boolean;
+  strikes: Record<DisasterId, number>; // how often each has been used tonight
+  last: DisasterId | null;
+}
+
+const clamp = (n: number) => Math.max(0, Math.min(1, n));
+
+export function chooseDisaster(h: Habits): DisasterId {
+  const unsaved = h.work - h.savedWork;
+  const scores: Record<DisasterId, number> = {
+    file_crash: h.laptopOn && unsaved >= 3 ? clamp(unsaved / 25) : -1,
+    power_cut: clamp((65 - h.battery) / 50) + (h.charging ? 0.2 : 0),
+    wifi_down: h.work >= 80 ? 0.9 : 0,
+  };
+  if (h.last) scores[h.last] -= 0.35; // repeating himself is only worth it for a glaring weakness
+
+  const options = (Object.keys(scores) as DisasterId[]).filter((id) => scores[id] > -1);
+  const worst = options.reduce((a, b) => (scores[b] > scores[a] ? b : a));
+  if (scores[worst] >= 0.3) return worst;
+  return options.reduce((a, b) => (h.strikes[b] < h.strikes[a] ? b : a));
+}
+
+const pick = (lines: string[]) => lines[Math.floor(Math.random() * lines.length)];
+
+const WARNINGS: Record<DisasterId, string[]> = {
+  file_crash: [
+    'All that unsaved work. It would be a shame if the file crashed.',
+    'You have not pressed Q in a while. I noticed.',
+    'That document looks unstable. Trust me.',
+  ],
+  power_cut: [
+    'Hear that? The breaker is making a funny noise.',
+    'Your battery and the breaker have something in common. Me.',
+    'Lights out soon. Hope you charged.',
+  ],
+  wifi_down: [
+    'So close to submitting. How is the router feeling?',
+    'The router light is blinking. That is never good.',
+    'You will need Wi-Fi for that. Interesting.',
+  ],
+};
+
+const SULKS = ['Fine. You saw that coming.', 'Ugh. Prepared people are no fun.', 'You were not supposed to be ready.'];
+
+export const warningLine = (id: DisasterId) => pick(WARNINGS[id]);
+export const sulkLine = () => pick(SULKS);
+export const boredLine = () => 'You just let it happen? Fine, have it back.';
+
+/** The first line of the night. Murphy remembers how the last one went. */
+export function openingLine(previous: GameResult | null): string {
+  if (!previous) return 'Two hours left? Plenty of time. What could go wrong?';
+  if (previous.won) return 'You got away with it last night. I have been taking notes.';
+  switch (previous.habit) {
+    case 'save_often':
+      return `Last night you lost ${Math.round(previous.workLost)}% because you did not save. Again?`;
+    case 'charge_early':
+      return 'Last night the battery beat you. It still remembers.';
+    case 'submit_early':
+      return 'Last night you ran out of time. I have all night.';
+  }
+}

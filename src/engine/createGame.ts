@@ -1,9 +1,10 @@
-import type { CreateGame, GameState } from '../types/game';
+import type { CreateGame, GameResult, GameState } from '../types/game';
 import { movePlayer } from './movement';
 import type { MoveInput, Player } from './movement';
 import { PLAYER_START } from './room';
-import { newRun, stepRun, toState } from './rules';
+import { newRun, resultFor, stepRun, STREAK_SECONDS, toState } from './rules';
 import { createScene } from './scene';
+import { createSfx } from './sfx';
 
 const MAX_DT = 0.05; // seconds; a slow frame slows the game instead of skipping ahead
 const PUBLISH_EVERY = 0.1; // seconds; the contract allows 10 updates a second
@@ -16,11 +17,13 @@ const MOVE_KEYS: Record<string, keyof MoveInput> = {
 };
 const USE_KEY = 'KeyE';
 const SAVE_KEY = 'KeyQ';
+const MUTE_KEY = 'KeyM';
 
 const newPlayer = (): Player => ({ ...PLAYER_START, facing: Math.PI, moving: false });
 
 export const createGame: CreateGame = (canvas) => {
   const scene = createScene(canvas);
+  const sfx = createSfx();
   const listeners = new Set<() => void>();
   const held = new Set<string>(); // physical keys, so W and ArrowUp don't cancel each other
   const pressed = new Set<string>(); // keys that went down since the last frame
@@ -28,6 +31,8 @@ export const createGame: CreateGame = (canvas) => {
   let player = newPlayer();
   let state = toState(run, 'title');
   let sincePublish = 0;
+  let untilKeyClick = 0;
+  let lastNight: GameResult | null = null; // Murphy brings it up next time
 
   const publish = (phase: GameState['phase']) => {
     sincePublish = 0;
@@ -37,13 +42,15 @@ export const createGame: CreateGame = (canvas) => {
   const reset = (phase: GameState['phase']) => {
     held.clear();
     pressed.clear();
-    run = newRun();
+    run = newRun(lastNight);
     player = newPlayer();
     publish(phase);
   };
 
   const onKeyDown = (e: KeyboardEvent) => {
-    if (state.phase !== 'playing' || e.ctrlKey || e.metaKey || e.altKey) return;
+    if (e.ctrlKey || e.metaKey || e.altKey) return;
+    if (e.code === MUTE_KEY && !e.repeat) sfx.toggleMute();
+    if (state.phase !== 'playing') return;
     if (!MOVE_KEYS[e.code] && e.code !== USE_KEY && e.code !== SAVE_KEY) return;
     if (!e.repeat) pressed.add(e.code);
     held.add(e.code);
@@ -71,9 +78,19 @@ export const createGame: CreateGame = (canvas) => {
     );
     pressed.clear();
 
+    for (const event of run.events) sfx.play(event);
+    run.events.length = 0;
+    untilKeyClick -= dt;
+    if (run.working && untilKeyClick <= 0) {
+      const focus = run.streak / STREAK_SECONDS;
+      sfx.type(focus);
+      untilKeyClick = 0.17 - 0.08 * focus + Math.random() * 0.05;
+    }
+
     sincePublish += dt;
     if (run.won !== null) {
       player.moving = false;
+      lastNight = resultFor(run);
       publish('ended');
     } else if (sincePublish >= PUBLISH_EVERY) {
       publish('playing');
@@ -96,7 +113,10 @@ export const createGame: CreateGame = (canvas) => {
       return () => listeners.delete(listener);
     },
     actions: {
-      start: () => reset('playing'),
+      start: () => {
+        sfx.unlock();
+        reset('playing');
+      },
       toTitle: () => reset('title'),
     },
     destroy() {
@@ -106,6 +126,7 @@ export const createGame: CreateGame = (canvas) => {
       window.removeEventListener('keyup', onKeyUp);
       window.removeEventListener('blur', onBlur);
       listeners.clear();
+      sfx.destroy();
       scene.destroy();
     },
   };

@@ -1,5 +1,8 @@
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
+import laptopScreenUrl from '../assets/laptop-screen.png';
+import posterUrl from '../assets/poster.png';
+import skylineUrl from '../assets/skyline.png';
 import type { Player } from './movement';
 import { FURNITURE, LAMP_POS, LAPTOP_POS, ROOM_D, ROOM_W, WALL_H, WINDOW } from './room';
 import type { Glow, Rgb } from './room';
@@ -87,13 +90,28 @@ export function createScene(canvas: HTMLCanvasElement): Scene {
   addBox((x0 + x1) / 2 - 0.03, -0.04, z0, 0.06, 0.1, z1 - z0, frame);
   // Poster
   addBox(0, 1.5, 1.5, 0.03, 1.1, 1.1, [232, 170, 84], undefined, 0);
-  addBox(0.01, 1.7, 1.75, 0.03, 0.7, 0.6, [70, 92, 130], undefined, 0);
+  const posterTexture = loadTexture(posterUrl);
+  const poster = new THREE.Mesh(
+    new THREE.PlaneGeometry(1, 1),
+    new THREE.MeshStandardMaterial({ map: posterTexture, roughness: 0.9 }),
+  );
+  poster.position.set(0.035, 2.05, 2.05);
+  poster.rotation.y = Math.PI / 2;
+  poster.receiveShadow = true;
+  scene.add(poster);
 
   for (const { boxes } of FURNITURE) for (const box of boxes) addBox(...box);
 
   const city = createCity(x1 - x0, z1 - z0);
   city.mesh.position.set((x0 + x1) / 2, (z0 + z1) / 2, -0.1);
   scene.add(city.mesh);
+
+  const screenTexture = loadTexture(laptopScreenUrl);
+  const screen = {
+    document: laptopFace(new THREE.MeshBasicMaterial({ map: screenTexture, toneMapped: false })),
+    crash: laptopFace(new THREE.MeshBasicMaterial({ color: '#1f4fd8', toneMapped: false })),
+  };
+  scene.add(screen.document, screen.crash);
 
   // Lights
   const sky = new THREE.HemisphereLight('#aab4e0', '#6a5040', 1.1);
@@ -123,20 +141,30 @@ export function createScene(canvas: HTMLCanvasElement): Scene {
 
   return {
     render(player, run, time, dt) {
-      darkness += (Number(!run.powerOn) - darkness) * Math.min(1, dt * 9);
+      const cut = run.disaster === 'power_cut';
+      const crashed = run.disaster === 'file_crash';
+      const offline = run.disaster === 'wifi_down';
+      const target = run.warning?.id; // Murphy's next victim flickers during the warning
+      const flicker = Math.sin(time * 37) * Math.sin(time * 23) > 0.1;
+
+      darkness += (Number(cut) - darkness) * Math.min(1, dt * 9);
       sky.intensity = 1.1 - 0.85 * darkness;
       moon.intensity = 0.9 - 0.45 * darkness;
-      lamp.intensity = LAMP_POWER * (1 - darkness);
+      const lampLevel = (1 - darkness) * (target === 'power_cut' && flicker ? 0.35 : 1);
+      lamp.intensity = LAMP_POWER * lampLevel;
       laptop.intensity = run.laptopOn ? 2 + 9 * darkness : 0;
       for (const { material, glow } of glowing) {
         material.emissiveIntensity = {
-          lamp: 2.2 * (1 - darkness),
+          lamp: 2.2 * lampLevel,
           laptop: Number(run.laptopOn),
-          router: 0.8 * Number(run.wifiOn),
+          router: offline ? 1.2 * Number(Math.sin(time * 10) > 0) : target === 'wifi_down' && flicker ? 0 : 0.8,
           charger: run.chargeLeft > 0 ? 0.6 + 0.6 * Math.sin(time * 6) : 0,
         }[glow];
+        if (glow === 'router') material.emissive.set(offline ? '#ff3b30' : '#6eff96');
       }
-      city.draw(player.x);
+      screen.crash.visible = run.laptopOn && (crashed || (target === 'file_crash' && flicker));
+      screen.document.visible = run.laptopOn && !screen.crash.visible;
+      city.update(player.x);
       body.update(player, time, dt);
       playerShadow.position.set(player.x, 0.05, player.y);
       bank.group.visible = bankShadow.visible = !run.bankTaken;
@@ -162,6 +190,8 @@ export function createScene(canvas: HTMLCanvasElement): Scene {
         if (o instanceof THREE.Light) o.dispose();
       });
       city.texture.dispose();
+      posterTexture.dispose();
+      screenTexture.dispose();
       shadowTexture.dispose();
       renderer.dispose();
     },
@@ -225,48 +255,43 @@ function createPowerBank() {
   };
 }
 
-/** Night skyline behind the window. Layers slide at different speeds as the player moves. */
-function createCity(width: number, height: number) {
-  const canvas = document.createElement('canvas');
-  canvas.width = 480;
-  canvas.height = 240;
-  const g = canvas.getContext('2d')!;
-  const texture = new THREE.CanvasTexture(canvas);
+function loadTexture(url: string) {
+  const texture = new THREE.TextureLoader().load(url);
   texture.colorSpace = THREE.SRGBColorSpace;
-  const mesh = new THREE.Mesh(
+  texture.anisotropy = 4;
+  return texture;
+}
+
+/** A panel sitting just in front of the laptop's screen. */
+function laptopFace(material: THREE.Material) {
+  const mesh = new THREE.Mesh(new THREE.PlaneGeometry(0.74, 0.5), material);
+  mesh.position.set(4.3, 1.2, 0.565);
+  return mesh;
+}
+
+/** Night outside the window. The skyline slides as the player moves, and the moon barely does. */
+function createCity(width: number, height: number) {
+  const mesh = new THREE.Group();
+  const texture = loadTexture(skylineUrl);
+  texture.wrapS = THREE.RepeatWrapping;
+  texture.repeat.x = 0.5; // the picture is twice as wide as the window
+  const skyline = new THREE.Mesh(
     new THREE.PlaneGeometry(width, height),
     new THREE.MeshBasicMaterial({ map: texture, toneMapped: false }),
   );
-  let drawnAt = NaN;
-
-  function draw(playerX: number) {
-    if (playerX === drawnAt) return;
-    drawnAt = playerX;
-    g.fillStyle = '#22305c';
-    g.fillRect(0, 0, 480, 240);
-    g.fillStyle = '#faeec4';
-    g.beginPath();
-    g.arc(355 - playerX * 6, 55, 22, 0, Math.PI * 2);
-    g.fill();
-    for (const layer of [
-      { shift: 20, color: '#344470', base: 100, lit: false },
-      { shift: 48, color: '#141c36', base: 60, lit: true },
-    ]) {
-      for (let i = -1; i < 13; i++) {
-        const x = i * 72 - playerX * layer.shift;
-        const top = 240 - layer.base - ((i * 7 + 60) % 5) * 14;
-        g.fillStyle = layer.color;
-        g.fillRect(x, top, 68, 240 - top);
-        if (layer.lit && i % 2) {
-          g.fillStyle = '#f5c460';
-          g.fillRect(x + 20, top + 16, 16, 16);
-        }
-      }
-    }
-    texture.needsUpdate = true;
-  }
-
-  return { mesh, texture, draw };
+  const moon = new THREE.Mesh(
+    new THREE.CircleGeometry(0.09, 24),
+    new THREE.MeshBasicMaterial({ color: '#faeec4', toneMapped: false }),
+  );
+  mesh.add(skyline, moon);
+  return {
+    mesh,
+    texture,
+    update(playerX: number) {
+      texture.offset.x = 0.1 + playerX * 0.03;
+      moon.position.set(0.75 - playerX * 0.02, height / 2 - 0.2, 0.01);
+    },
+  };
 }
 
 function createPlayerModel() {

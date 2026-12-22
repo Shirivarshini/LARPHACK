@@ -14,7 +14,7 @@ function Dev() {
         <button onClick={(e) => { e.currentTarget.blur(); actionsRef.current?.start(); }}>
           {state?.phase === 'playing' ? 'Restart' : 'Start'}
         </button>
-        <p>WASD or arrows to move. Hold E to use, Q to save.</p>
+        <p>WASD or arrows to move. Hold E to use, Q to save, M to mute.</p>
         {state && (
           <pre>
             {[
@@ -22,6 +22,7 @@ function Dev() {
               `work     ${state.work.toFixed(0)}%  saved ${state.savedWork.toFixed(0)}%`,
               `battery  ${state.battery.toFixed(0)}%${state.charging ? '  charging' : ''}`,
               `disaster ${state.disaster ?? 'none'}`,
+              state.murphy ? `Murphy: ${state.murphy.line}` : '',
               state.prompt ? `> ${state.prompt.label}  ${(state.prompt.progress * 100).toFixed(0)}%` : '',
               state.result ? JSON.stringify(state.result, null, 1) : '',
             ].join('\n')}
