@@ -22,7 +22,7 @@ function Dev() {
               `work     ${state.work.toFixed(0)}%  saved ${state.savedWork.toFixed(0)}%`,
               `battery  ${state.battery.toFixed(0)}%${state.charging ? '  charging' : ''}`,
               `disaster ${state.disaster ?? 'none'}`,
-              state.murphy ? `Murphy: ${state.murphy.line}` : '',
+              state.murphy ? `Murphy (${state.murphy.source}): ${state.murphy.line}` : '',
               state.prompt ? `> ${state.prompt.label}  ${(state.prompt.progress * 100).toFixed(0)}%` : '',
               state.result ? JSON.stringify(state.result, null, 1) : '',
             ].join('\n')}

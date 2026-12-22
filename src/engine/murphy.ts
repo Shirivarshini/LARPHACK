@@ -1,7 +1,7 @@
-// Murphy's brain (rules version): picks the disaster that hurts most, and what to say about it.
+// Murphy's own brain, used whenever the AI is missing or slow: picks the disaster that hurts most, and what to say about it.
 import type { DisasterId, GameResult } from '../types/game';
 
-/** What Murphy can see. Kept small so an AI can be given the same facts later. */
+/** What Murphy can see. The AI is given the same facts. */
 export interface Habits {
   work: number;
   savedWork: number;
@@ -10,14 +10,29 @@ export interface Habits {
   charging: boolean;
   strikes: Record<DisasterId, number>; // how often each has been used tonight
   last: DisasterId | null;
+  secondsLeft: number;
+  secondsSinceSave: number;
+  dodges: number;
 }
+
+/** What the AI wants to do next. */
+export interface Suggestion {
+  id: DisasterId;
+  line: string;
+}
+
+const MIN_UNSAVED = 3; // less than this isn't worth a crash
+
+/** Things change while the AI thinks, so check that its pick still does something. */
+export const stillMakesSense = (h: Habits, id: DisasterId) =>
+  id !== 'file_crash' || (h.laptopOn && h.work - h.savedWork >= MIN_UNSAVED);
 
 const clamp = (n: number) => Math.max(0, Math.min(1, n));
 
 export function chooseDisaster(h: Habits): DisasterId {
   const unsaved = h.work - h.savedWork;
   const scores: Record<DisasterId, number> = {
-    file_crash: h.laptopOn && unsaved >= 3 ? clamp(unsaved / 25) : -1,
+    file_crash: stillMakesSense(h, 'file_crash') ? clamp(unsaved / 25) : -1,
     power_cut: clamp((65 - h.battery) / 50) + (h.charging ? 0.2 : 0),
     wifi_down: h.work >= 80 ? 0.9 : 0,
   };

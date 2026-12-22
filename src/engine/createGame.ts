@@ -2,7 +2,8 @@ import type { CreateGame, GameResult, GameState } from '../types/game';
 import { movePlayer } from './movement';
 import type { MoveInput, Player } from './movement';
 import { PLAYER_START } from './room';
-import { newRun, resultFor, stepRun, STREAK_SECONDS, toState } from './rules';
+import { askMurphyAi } from './murphyAi';
+import { habitsOf, newRun, resultFor, stepRun, STREAK_SECONDS, strikeIsNear, toState } from './rules';
 import { createScene } from './scene';
 import { createSfx } from './sfx';
 
@@ -32,6 +33,7 @@ export const createGame: CreateGame = (canvas) => {
   let state = toState(run, 'title');
   let sincePublish = 0;
   let untilKeyClick = 0;
+  let askedAi = false; // once per strike
   let lastNight: GameResult | null = null; // Murphy brings it up next time
 
   const publish = (phase: GameState['phase']) => {
@@ -43,6 +45,7 @@ export const createGame: CreateGame = (canvas) => {
     held.clear();
     pressed.clear();
     run = newRun(lastNight);
+    askedAi = false;
     player = newPlayer();
     publish(phase);
   };
@@ -77,6 +80,17 @@ export const createGame: CreateGame = (canvas) => {
       dt,
     );
     pressed.clear();
+
+    if (run.events.includes('warning')) askedAi = false;
+    if (!askedAi && strikeIsNear(run)) {
+      askedAi = true;
+      const asking = run;
+      const strike = Object.values(run.strikes).reduce((a, b) => a + b);
+      void askMurphyAi(habitsOf(run)).then((idea) => {
+        // Ignore an answer that arrives after its strike has begun.
+        if (Object.values(asking.strikes).reduce((a, b) => a + b) === strike) asking.suggestion = idea;
+      });
+    }
 
     for (const event of run.events) sfx.play(event);
     run.events.length = 0;

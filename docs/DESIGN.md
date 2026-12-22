@@ -50,7 +50,7 @@ Replay hooks (no contract change):
 
 ## Risks
 - Three.js lights and shadows may be slow on the demo laptop: lower the shadow map sizes first, then turn off the moon's shadow.
-- Slow or failed AI: rules take over after 2.5s.
+- Slow or failed AI: the game asks 7s before a strike, and the rules take over after 5.5s.
 - The focus streak speeds up work, so the run needs rebalancing and playtesting.
 
 ## Decision log

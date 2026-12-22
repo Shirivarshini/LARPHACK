@@ -1,6 +1,7 @@
 // The game's rules, with no drawing, sound or keyboard code, so they can be tested alone.
 import type { DisasterId, GameResult, GameState, StationId } from '../types/game';
-import { boredLine, chooseDisaster, openingLine, sulkLine, warningLine } from './murphy';
+import { boredLine, chooseDisaster, openingLine, stillMakesSense, sulkLine, warningLine } from './murphy';
+import type { Habits, Suggestion } from './murphy';
 
 export const RUN_SECONDS = 150;
 const START_MINUTES = 22 * 60; // 10:00 PM
@@ -26,6 +27,7 @@ const STRIKE_GAP = 25;
 const LAST_STRETCH_GAP = 18;
 const CALM_SECONDS = 8; // always some peace after a disaster ends
 const WARNING_SECONDS = 3;
+const ASK_AI_SECONDS = 7; // longer than the AI's 5.5s limit
 const SELF_REPAIR_SECONDS = 20; // power and Wi-Fi come back by themselves
 const DODGE_UNSAVED = 2; // this little unsaved work isn't worth crashing
 const LINE_SECONDS = 4;
@@ -76,7 +78,10 @@ export interface Run {
   nextStrike: number;
   strikes: Record<DisasterId, number>;
   lastStrike: DisasterId | null;
-  line: { text: string; left: number } | null;
+  dodges: number;
+  savedAt: number; // when Q last saved something
+  suggestion: Suggestion | null; // the AI's idea for the next strike, if it answered in time
+  line: { text: string; left: number; source: 'ai' | 'rules' } | null;
   workLost: number;
   cost: Record<DisasterId | 'dead_battery', number>; // rough seconds lost to each
   events: GameEvent[]; // emptied by the caller
@@ -101,7 +106,10 @@ export const newRun = (previous: GameResult | null = null): Run => ({
   nextStrike: FIRST_STRIKE,
   strikes: { power_cut: 0, wifi_down: 0, file_crash: 0 },
   lastStrike: null,
-  line: { text: openingLine(previous), left: LINE_SECONDS + 1 },
+  dodges: 0,
+  savedAt: 0,
+  suggestion: null,
+  line: { text: openingLine(previous), left: LINE_SECONDS + 1, source: 'rules' },
   workLost: 0,
   cost: { power_cut: 0, wifi_down: 0, file_crash: 0, dead_battery: 0 },
   events: [],
@@ -110,9 +118,26 @@ export const newRun = (previous: GameResult | null = null): Run => ({
 
 const streakSpeed = (run: Run) => 1 + STREAK_BONUS * (run.streak / STREAK_SECONDS);
 
-function say(run: Run, text: string, seconds = LINE_SECONDS) {
-  run.line = { text, left: seconds };
+function say(run: Run, text: string, seconds = LINE_SECONDS, source: 'ai' | 'rules' = 'rules') {
+  run.line = { text, left: seconds, source };
 }
+
+export const habitsOf = (run: Run): Habits => ({
+  work: run.work,
+  savedWork: run.savedWork,
+  battery: run.battery,
+  laptopOn: run.laptopOn,
+  charging: run.chargeLeft > 0,
+  strikes: run.strikes,
+  last: run.lastStrike,
+  secondsLeft: RUN_SECONDS - run.elapsed,
+  secondsSinceSave: run.elapsed - run.savedAt,
+  dodges: run.dodges,
+});
+
+/** True shortly before a strike, which is when to ask the AI for its idea. */
+export const strikeIsNear = (run: Run) =>
+  !run.disaster && !run.warning && run.nextStrike - run.elapsed <= ASK_AI_SECONDS;
 
 function nearestStation(x: number, y: number): StationId | null {
   let best: StationId | null = null;
@@ -171,6 +196,7 @@ function stepMurphy(run: Run, dt: number) {
     run.warning = null;
     if (dodged(run, id)) {
       run.nextStrike = Math.max(run.nextStrike, run.elapsed + CALM_SECONDS);
+      run.dodges++;
       run.events.push('dodge');
       say(run, sulkLine());
       return;
@@ -182,21 +208,16 @@ function stepMurphy(run: Run, dt: number) {
     if (id === 'power_cut') run.chargeLeft = 0;
     if (id === 'file_crash') loseUnsaved(run, 'file_crash');
   } else if (run.elapsed >= run.nextStrike) {
-    const id = chooseDisaster({
-      work: run.work,
-      savedWork: run.savedWork,
-      battery: run.battery,
-      laptopOn: run.laptopOn,
-      charging: run.chargeLeft > 0,
-      strikes: run.strikes,
-      last: run.lastStrike,
-    });
+    const habits = habitsOf(run);
+    const idea = run.suggestion && stillMakesSense(habits, run.suggestion.id) ? run.suggestion : null;
+    const id = idea?.id ?? chooseDisaster(habits);
+    run.suggestion = null;
     run.warning = { id, left: WARNING_SECONDS };
     run.strikes[id]++;
     run.lastStrike = id;
     run.nextStrike = run.elapsed + (run.elapsed < LAST_STRETCH ? STRIKE_GAP : LAST_STRETCH_GAP);
     run.events.push('warning');
-    say(run, warningLine(id), WARNING_SECONDS + 2);
+    say(run, idea?.line ?? warningLine(id), WARNING_SECONDS + 2, idea ? 'ai' : 'rules');
   }
 }
 
@@ -233,6 +254,7 @@ export function stepRun(run: Run, player: { x: number; y: number }, controls: Co
   const canType = station === 'desk' && run.laptopOn && run.disaster !== 'file_crash';
   if (canType && controls.save && run.savedWork < run.work) {
     run.savedWork = run.work;
+    run.savedAt = run.elapsed;
     run.streak = 0;
     run.events.push('save');
   }
@@ -339,7 +361,7 @@ export function toState(run: Run, phase: GameState['phase']): GameState {
     wifiOn: run.disaster !== 'wifi_down',
     disaster: run.disaster,
     prompt: playing ? promptFor(run) : null,
-    murphy: playing && run.line ? { line: run.line.text, source: 'rules' } : null,
+    murphy: playing && run.line ? { line: run.line.text, source: run.line.source } : null,
     result: phase === 'ended' ? resultFor(run) : null,
   };
 }

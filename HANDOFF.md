@@ -8,8 +8,11 @@ Keep this short: what landed, what's next, what you need from the other person.
 - Mute: the M key, handled by the engine. There is no `muted` in the contract, so the UI can't show it.
 - Balance: `WORK_RATE` in `src/engine/rules.ts` is the main difficulty knob.
 - Preview: `/engine-dev.html` on the dev server.
-- Next: the AI proxy for Murphy, with a 2.5s fallback to these rules.
-- Needs: nothing.
+- Landed (slice 3): AI Murphy. About 7s before each strike the game asks Gemini (`gemini-3.5-flash-lite`) which disaster to use and what to say. If it is slow, wrong or missing, the rules take over. `murphy.source` says which one spoke (`ai` or `rules`), if the UI wants to show it.
+- AI setup: make a file called `.env` in the project folder with one line, `GEMINI_API_KEY=your-key`. Never commit it (git already ignores it). Without it the game still works, on rules.
+- AI limits: the proxy lives in `server/` and runs inside `npm run dev` and `npm run preview`. A static host won't run it, so a deployed copy uses rules until we add a server function.
+- Next: difficulty tuning after playtests, then bug fixes.
+- Needs: run `npm install` after pulling.
 
 ## Person B (UI)
 - Landed (slice 1): title screen, HUD and end screen.
