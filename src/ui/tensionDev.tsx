@@ -48,6 +48,8 @@ const actions: GameActions = {
   act: record('act'),
   hold: record('hold'),
   wear: record('wear'),
+  pause: record('pause'),
+  toggleMute: record('toggleMute'),
 };
 
 function TensionDev() {

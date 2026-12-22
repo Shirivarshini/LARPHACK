@@ -1,9 +1,11 @@
 import { useCallback, useRef, useState } from 'react';
 import { EXCUSE_IDS, UNLOCK_IDS } from '../progress';
 import type { GameActions, GameState } from '../types/game';
+import { BestNights } from './BestNights';
 import { Collection } from './Collection';
 import '../styles/title-murphy.css';
 import '../styles/collection.css';
+import '../styles/nights.css';
 
 const controls = [
   ['WASD', 'Move'],
@@ -22,11 +24,18 @@ interface Props {
 
 export function TitleScreen({ onStart, state, actions }: Props) {
   const [collectionOpen, setCollectionOpen] = useState(false);
+  const [nightsOpen, setNightsOpen] = useState(false);
   const collectionBtnRef = useRef<HTMLButtonElement>(null);
+  const nightsBtnRef = useRef<HTMLButtonElement>(null);
 
   const closeCollection = useCallback(() => {
     setCollectionOpen(false);
     requestAnimationFrame(() => collectionBtnRef.current?.focus());
+  }, []);
+
+  const closeNights = useCallback(() => {
+    setNightsOpen(false);
+    requestAnimationFrame(() => nightsBtnRef.current?.focus());
   }, []);
 
   const total = EXCUSE_IDS.length + UNLOCK_IDS.length;
@@ -49,7 +58,7 @@ export function TitleScreen({ onStart, state, actions }: Props) {
                 : `${state.winStreak} nights in a row. Murphy has noticed.`}
             </p>
           )}
-          <div className="collection-title-actions">
+          <div className="collection-title-actions nights-title-actions">
             <button type="button" autoFocus onClick={onStart}>
               Start the night <kbd>Enter</kbd>
             </button>
@@ -60,6 +69,14 @@ export function TitleScreen({ onStart, state, actions }: Props) {
               onClick={() => setCollectionOpen(true)}
             >
               Your collection ({collected} of {total})
+            </button>
+            <button
+              ref={nightsBtnRef}
+              type="button"
+              className="collection-open-btn nights-open-btn"
+              onClick={() => setNightsOpen(true)}
+            >
+              Best nights
             </button>
           </div>
         </div>
@@ -78,6 +95,14 @@ export function TitleScreen({ onStart, state, actions }: Props) {
           look={state.look}
           actions={actions}
           onClose={closeCollection}
+        />
+      )}
+      {nightsOpen && (
+        <BestNights
+          nights={state.nights}
+          totals={state.totals}
+          bestStreak={state.bestStreak}
+          onClose={closeNights}
         />
       )}
     </>

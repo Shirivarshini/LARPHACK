@@ -1,7 +1,6 @@
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import laptopScreenUrl from '../assets/laptop-screen.png';
-import posterUrl from '../assets/poster.png';
 import skylineUrl from '../assets/skyline.png';
 import type { DisasterId, RoomId, StationId, UnlockId } from '../types/game';
 import { createCharacter } from './character';
@@ -146,9 +145,8 @@ export function createScene(canvas: HTMLCanvasElement): Scene {
   addBox((x0 + x1) / 2 - 0.03, -0.04, z0, 0.06, 0.1, z1 - z0, frame);
   // Poster
   addBox(1.25, 0, 1.55, 1.1, 0.03, 1.1, [232, 170, 84], undefined, 0);
-  const posterTexture = loadTexture(posterUrl);
   const posterTextures = createPosterTextures();
-  const posterMaterial = new THREE.MeshStandardMaterial({ map: posterTexture, roughness: 0.9 });
+  const posterMaterial = new THREE.MeshStandardMaterial({ map: posterTextures.default, roughness: 0.9 });
   const poster = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), posterMaterial);
   poster.position.set(1.8, 2.1, 0.035);
   poster.receiveShadow = true;
@@ -364,7 +362,7 @@ export function createScene(canvas: HTMLCanvasElement): Scene {
         posterMaterial.map =
           shownPoster === 'poster_cat' ? posterTextures.cat :
           shownPoster === 'poster_space' ? posterTextures.space :
-          posterTexture;
+          posterTextures.default;
         posterMaterial.needsUpdate = true;
       }
       if (run.look.lamp !== shownLamp) {
@@ -434,7 +432,7 @@ export function createScene(canvas: HTMLCanvasElement): Scene {
       catFood.visible = run.cat.step === 'fed' && run.chores.includes('cat');
       plant.update(run.plant.step === 'watered' ? 1 : run.plant.progress, time, dt);
       binBag.visible = run.trash.step === 'full' || run.trash.step === 'tied';
-      const flameOn = run.cooking.step === 'boiling' || run.cooking.step === 'noodles';
+      const flameOn = run.cooking.step === 'heating' || run.cooking.step === 'cooking';
       for (const { mesh, material, glow } of glowing) {
         material.emissiveIntensity = {
           lamp: 2.2 * lampLevel,
@@ -500,7 +498,6 @@ export function createScene(canvas: HTMLCanvasElement): Scene {
       storm.dispose();
       frontDoor.dispose();
       city.texture.dispose();
-      posterTexture.dispose();
       screenTexture.dispose();
       shadowTexture.dispose();
       renderer.dispose();

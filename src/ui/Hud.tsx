@@ -1,10 +1,11 @@
 import type { ReactNode } from 'react';
-import type { DisasterId, GameState, TaskId } from '../types/game';
+import type { DisasterId, GameActions, GameState, TaskId } from '../types/game';
 import { BoostBadge } from './BoostBadge';
 import { KnockAlert } from './KnockAlert';
 import { RageMeter } from './RageMeter';
 import { TwistBadge } from './TwistBadge';
 import { useToast } from './useToast';
+import '../styles/pause.css';
 
 /** Each disaster arrives as a notification from the thing that broke. */
 const alerts: Record<DisasterId, { app: string; title: string; text: string; icon: ReactNode }> = {
@@ -125,7 +126,7 @@ function Meter({ name, value, low, lowText }: { name: string; value: number; low
   );
 }
 
-export function Hud({ state }: { state: GameState }) {
+export function Hud({ state, actions }: { state: GameState; actions?: GameActions }) {
   const work = Math.round(state.work);
   const saved = Math.round(state.savedWork);
   const battery = Math.round(state.battery);
@@ -138,13 +139,29 @@ export function Hud({ state }: { state: GameState }) {
       ? 'hud-clock final-clock final-clock-fast'
       : 'hud-clock final-clock'
     : 'hud-clock';
+  const canPause = Boolean(actions) && state.phase === 'playing' && state.hardCopy.step !== 'filed';
 
   return (
     <div className={state.openStation ? 'hud hud-closeup' : 'hud'}>
-      <div className={clockClass}>
-        <span className="sr-only">Time </span>
-        <strong>{state.clock}</strong>
-        <span>{finalMinute ? 'due 11:59. Hurry' : 'due 11:59'}</span>
+      <div className="pause-clock-row">
+        <div className={clockClass}>
+          <span className="sr-only">Time </span>
+          <strong>{state.clock}</strong>
+          <span>{finalMinute ? 'due 11:59. Hurry' : 'due 11:59'}</span>
+        </div>
+        {canPause && (
+          <button
+            type="button"
+            className="pause-hud-btn"
+            aria-label="Pause"
+            onClick={() => actions!.pause(true)}
+          >
+            <svg viewBox="0 0 16 16" aria-hidden="true">
+              <rect x="3" y="2.5" width="3.5" height="11" rx="1" />
+              <rect x="9.5" y="2.5" width="3.5" height="11" rx="1" />
+            </svg>
+          </button>
+        )}
       </div>
 
       <TwistBadge twist={state.twist} />
@@ -251,6 +268,9 @@ export function Hud({ state }: { state: GameState }) {
         </li>
         <li>
           <kbd>M</kbd> Mute
+        </li>
+        <li>
+          <kbd>P</kbd> Pause
         </li>
         {!state.openStation && (
           <li>

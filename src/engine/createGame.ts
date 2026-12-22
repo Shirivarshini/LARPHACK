@@ -30,6 +30,8 @@ const USE_KEY = 'KeyE';
 const SAVE_KEY = 'KeyQ';
 const MUTE_KEY = 'KeyM';
 const CLOSE_KEY = 'Escape';
+const PAUSE_KEY = 'KeyP';
+const SLAP_KEY = 'KeyF';
 const WOBBLY_SPEED = 0.8; // after too much coffee
 const SPRINT_KEYS = ['ShiftLeft', 'ShiftRight'];
 const ZOOM_KEYS: Record<string, number> = { Equal: 0.125, NumpadAdd: 0.125, Minus: -0.125, NumpadSubtract: -0.125 };
@@ -41,6 +43,7 @@ type Destination = { station: StationId } | { room: RoomId };
 const newPlayer = (): Player => ({ room: 'bedroom', ...PLAYER_START, facing: Math.PI, moving: false });
 
 export const createGame: CreateGame = (canvas) => {
+  const progressAtStart = readProgress();
   const scene = createScene(canvas);
   const sfx = createSfx();
   const impact = createImpact(canvas);
@@ -49,10 +52,10 @@ export const createGame: CreateGame = (canvas) => {
   let pending: StationAction[] = []; // actions since the last frame
   let buttonHeld: 'write' | 'submit' | null = null; // from the UI's close-up
   let walk: { to: Destination; route: Point[] } | null = null;
-  let run = newRun();
+  let run = newRun(null, { lastDish: progressAtStart.lastDish });
   let slapstick = newSlapstick();
   let player = newPlayer();
-  let progress = readProgress();
+  let progress = progressAtStart;
   run.look = progress.look;
   let state = toState(run, 'title', progress);
   let zoom = 0.5; // 0 is the whole flat, 1 is only the player's room
@@ -60,22 +63,44 @@ export const createGame: CreateGame = (canvas) => {
   let untilKeyClick = 0;
   let untilBeat = 0; // the pulse of the last minute, or the party through the wall
   let untilThunder = 8;
+  let paused = false;
+  let clock = 0; // seconds shown so far, which a pause stops
   let finale = 0; // seconds until the end screen
   let askedAi = false; // once per strike
   let lastNight: GameResult | null = null; // Murphy brings it up next time
 
   const publish = (phase: GameState['phase']) => {
     sincePublish = 0;
-    state = toState(run, phase, progress);
+    state = { ...toState(run, phase, progress), paused, muted: sfx.isMuted() };
     if (phase === 'ended') state.result = lastNight;
     listeners.forEach((listener) => listener());
   };
+  /** Stops everything: the rules, the drawing, the animations and the sound. */
+  function setPaused(on: boolean) {
+    paused = on;
+    held.clear();
+    pending = [];
+    buttonHeld = null;
+    canvas.parentElement!.classList.toggle('game-paused', on);
+    impact.freeze(on);
+    sfx.freeze(on);
+  }
+  const pause = (on: boolean) => {
+    if (on === paused || (on && (state.phase !== 'playing' || run.won !== null))) return;
+    setPaused(on);
+    publish(state.phase);
+  };
+  const toggleMute = () => {
+    sfx.toggleMute();
+    publish(state.phase);
+  };
   const reset = (phase: GameState['phase']) => {
+    setPaused(false);
     held.clear();
     pending = [];
     buttonHeld = null;
     walk = null;
-    run = newRun(lastNight, { winStreak: progress.winStreak });
+    run = newRun(lastNight, { winStreak: progress.winStreak, lastDish: progress.lastDish });
     run.look = progress.look;
     untilBeat = 0;
     askedAi = false;
@@ -101,7 +126,7 @@ export const createGame: CreateGame = (canvas) => {
     return point ? findPath(player.room, player, point) : null;
   };
   const goTo = (to: Destination) => {
-    if (state.phase !== 'playing' || isOver() || run.dozeLeft > 0 || ('station' in to && run.openStation === to.station)) return;
+    if (state.phase !== 'playing' || paused || isOver() || run.dozeLeft > 0 || ('station' in to && run.openStation === to.station)) return;
     const route = routeTo(to);
     if (!route) return;
     close();
@@ -128,7 +153,7 @@ export const createGame: CreateGame = (canvas) => {
     canvas.style.cursor = usable ? 'pointer' : '';
   };
   const zoomBy = (amount: number) => {
-    if (state.phase === 'playing') zoom = Math.max(0, Math.min(1, zoom + amount));
+    if (state.phase === 'playing' && !paused) zoom = Math.max(0, Math.min(1, zoom + amount));
   };
   const onWheel = (e: WheelEvent) => {
     e.preventDefault(); // stops the browser zooming or scrolling the page
@@ -141,14 +166,23 @@ export const createGame: CreateGame = (canvas) => {
 
   const onKeyDown = (e: KeyboardEvent) => {
     if (e.ctrlKey || e.metaKey || e.altKey) return;
-    if (e.code === MUTE_KEY && !e.repeat) sfx.toggleMute();
+    if (e.code === MUTE_KEY && !e.repeat) toggleMute();
     if (state.phase !== 'playing') return;
-    if (e.code === CLOSE_KEY) return close();
+    if (e.code === PAUSE_KEY && !e.repeat) return pause(!paused);
+    if (paused) {
+      if (e.code === CLOSE_KEY) pause(false);
+      return;
+    }
+    if (e.code === CLOSE_KEY) return run.openStation || run.sleeping || walk ? close() : pause(true);
     if (ZOOM_KEYS[e.code]) return zoomBy(ZOOM_KEYS[e.code]);
     if (isOver()) return;
     if (e.code === 'Space') {
       e.preventDefault(); // or it would also press whichever button has focus
       if (!e.repeat) pending.push('blink');
+      return;
+    }
+    if (e.code === SLAP_KEY) {
+      if (!e.repeat) pending.push('slap');
       return;
     }
     if (run.golden && e.code === `Key${run.golden.key}`) {
@@ -167,7 +201,10 @@ export const createGame: CreateGame = (canvas) => {
   const onBlur = () => {
     held.clear();
     buttonHeld = null;
+    pause(true);
   };
+  const onHide = () => document.hidden && pause(true);
+  document.addEventListener('visibilitychange', onHide);
   window.addEventListener('keydown', onKeyDown);
   window.addEventListener('keyup', onKeyUp);
   window.addEventListener('blur', onBlur);
@@ -179,6 +216,7 @@ export const createGame: CreateGame = (canvas) => {
   function playEffects() {
     for (const event of run.events) {
       if (event === 'rage') impact.rage();
+      if (event === 'slap') impact.slap();
       if (event === 'warning' && run.warning && run.openStation) impact.shadow(run.warning.left);
       if (event === 'dodge') impact.dodge();
       if (event !== 'strike') continue;
@@ -302,7 +340,9 @@ export const createGame: CreateGame = (canvas) => {
 
     sincePublish += dt;
     if (run.won !== null) {
-      const night = finishNight(progress, resultFor(run)!, RUN_SECONDS - run.elapsed);
+      const night = finishNight(progress, resultFor(run)!, RUN_SECONDS - run.elapsed, {
+        date: Date.now(), twist: run.twist, dish: run.dish, dodges: run.dodges, slaps: run.slaps, ate: run.dinnerDone,
+      });
       progress = night.progress;
       lastNight = night.result;
       writeProgress(progress);
@@ -316,9 +356,11 @@ export const createGame: CreateGame = (canvas) => {
   let frame = requestAnimationFrame(function tick(now) {
     const dt = Math.max(0, Math.min(MAX_DT, (now - last) / 1000)) * impact.speed(performance.now());
     last = now;
-    if (state.phase === 'playing') update(dt);
-    scene.render(player, run, now / 1000, dt, state.phase === 'title' ? 0 : isOver() ? 1 : zoom);
     frame = requestAnimationFrame(tick);
+    if (paused) return;
+    clock += dt;
+    if (state.phase === 'playing') update(dt);
+    scene.render(player, run, clock, dt, state.phase === 'title' ? 0 : isOver() ? 1 : zoom);
   });
 
   return {
@@ -328,6 +370,8 @@ export const createGame: CreateGame = (canvas) => {
       return () => listeners.delete(listener);
     },
     actions: {
+      pause,
+      toggleMute,
       wear: (item) => {
         progress = wear(progress, item);
         writeProgress(progress);
@@ -342,10 +386,10 @@ export const createGame: CreateGame = (canvas) => {
       open: (station) => goTo({ station }),
       close,
       act: (action) => {
-        if (state.phase === 'playing') pending.push(action);
+        if (state.phase === 'playing' && !paused) pending.push(action);
       },
       hold: (action) => {
-        buttonHeld = action;
+        buttonHeld = paused ? null : action;
       },
     },
     destroy() {
@@ -358,6 +402,7 @@ export const createGame: CreateGame = (canvas) => {
       window.removeEventListener('keydown', onKeyDown);
       window.removeEventListener('keyup', onKeyUp);
       window.removeEventListener('blur', onBlur);
+      document.removeEventListener('visibilitychange', onHide);
       listeners.clear();
       sfx.destroy();
       impact.destroy();

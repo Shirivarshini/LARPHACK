@@ -1,11 +1,13 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { UNLOCKS } from '../progress';
-import type { GameActions, GameResult, HabitId, Look, UnlockId } from '../types/game';
+import type { GameActions, GameResult, HabitId, Look, Night, Totals, UnlockId } from '../types/game';
+import { BestNights } from './BestNights';
 import { ExcuseCard } from './ExcuseCard';
 import { CHORE_POINTS, gradeOf, nearMiss, readBest, scoreOf, writeBest } from './score';
 import { UnlockIcon } from './UnlockIcon';
 import '../styles/end.css';
 import '../styles/collection.css';
+import '../styles/nights.css';
 
 const costs: Record<NonNullable<GameResult['costliest']>, string> = {
   power_cut: 'Power cut',
@@ -27,16 +29,33 @@ interface Props {
   submitted: boolean;
   winStreak: number;
   look: Look;
+  nights: readonly Night[];
+  totals: Totals;
+  bestStreak: number;
   actions: GameActions;
 }
 
 const isWorn = (look: Look, id: UnlockId): boolean => look[UNLOCKS[id].kind] === id;
 
-export function EndScreen({ result, timeLeft, submitted, winStreak, look, actions }: Props) {
+function placeLabel(place: number): string {
+  if (place === 1) return 'Best night yet';
+  const suffix = place === 2 ? 'nd' : place === 3 ? 'rd' : 'th';
+  return `${place}${suffix} best night`;
+}
+
+export function EndScreen({ result, timeLeft, submitted, winStreak, look, nights, totals, bestStreak, actions }: Props) {
   const score = scoreOf(result, timeLeft);
   const grade = gradeOf(result, timeLeft);
   const miss = nearMiss(result, timeLeft, submitted);
   const [previousBest] = useState(readBest);
+  const [nightsOpen, setNightsOpen] = useState(false);
+  const nightsBtnRef = useRef<HTMLButtonElement>(null);
+
+  const closeNights = useCallback(() => {
+    setNightsOpen(false);
+    requestAnimationFrame(() => nightsBtnRef.current?.focus());
+  }, []);
+
   useEffect(() => {
     if (score > previousBest) writeBest(score);
   }, [score, previousBest]);
@@ -46,6 +65,7 @@ export function EndScreen({ result, timeLeft, submitted, winStreak, look, action
   const moonCount = Math.min(winStreak, 7);
 
   return (
+    <>
     <div className="screen end-screen">
       <div className="excuse-end-stage">
         <div
@@ -91,6 +111,22 @@ export function EndScreen({ result, timeLeft, submitted, winStreak, look, action
               {isNewBest ? 'New high score' : `High score ${previousBest}`}
             </span>
           </p>
+
+          {result.place !== null && (
+            <div className="nights-end-place">
+              <span className={result.place === 1 ? 'nights-place-tag nights-place-top' : 'nights-place-tag'}>
+                {placeLabel(result.place)}
+              </span>
+              <button
+                ref={nightsBtnRef}
+                type="button"
+                className="quiet nights-end-btn"
+                onClick={() => setNightsOpen(true)}
+              >
+                See best nights
+              </button>
+            </div>
+          )}
 
           <ul className="end-tasks" aria-label="Nightly tasks">
             {result.tasks.map((task) => {
@@ -180,5 +216,15 @@ export function EndScreen({ result, timeLeft, submitted, winStreak, look, action
         )}
       </div>
     </div>
+    {nightsOpen && (
+      <BestNights
+        nights={nights}
+        totals={totals}
+        bestStreak={bestStreak}
+        highlight={result.date}
+        onClose={closeNights}
+      />
+    )}
+    </>
   );
 }

@@ -28,7 +28,10 @@ function describe(prev: GameState, next: GameState): Omit<Toast, 'id'> | null {
     if (next.trash.step === 'carrying') return good('Take the bag to the chute in the laundry room.');
     if (next.trash.step === 'gone') return good('Rubbish gone. Smells better already.');
   }
-  if (prev.visitor !== next.visitor && next.visitor) {
+  if (prev.visitor !== next.visitor && next.visitor && next.visitor !== 'someone') {
+    if (next.slapped) {
+      return next.visitor === 'flatmate' ? good('Charger defended.') : bad('You slapped your dinner.');
+    }
     return next.visitor === 'neighbour' ? good('Free food. Not everything goes wrong.') : bad('Your charger just left the building.');
   }
   if (prev.chargerTaken > 0 && next.chargerTaken === 0) return good('Your charger is back.');

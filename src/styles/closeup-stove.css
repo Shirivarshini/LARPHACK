@@ -408,7 +408,71 @@
 }
 
 .stove-obj-btn:disabled {
-  opacity: 0.94;
+  opacity: 0.56;
+  filter: saturate(0.75);
+}
+
+.stove-knob-on:disabled {
+  opacity: 1;
+  filter: none;
+}
+
+.stove-turn-btn {
+  min-width: clamp(106px, 12vw, 144px);
+  min-height: clamp(88px, 11vh, 108px);
+  margin-bottom: clamp(8px, 1.4vh, 16px);
+  padding: 6px 10px;
+}
+
+.stove-turn-svg {
+  display: block;
+  width: clamp(78px, 8.6vw, 102px);
+  height: auto;
+  filter: drop-shadow(0 6px 10px rgb(6 8 14 / 0.5));
+}
+
+.stove-turn-tag {
+  font-size: 13px;
+  padding: 4px 14px;
+}
+
+/* Rice stir toss & toastie flip animations */
+.stove-rice-tossed {
+  transform-box: fill-box;
+  transform-origin: center bottom;
+  animation: stove-rice-toss 0.45s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.stove-toss-grains {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: stove-grains-hop 0.45s ease-out forwards;
+}
+
+.stove-toastie-flipped {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: stove-toastie-flip 0.48s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@keyframes stove-rice-toss {
+  0% { transform: translateY(0) rotate(0deg); }
+  38% { transform: translateY(-13px) rotate(-4deg) scale(1.03); }
+  72% { transform: translateY(2px) rotate(1.5deg); }
+  100% { transform: translateY(0) rotate(0deg); }
+}
+
+@keyframes stove-grains-hop {
+  0% { opacity: 0; transform: translateY(10px) scale(0.7); }
+  35% { opacity: 1; transform: translateY(-6px) scale(1.05); }
+  100% { opacity: 0; transform: translateY(6px) scale(0.8); }
+}
+
+@keyframes stove-toastie-flip {
+  0% { transform: translateY(0) scaleY(1); }
+  40% { transform: translateY(-14px) scaleY(-0.35) rotate(-5deg); }
+  78% { transform: translateY(2px) scaleY(1.04); }
+  100% { transform: translateY(0) scaleY(1); }
 }
 
 .stove-obj-btn:focus-visible {
@@ -723,8 +787,9 @@
 }
 
 .stove-phase-empty .stove-status,
-.stove-phase-water .stove-status,
-.stove-phase-boiled .stove-status,
+.stove-phase-prepped .stove-status,
+.stove-phase-heated .stove-status,
+.stove-phase-turn .stove-status,
 .stove-phase-ready .stove-status {
   border-color: rgb(255 200 87 / 0.6);
   color: var(--amber);
@@ -771,8 +836,15 @@
   .stove-active,
   .stove-bubble,
   .stove-flame,
-  .stove-steam-wisp {
+  .stove-steam-wisp,
+  .stove-rice-tossed,
+  .stove-toss-grains,
+  .stove-toastie-flipped {
     animation: none;
+  }
+
+  .stove-toss-grains {
+    display: none;
   }
 
   .stove-obj-btn,

@@ -1,0 +1,335 @@
+/* Pause button beside the clock and the fridge-magnet pause note. */
+
+.pause-clock-row {
+  position: absolute;
+  top: 16px;
+  left: 16px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.pause-clock-row .hud-clock {
+  position: static;
+}
+
+.pause-hud-btn {
+  pointer-events: auto;
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  padding: 0;
+  border: 2px solid rgb(243 239 228 / 0.34);
+  border-radius: 50%;
+  background: rgb(20 22 26 / 0.84);
+  color: var(--paper);
+  box-shadow:
+    0 6px 16px rgb(0 0 0 / 0.38),
+    inset 0 1px rgb(255 255 255 / 0.1);
+  cursor: pointer;
+  transition: background-color 0.15s ease, border-color 0.15s ease, scale 0.15s ease;
+}
+
+.pause-hud-btn:hover {
+  background: rgb(36 41 58 / 0.94);
+  border-color: var(--amber);
+  color: var(--amber);
+}
+
+.pause-hud-btn:active {
+  scale: 0.95;
+}
+
+.pause-hud-btn:focus-visible {
+  outline: 3px solid var(--amber);
+  outline-offset: 3px;
+}
+
+.pause-hud-btn svg {
+  display: block;
+  width: 16px;
+  height: 16px;
+  fill: currentColor;
+}
+
+/* Keep close-up notifications clear of the clock + pause button on the top left. */
+.hud-closeup .hud-notices {
+  left: 230px;
+}
+
+/* Pause overlay: sits above everything and stays sharp while .game-paused blurs siblings. */
+.pause-screen {
+  z-index: 50;
+  background:
+    radial-gradient(ellipse 75% 70% at 50% 42%, rgb(24 30 48 / 0.62), rgb(10 12 20 / 0.86));
+}
+
+.pause-stage {
+  margin: auto;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 28px;
+  width: min(760px, 100%);
+  padding: 20px 8px 8px;
+  box-sizing: border-box;
+}
+
+/* Handwritten note pinned to a fridge door by a round magnet. */
+.pause-note {
+  position: relative;
+  flex: none;
+  width: min(336px, 100%);
+  box-sizing: border-box;
+  padding: 36px 26px 24px;
+  color: var(--ink);
+  border-radius: 6px 8px 14px 6px;
+  border: 2px solid rgb(20 22 26 / 0.85);
+  background:
+    radial-gradient(circle at 100% 100%, rgb(135 108 66 / 0.18), transparent 34%),
+    repeating-linear-gradient(
+      transparent 0 27px,
+      rgb(72 108 168 / 0.16) 27px 28px
+    ),
+    linear-gradient(170deg, #faf5e8 0%, var(--paper) 68%, #ebe3cf 100%);
+  box-shadow:
+    0 22px 44px rgb(4 6 14 / 0.58),
+    0 3px 0 rgb(20 22 26 / 0.2),
+    inset 0 0 0 2px rgb(255 255 255 / 0.45);
+  rotate: -1.4deg;
+  animation: pause-note-in 0.22s cubic-bezier(0.2, 0.9, 0.25, 1.06) both;
+}
+
+.pause-note::after {
+  content: '';
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  width: 24px;
+  height: 24px;
+  border-radius: 6px 0 12px 0;
+  background: linear-gradient(135deg, #dfd4ba 48%, rgb(20 22 26 / 0.22) 52%, transparent 56%);
+  pointer-events: none;
+}
+
+.pause-magnet {
+  position: absolute;
+  top: -22px;
+  left: 50%;
+  translate: -50% 0;
+  width: 48px;
+  height: 48px;
+  pointer-events: none;
+  filter: drop-shadow(0 7px 6px rgb(10 12 22 / 0.42));
+}
+
+.pause-heading {
+  margin: 0 0 6px;
+  text-align: center;
+  font: italic 700 32px/1.1 Georgia, serif;
+  color: var(--ink);
+}
+
+.pause-sub {
+  margin: 0 0 18px;
+  text-align: center;
+  font: 600 13px/1.3 var(--mono);
+  color: rgb(20 22 26 / 0.62);
+}
+
+.pause-actions {
+  display: grid;
+  gap: 10px;
+}
+
+.pause-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+  width: 100%;
+  box-sizing: border-box;
+  padding: 11px 16px;
+  border: 2px solid var(--ink);
+  border-radius: 7px;
+  background: rgb(255 255 255 / 0.56);
+  color: var(--ink);
+  font: 700 16px/1.2 'Segoe UI', system-ui, sans-serif;
+  cursor: pointer;
+  box-shadow: 0 2px 0 rgb(20 22 26 / 0.16);
+  transition: background-color 0.14s ease, translate 0.14s ease;
+}
+
+.pause-btn:hover {
+  background: #fff;
+  translate: 0 -1px;
+}
+
+.pause-btn:focus-visible {
+  outline: 3px solid var(--red);
+  outline-offset: 3px;
+}
+
+.pause-btn-primary {
+  background: var(--amber);
+  border-color: var(--ink);
+  color: var(--ink);
+  font-size: 17px;
+  padding: 13px 16px;
+  box-shadow: 0 3px 0 var(--ink);
+}
+
+.pause-btn-primary:hover {
+  background: #ffd67a;
+}
+
+.pause-btn-mute {
+  margin-top: 2px;
+  background: rgb(20 22 26 / 0.08);
+  border-style: dashed;
+  border-color: rgb(20 22 26 / 0.48);
+  font-size: 15px;
+}
+
+.pause-btn-mute[aria-pressed='true'] {
+  background: rgb(179 38 30 / 0.12);
+  border-style: solid;
+  border-color: var(--red);
+  color: var(--red);
+}
+
+.pause-btn-icon {
+  flex: none;
+  width: 18px;
+  height: 18px;
+}
+
+/* Give-up confirmation block inside the note */
+.pause-confirm {
+  margin-top: 2px;
+  padding: 14px 14px 12px;
+  border: 2px dashed var(--red);
+  border-radius: 8px;
+  background: rgb(179 38 30 / 0.08);
+  text-align: center;
+}
+
+.pause-confirm-text {
+  margin: 0 0 12px;
+  font: 700 18px/1.25 Georgia, serif;
+  color: var(--ink);
+}
+
+.pause-confirm-actions {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+
+.pause-btn-danger {
+  background: var(--red);
+  border-color: var(--ink);
+  color: var(--paper);
+}
+
+.pause-btn-danger:hover {
+  background: #981e17;
+  color: var(--paper);
+}
+
+/* Controls card pinned beside the note */
+.pause-controls-card {
+  flex: 1;
+  min-width: 240px;
+  max-width: 310px;
+  box-sizing: border-box;
+  padding: 18px 20px;
+  border: 2px solid rgb(243 239 228 / 0.18);
+  border-radius: 12px;
+  background: rgb(20 24 38 / 0.9);
+  color: var(--paper);
+  box-shadow:
+    0 18px 36px rgb(4 6 14 / 0.5),
+    inset 0 1px rgb(255 255 255 / 0.08);
+  rotate: 0.8deg;
+  animation: pause-card-in 0.24s 0.04s cubic-bezier(0.2, 0.9, 0.25, 1.06) both;
+}
+
+.pause-controls-title {
+  margin: 0 0 12px;
+  padding-bottom: 8px;
+  border-bottom: 1px solid rgb(243 239 228 / 0.16);
+  font: 700 13px/1.2 var(--mono);
+  color: var(--amber);
+}
+
+.pause-controls-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  gap: 7px;
+  font-size: 14px;
+}
+
+.pause-controls-list li {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.pause-controls-list kbd {
+  flex: none;
+  min-width: 54px;
+  box-sizing: border-box;
+  text-align: center;
+  color: var(--paper);
+  background: rgb(243 239 228 / 0.08);
+  border-color: rgb(243 239 228 / 0.34);
+}
+
+@keyframes pause-note-in {
+  from {
+    opacity: 0;
+    translate: 0 14px;
+    scale: 0.97;
+  }
+}
+
+@keyframes pause-card-in {
+  from {
+    opacity: 0;
+    translate: 14px 0;
+  }
+}
+
+@media (max-width: 740px) {
+  .pause-stage {
+    flex-direction: column;
+    gap: 18px;
+  }
+
+  .pause-controls-card {
+    width: min(336px, 100%);
+    max-width: none;
+    rotate: 0deg;
+  }
+
+  .pause-controls-list {
+    grid-template-columns: 1fr 1fr;
+    gap: 6px 12px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pause-hud-btn,
+  .pause-btn {
+    transition: none;
+  }
+
+  .pause-note,
+  .pause-controls-card {
+    animation: none;
+  }
+}

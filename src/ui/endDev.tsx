@@ -2,7 +2,7 @@
 import { useEffect, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import { UNLOCKS } from '../progress';
-import type { GameActions, GameResult, Look, TaskId, UnlockId } from '../types/game';
+import type { GameActions, GameResult, Look, Night, TaskId, Totals, UnlockId } from '../types/game';
 import { EndScreen } from './EndScreen';
 import { titleState } from './mockState';
 import '../styles/hud.css';
@@ -13,13 +13,28 @@ interface EndCase {
   submitted: boolean;
   winStreak?: number;
   look?: Look;
+  nights?: readonly Night[];
+  totals?: Totals;
+  bestStreak?: number;
 }
 
 const makeTasks = (doneIds: readonly TaskId[]): GameResult['tasks'] =>
   titleState.tasks.map(({ id, label }) => ({ id, label, done: doneIds.includes(id) }));
 
-const extras = { ragePoints: 0, excuse: null, newExcuse: false, newUnlocks: [] } satisfies Partial<GameResult>;
+const extras = { ragePoints: 0, excuse: null, newExcuse: false, newUnlocks: [], place: null, date: 0 } satisfies Partial<GameResult>;
 const emptyLook: Look = { hoodie: null, poster: null, lamp: null };
+const sampleDate1 = new Date(2026, 11, 22, 16, 30).getTime();
+const sampleDate2 = new Date(2026, 11, 21, 23, 45).getTime();
+const sampleDate3 = new Date(2026, 11, 20, 22, 15).getTime();
+const sampleDate4 = new Date(2026, 11, 19, 21, 50).getTime();
+
+const sampleNights: Night[] = [
+  { score: 2800, grade: 'S', date: sampleDate1, twist: 'storm' },
+  { score: 2420, grade: 'A', date: sampleDate2, twist: 'party' },
+  { score: 1980, grade: 'C', date: sampleDate3, twist: null },
+  { score: 1010, grade: 'F', date: sampleDate4, twist: 'storm' },
+];
+const sampleTotals: Totals = { played: 9, survived: 5, dodged: 18, slapped: 4, cooked: 7 };
 
 const cases: Record<string, EndCase> = {
   'win-s': {
@@ -31,10 +46,15 @@ const cases: Record<string, EndCase> = {
       habit: 'submit_early',
       tasks: makeTasks(['submit', 'hardcopy', 'dinner', 'dishes', 'laundry']),
       ...extras,
+      place: 1,
+      date: sampleDate1,
     },
     timeLeft: 40,
     submitted: true,
     winStreak: 1,
+    nights: sampleNights,
+    totals: sampleTotals,
+    bestStreak: 3,
   },
   'win-c': {
     result: {
@@ -45,10 +65,15 @@ const cases: Record<string, EndCase> = {
       habit: 'save_often',
       tasks: makeTasks(['submit', 'hardcopy']),
       ...extras,
+      place: 3,
+      date: sampleDate3,
     },
     timeLeft: 8,
     submitted: true,
     winStreak: 1,
+    nights: sampleNights,
+    totals: sampleTotals,
+    bestStreak: 3,
   },
   'win-unlock': {
     result: {
@@ -75,11 +100,16 @@ const cases: Record<string, EndCase> = {
       tasks: makeTasks(['submit', 'hardcopy', 'dinner', 'dishes', 'laundry']),
       ...extras,
       newUnlocks: ['lamp_mint'],
+      place: 1,
+      date: sampleDate1,
     },
     timeLeft: 48,
     submitted: true,
     winStreak: 5,
     look: { hoodie: 'hoodie_teal', poster: 'poster_space', lamp: null },
+    nights: sampleNights,
+    totals: sampleTotals,
+    bestStreak: 5,
   },
   'win-rage': {
     result: {
@@ -107,9 +137,14 @@ const cases: Record<string, EndCase> = {
       ...extras,
       excuse: 'almost',
       newExcuse: true,
+      place: 4,
+      date: sampleDate4,
     },
     timeLeft: 0,
     submitted: false,
+    nights: sampleNights,
+    totals: sampleTotals,
+    bestStreak: 3,
   },
   'lost-unfiled': {
     result: {
@@ -201,6 +236,8 @@ function Dev() {
     close: record('close'),
     act: record('act'),
     hold: record('hold'),
+    pause: record('pause'),
+    toggleMute: record('toggleMute'),
     wear: (id: UnlockId) => {
       record('wear')(id);
       const kind = UNLOCKS[id].kind;
@@ -216,6 +253,9 @@ function Dev() {
       submitted={entry.submitted}
       winStreak={entry.winStreak ?? 0}
       look={look}
+      nights={entry.nights ?? sampleNights}
+      totals={entry.totals ?? sampleTotals}
+      bestStreak={entry.bestStreak ?? 3}
       actions={actions}
     />
   );

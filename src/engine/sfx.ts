@@ -15,6 +15,9 @@ export interface Sfx {
   party(): void;
   thunder(): void;
   toggleMute(): void;
+  isMuted(): boolean;
+  /** Holds every sound where it is during a pause. */
+  freeze(on: boolean): void;
   destroy(): void;
 }
 
@@ -118,6 +121,11 @@ export function createSfx(): Sfx {
       tone('sine', 190, 90, t, 0.1, 0.9);
       hiss(420, t, 0.06, 0.8);
     }),
+    slap: () => {
+      hiss(1900, 0, 0.09, 1);
+      hiss(700, 0.02, 0.14, 0.7);
+      tone('square', 300, 120, 0, 0.09, 0.3);
+    },
     answer: () => hiss(600, 0, 0.35, 0.35),
     snack: () => notes([440, 554, 659], 0.1, 0.25, 'sine'),
     borrowed: () => notes([330, 262], 0.14, 0.25, 'square'),
@@ -155,6 +163,8 @@ export function createSfx(): Sfx {
       hiss(110, 0, 1.6, 0.9);
       tone('sine', 60, 32, 0.05, 1.4, 0.35);
     },
+    isMuted: () => muted,
+    freeze: (on) => void (on ? ctx?.suspend() : ctx?.resume()),
     toggleMute() {
       muted = !muted;
       if (out) out.gain.value = muted ? 0 : VOLUME;

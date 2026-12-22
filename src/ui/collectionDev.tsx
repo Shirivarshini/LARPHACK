@@ -56,6 +56,8 @@ function Dev() {
     close: record('close'),
     act: record('act'),
     hold: record('hold'),
+    pause: record('pause'),
+    toggleMute: record('toggleMute'),
     wear: (id: UnlockId) => {
       record('wear')(id);
       const kind = UNLOCKS[id].kind;

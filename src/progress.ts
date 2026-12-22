@@ -1,6 +1,7 @@
 // What survives from one night to the next. Kept only in this browser.
-import type { ExcuseId, GameResult, Look, UnlockId } from './types/game';
-import { gradeOf } from './ui/score';
+import { DISH_IDS } from './dishes';
+import type { DishId, ExcuseId, GameResult, Look, Night, Totals, TwistId, UnlockId } from './types/game';
+import { gradeOf, scoreOf } from './ui/score';
 
 const KEY = 'murphys-deadline:progress';
 
@@ -10,7 +11,12 @@ export interface Progress {
   excuses: ExcuseId[];
   unlocks: UnlockId[];
   look: Look;
+  nights: Night[]; // the best ones, best first
+  totals: Totals;
+  lastDish: DishId | null; // so tomorrow is something else
 }
+
+export const LIST_LENGTH = 10;
 
 export const UNLOCKS: Record<UnlockId, { kind: keyof Look; name: string; how: string }> = {
   poster_cat: { kind: 'poster', name: 'Cat poster', how: 'Survive a night' },
@@ -37,7 +43,14 @@ export const EXCUSE_IDS = Object.keys(EXCUSES) as ExcuseId[];
 
 const empty = (): Progress => ({
   winStreak: 0, bestStreak: 0, excuses: [], unlocks: [], look: { hoodie: null, poster: null, lamp: null },
+  nights: [], totals: { played: 0, survived: 0, dodged: 0, slapped: 0, cooked: 0 }, lastDish: null,
 });
+
+const count = (value: unknown) => (Number.isFinite(value) && (value as number) > 0 ? Math.floor(value as number) : 0);
+const isNight = (n: Partial<Night> | null): n is Night =>
+  !!n && Number.isFinite(n.score) && Number.isFinite(n.date) && ['S', 'A', 'B', 'C', 'F'].includes(n.grade!) &&
+  [null, 'storm', 'party'].includes(n.twist!);
+const byScore = (a: Night, b: Night) => b.score - a.score || a.date - b.date;
 
 // Storage can be blocked or hold something old. The game still works, it just forgets.
 export function readProgress(): Progress {
@@ -55,6 +68,15 @@ export function readProgress(): Progress {
       excuses: EXCUSE_IDS.filter((id) => saved.excuses?.includes(id)),
       unlocks,
       look: { hoodie: worn('hoodie'), poster: worn('poster'), lamp: worn('lamp') },
+      nights: Array.isArray(saved.nights) ? saved.nights.filter(isNight).sort(byScore).slice(0, LIST_LENGTH) : [],
+      totals: {
+        played: count(saved.totals?.played),
+        survived: count(saved.totals?.survived),
+        dodged: count(saved.totals?.dodged),
+        slapped: count(saved.totals?.slapped),
+        cooked: count(saved.totals?.cooked),
+      },
+      lastDish: DISH_IDS.find((id) => id === saved.lastDish) ?? null,
     };
   } catch {
     return empty();
@@ -71,8 +93,17 @@ export function writeProgress(progress: Progress): void {
 
 const NEW_IN_A_ROW: [number, UnlockId][] = [[1, 'poster_cat'], [3, 'poster_space'], [5, 'lamp_mint']];
 
+export interface NightFacts {
+  date: number;
+  twist: TwistId | null;
+  dish: DishId;
+  dodges: number;
+  slaps: number;
+  ate: boolean;
+}
+
 /** Adds a finished night to the progress, and returns its result with what was new about it. */
-export function finishNight(progress: Progress, result: GameResult, timeLeft: number): { progress: Progress; result: GameResult } {
+export function finishNight(progress: Progress, result: GameResult, timeLeft: number, facts: NightFacts): { progress: Progress; result: GameResult } {
   const winStreak = result.won ? progress.winStreak + 1 : 0;
   const grade = gradeOf(result, timeLeft);
   const earned = NEW_IN_A_ROW.filter(([nights]) => winStreak >= nights).map(([, id]) => id);
@@ -80,6 +111,10 @@ export function finishNight(progress: Progress, result: GameResult, timeLeft: nu
   if (grade === 'S' || grade === 'A') earned.push('hoodie_teal');
   if (result.won && grade !== 'C') earned.push('lamp_rose');
   const newUnlocks = earned.filter((id) => !progress.unlocks.includes(id));
+  const night: Night = { score: scoreOf(result, timeLeft), grade, date: facts.date, twist: facts.twist };
+  const nights = [...progress.nights, night].sort(byScore).slice(0, LIST_LENGTH);
+  const place = nights.indexOf(night) + 1 || null;
+  const { totals } = progress;
   const newExcuse = !!result.excuse && !progress.excuses.includes(result.excuse);
   return {
     progress: {
@@ -88,8 +123,17 @@ export function finishNight(progress: Progress, result: GameResult, timeLeft: nu
       bestStreak: Math.max(progress.bestStreak, winStreak),
       excuses: newExcuse ? [...progress.excuses, result.excuse!] : progress.excuses,
       unlocks: [...progress.unlocks, ...newUnlocks],
+      nights,
+      totals: {
+        played: totals.played + 1,
+        survived: totals.survived + Number(result.won),
+        dodged: totals.dodged + facts.dodges,
+        slapped: totals.slapped + facts.slaps,
+        cooked: totals.cooked + Number(facts.ate),
+      },
+      lastDish: facts.dish,
     },
-    result: { ...result, newExcuse, newUnlocks },
+    result: { ...result, newExcuse, newUnlocks, place, date: facts.date },
   };
 }
 

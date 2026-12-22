@@ -18,6 +18,10 @@ export interface Impact {
   slam(): void;
   /** Stars round his head. */
   bonk(head: Point): void;
+  /** A shake for the hand meeting the cheek. */
+  slap(): void;
+  /** Holds every effect where it is during a pause. */
+  freeze(on: boolean): void;
   /** Two disasters are coming. */
   rage(): void;
   /** The whole screen sways, for too much coffee. */
@@ -87,6 +91,22 @@ export function createImpact(canvas: HTMLCanvasElement): Impact {
     }
   }
 
+  /** A word with stars circling under it. */
+  function stars(text: string, at: Point) {
+    const calm = prefersCalm();
+    shake(4, 180);
+    const word = show('impact-bonk', [{ opacity: 0, scale: calm ? 1 : 0.4 }, { opacity: 1, scale: 1, offset: 0.15 }, { opacity: 1, scale: 1, offset: 0.7 }, { opacity: 0, scale: 1 }], { duration: 800 }, at);
+    word.textContent = text;
+    for (let i = 0; i < 5; i++) {
+      const spot = (turn: number) => {
+        const angle = (i / 5 + turn) * Math.PI * 2;
+        return `translate(-50%, -50%) translate(${Math.cos(angle) * 30}px, ${Math.sin(angle) * 10}px)`;
+      };
+      const frames = Array.from({ length: 13 }, (_, k) => ({ transform: spot(calm ? 0 : k / 9), opacity: k === 12 ? 0 : 1 }));
+      show('impact-star', frames, { duration: 1100 }, at);
+    }
+  }
+
   return {
     powerCut(breaker) {
       shake(11, 480);
@@ -115,20 +135,15 @@ export function createImpact(canvas: HTMLCanvasElement): Impact {
       stamp.textContent = 'DODGED!';
     },
     slam: () => shake(7, 240),
-    bonk(head) {
-      const calm = prefersCalm();
-      shake(4, 180);
-      const word = show('impact-bonk', [{ opacity: 0, scale: calm ? 1 : 0.4 }, { opacity: 1, scale: 1, offset: 0.15 }, { opacity: 1, offset: 0.7 }, { opacity: 0 }], { duration: 800 }, head);
-      word.textContent = 'Bonk!';
-      for (let i = 0; i < 5; i++) {
-        const spot = (turn: number) => {
-          const angle = (i / 5 + turn) * Math.PI * 2;
-          return `translate(-50%, -50%) translate(${Math.cos(angle) * 30}px, ${Math.sin(angle) * 10}px)`;
-        };
-        const frames = Array.from({ length: 13 }, (_, k) => ({ transform: spot(calm ? 0 : k / 9), opacity: k === 12 ? 0 : 1 }));
-        show('impact-star', frames, { duration: 1100 }, head);
+    slap: () => shake(9, 200), // the door close-up draws the word
+    freeze(on) {
+      for (const animation of [...layer.getAnimations({ subtree: true }), ...(shaking ? [shaking] : []), ...(swaying ? [swaying] : [])]) {
+        if (animation.playState !== (on ? 'running' : 'paused')) continue;
+        if (on) animation.pause();
+        else animation.play();
       }
     },
+    bonk: (head) => stars('Bonk!', head),
     rage() {
       shake(6, 700);
       const stamp = show('impact-stamp', [{ opacity: 0 }, { opacity: 1, offset: 0.12 }, { opacity: 1, offset: 0.75 }, { opacity: 0 }], { duration: 1500 });

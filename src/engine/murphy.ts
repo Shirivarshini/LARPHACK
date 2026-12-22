@@ -1,5 +1,5 @@
 // Murphy's own brain, used whenever the AI is missing or slow: picks the disaster that hurts most, and what to say about it.
-import type { DisasterId, GameResult } from '../types/game';
+import type { DisasterId, GameResult, VisitorId } from '../types/game';
 
 /** What Murphy can see. The AI is given the same facts. */
 export interface Habits {
@@ -82,6 +82,8 @@ export const printedLine = () => "It's just paper now. Paper gets lost.";
 const RAGES = ['Enough dodging. Have two.', 'You think this is a game? Fine. Double.', 'I was being polite before.'];
 export const rageLine = () => pick(RAGES);
 export const ignoredLine = () => 'Rude. Now you will wonder who it was.';
+export const slapLine = (who: VisitorId) =>
+  who === 'neighbour' ? 'You slapped the nice one. I could not have planned it better.' : 'Ha! He had that coming.';
 export const boredLine = () => 'You just let it happen? Fine, have it back.';
 
 /** The first line of the night. Murphy remembers how the last one went. */

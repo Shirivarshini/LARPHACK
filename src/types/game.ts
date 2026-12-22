@@ -8,6 +8,23 @@ export type RoomId = 'bedroom' | 'kitchen' | 'laundry';
 export type TaskId = 'submit' | 'hardcopy' | 'dinner' | 'dishes' | 'laundry' | 'plant' | 'cat' | 'trash';
 export type TwistId = 'storm' | 'party';
 export type VisitorId = 'neighbour' | 'flatmate';
+export type DishId = 'noodles' | 'rice' | 'toastie';
+export type IngredientId = 'noodles' | 'rice' | 'egg' | 'veggies' | 'bread' | 'cheese' | 'tomato';
+/** One finished night on the list of best nights. */
+export interface Night {
+  score: number;
+  grade: 'S' | 'A' | 'B' | 'C' | 'F';
+  date: number; // milliseconds, also tells nights apart
+  twist: TwistId | null;
+}
+/** Counted over every night ever played. */
+export interface Totals {
+  played: number;
+  survived: number;
+  dodged: number;
+  slapped: number;
+  cooked: number;
+}
 export type ExcuseId =
   | 'never_filed' | 'dead_laptop' | 'file_ate_it' | 'power_company' | 'wifi_gone' | 'overslept' | 'starving'
   | 'almost' | 'barely_started';
@@ -26,12 +43,12 @@ export type StationAction =
   | 'plug_charger' // charger
   | 'flip_breaker' // breaker
   | 'router_unplug' | 'router_plug' // router
-  | 'take_noodles' | 'take_egg' | 'take_veggies' // fridge
-  | 'add_water' | 'stove_on' | 'add_noodles' | 'eat' // stove
+  | `take_${IngredientId}` // fridge. Only tonight's ingredients can be taken
+  | 'prep' | 'stove_on' | 'add_food' | 'turn' | 'eat' // stove. prep is water, oil or butter, turn is a stir or a flip
   | 'put_in_sink' | 'scrub' // sink
   | 'water_plant' // plant
   | 'brew_coffee' | 'drink_coffee' // coffee
-  | 'answer_door' // door
+  | 'answer_door' | 'slap' // door
   | 'blink' // anywhere, to keep tired eyes open
   | 'open_tin' | 'fill_bowl' // cat
   | 'tie_bag' | 'take_bag' // bin
@@ -48,10 +65,17 @@ export interface GameResult {
   excuse: ExcuseId | null; // the card this loss is worth. null after a win
   newExcuse: boolean; // the first time this card was earned
   newUnlocks: UnlockId[]; // earned tonight
+  place: number | null; // on the list of best nights, 1 to 10
+  date: number; // finds tonight on that list
 }
 
 export interface GameState {
   phase: GamePhase;
+  paused: boolean;
+  muted: boolean;
+  nights: Night[]; // the ten best, best first
+  totals: Totals;
+  bestStreak: number;
   winStreak: number; // nights survived in a row before this one
   excuses: ExcuseId[]; // cards collected so far
   unlocks: UnlockId[];
@@ -69,7 +93,9 @@ export interface GameState {
   rage: number; // 0-1, filled by dodges. At 1 the next strike is two disasters
   twist: TwistId | null; // tonight's rule: a storm cuts power more often, a party makes sleep slower
   knock: { left: number } | null; // someone is at the door. left runs 1 to 0
-  visitor: VisitorId | null; // who it was, while the door is open
+  visitor: VisitorId | 'someone' | null; // while the door is open. 'someone' is a dark shape: slap now or find out
+  slapTime: number; // 1 to 0, how long the dark shape can still be slapped
+  slapped: boolean; // the visitor on screen got slapped
   chargerTaken: number; // 1 to 0, how long until the flatmate brings it back
   distracted: number; // 1 to 0. An ignored knock stops the writing streak from building
   prompt: { station: StationId; label: string; progress: number } | null; // progress 0-1
@@ -93,8 +119,10 @@ export interface GameState {
   };
   stamina: number; // 0-100, spent by sprinting
   tasks: { id: TaskId; label: string; hint: string; done: boolean }[]; // hint is the next step
-  groceries: { noodles: boolean; egg: boolean; veggies: boolean }; // taken from the fridge
-  cooking: { step: 'empty' | 'water' | 'boiling' | 'noodles' | 'ready'; progress: number }; // progress 0-1
+  dish: DishId; // tonight's dinner. Its steps are in src/dishes.ts
+  groceries: Record<IngredientId, boolean>; // taken from the fridge
+  /** progress 0-1. heating at 1 waits for the food. In cooking it stops at each stir or flip until `turn`. */
+  cooking: { step: 'empty' | 'prepped' | 'heating' | 'cooking' | 'ready'; progress: number; turns: number; canTurn: boolean };
   washing: { step: 'empty' | 'loaded' | 'soaped' | 'running' | 'done'; progress: number }; // progress 0-1
   dishes: { step: 'none' | 'dirty' | 'in_sink' | 'clean'; progress: number }; // progress 0-1, while scrubbing
   plant: { step: 'dry' | 'watered'; progress: number }; // progress 0-1, while pouring
@@ -108,6 +136,8 @@ export interface GameState {
 }
 
 export interface GameActions {
+  pause(on: boolean): void; // ignored unless a night is being played
+  toggleMute(): void;
   wear(item: UnlockId): void; // puts an unlocked thing on show, or takes it away again
   start(): void; // also "One more night?"
   toTitle(): void;

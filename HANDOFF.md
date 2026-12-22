@@ -41,12 +41,15 @@ Status notes for the next session. The project is built solo now; the slice plan
 - Landed (slice E): two dodges fill Murphy's `rage`, then the next strike breaks two things (`disaster` and `secondDisaster`) for 200 points. Use `isBroken(run, id)`, not `run.disaster`. The last minute has a pulse, a red clock and a creeping camera.
 - Landed (slice F): `src/progress.ts` keeps the win streak, excuse cards, unlocks and what is on show, in localStorage. Each night won in a row brings strikes 6% closer together, up to 5 nights.
 - Landed (slice G): sprinting into a wall or furniture bonks his head, and sprinting past the cat makes both jump (`src/engine/slapstick.ts`). Never while walking or on click-to-walk. Reduced motion keeps the bonk's sound and stars, without the stagger.
+- Landed (plan v4): a pause (P, Esc, or leaving the window) stops the rules, drawing, animations and sound. The night's `dish` comes from `src/dishes.ts`. At the door there is a dark shape for 1.5s that can be slapped with F (`DARK_SECONDS`, `meetVisitor` in rules.ts).
+- `src/progress.ts` also keeps the ten best nights and lifetime totals. `finishNight` records a night; giving up from the pause menu does not.
 - All slices of plan v3 are built. Next: the demo video.
 - Needs: run `npm install` after pulling.
 
 ## UI
 - Landed: title screen, HUD, end screen with score, event popups.
 - Landed: Murphy behind the house on the title screen, one arm over the bedroom wall (`src/styles/title-murphy.css`). The canvas is now see-through; his position uses the same numbers as `VIEW_W` and `VIEW_H` in `scene.ts`, so change both together.
+- Landed (plan v4): pause menu and best nights (`/nights-dev.html#pause`), fridge and stove for three dishes (`/closeups-dev.html#stove-rice-stir`), slap at the door (`#door-dark`). Anything new at the top level of `HudOverlay` is blurred while paused, except `.pause-screen`.
 - Landed (slice C): coffee close-up, eyelids and the coffee badge. Preview at `/eyes-dev.html#half` and `/closeups-dev.html#coffee-third`.
 - Landed (slice 4): `src/ui/closeups` with the laptop, breaker, charger and router. Each uses the `CloseUp` frame, and `useHold` for buttons that are held down.
 - Landed (slices 5 and 5b): stove, printer and desk surface close-ups, food bar, task list, and a "Submitted, but never filed" ending.

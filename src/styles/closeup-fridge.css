@@ -160,8 +160,8 @@
 .fridge-bg-group {
   display: flex;
   align-items: flex-end;
-  gap: clamp(6px, 1vw, 14px);
-  opacity: 0.86;
+  gap: clamp(6px, 1vw, 12px);
+  opacity: 0.72;
   pointer-events: none;
   flex-shrink: 1;
 }
@@ -173,71 +173,33 @@
 }
 
 .fridge-milk-svg {
-  width: clamp(44px, 4.8vw, 62px);
-}
-
-.fridge-jar-svg {
   width: clamp(40px, 4.4vw, 56px);
 }
 
-.fridge-foil-svg {
-  width: clamp(58px, 6.2vw, 76px);
+.fridge-jar-svg {
+  width: clamp(38px, 4.2vw, 54px);
 }
 
-.fridge-leftover {
-  position: relative;
-  width: clamp(104px, 11vw, 134px);
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  margin-bottom: 2px;
-  filter: drop-shadow(0 5px 6px rgb(24 44 64 / 0.24));
-}
-
-.fridge-leftover-lid {
-  width: 104%;
-  height: 11px;
-  border-radius: 5px 5px 2px 2px;
-  background: #8f9cad;
-  border: 2.5px solid var(--ink);
-  z-index: 2;
-}
-
-.fridge-leftover-tub {
-  width: 92%;
-  padding: clamp(8px, 1.2vh, 13px) 6px;
-  box-sizing: border-box;
-  border-radius: 0 0 9px 9px;
-  background: linear-gradient(180deg, #c6cfd9 0%, #a5b2bf 100%);
-  border: 2.5px solid var(--ink);
-  border-top: 0;
-  display: grid;
-  place-items: center;
-}
-
-.fridge-leftover-label {
-  padding: 2px 7px;
-  border-radius: 2px;
-  background: var(--paper);
-  border: 1.5px solid rgb(20 22 26 / 0.35);
-  color: var(--red);
-  font: 700 clamp(10px, 0.95vw, 12px)/1.1 var(--mono);
-  transform: rotate(-2.5deg);
-  white-space: nowrap;
-}
-
-/* Interactive ingredient slots & buttons (>= 100x100px) */
+/* Interactive & passive ingredient slots */
 .fridge-item-spot {
   display: flex;
   align-items: flex-end;
   justify-content: center;
-  min-width: 112px;
-  min-height: 100px;
+  min-width: clamp(92px, 9.6vw, 118px);
+  min-height: clamp(80px, 11.5vh, 102px);
+}
+
+.fridge-item-passive {
+  opacity: 0.56;
+  filter: saturate(0.55) brightness(0.92);
+  pointer-events: none;
+  padding: 2px 4px;
+  box-sizing: border-box;
 }
 
 .fridge-empty-spot {
   display: block;
-  width: 92px;
+  width: 84px;
   height: 10px;
   margin-bottom: 6px;
   border-radius: 50%;
@@ -246,9 +208,9 @@
 
 .fridge-item-btn {
   position: relative;
-  min-width: 112px;
-  min-height: 100px;
-  padding: 4px 8px;
+  min-width: clamp(92px, 9.6vw, 118px);
+  min-height: clamp(80px, 11.5vh, 102px);
+  padding: 4px 7px;
   box-sizing: border-box;
   border: 2.5px solid rgb(255 200 87 / 0.95);
   border-radius: 14px;
@@ -299,12 +261,16 @@
   filter: drop-shadow(0 5px 8px rgb(20 22 26 / 0.32));
 }
 
-.fridge-eggs-svg {
-  width: clamp(98px, 10.2vw, 126px);
+.fridge-eggs-svg,
+.fridge-rice-svg,
+.fridge-bread-svg,
+.fridge-cheese-svg,
+.fridge-tomato-svg {
+  width: clamp(86px, 9.2vw, 114px);
 }
 
 .fridge-veggies-svg {
-  width: clamp(102px, 10.8vw, 132px);
+  width: clamp(92px, 9.8vw, 120px);
 }
 
 .fridge-art-compact {
@@ -775,22 +741,30 @@
   }
 
   .fridge-item-spot {
-    min-width: 106px;
-    min-height: 100px;
+    min-width: 88px;
+    min-height: 82px;
   }
 
   .fridge-item-btn {
-    min-width: 106px;
-    min-height: 100px;
-    padding: 2px 6px;
+    min-width: 88px;
+    min-height: 82px;
+    padding: 2px 5px;
   }
 
-  .fridge-eggs-svg {
-    width: 100px;
+  .fridge-eggs-svg,
+  .fridge-rice-svg,
+  .fridge-bread-svg,
+  .fridge-cheese-svg,
+  .fridge-tomato-svg {
+    width: 82px;
   }
 
   .fridge-veggies-svg {
-    width: 104px;
+    width: 88px;
+  }
+
+  .fridge-packet {
+    width: 86px;
   }
 
   .fridge-list {

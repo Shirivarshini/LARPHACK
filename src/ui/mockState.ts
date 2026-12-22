@@ -5,6 +5,11 @@ const RUN_SECONDS = 150;
 
 export const titleState: GameState = {
   phase: 'title',
+  paused: false,
+  muted: false,
+  nights: [],
+  totals: { played: 0, survived: 0, dodged: 0, slapped: 0, cooked: 0 },
+  bestStreak: 0,
   winStreak: 0,
   excuses: [],
   unlocks: [],
@@ -14,6 +19,8 @@ export const titleState: GameState = {
   twist: null,
   knock: null,
   visitor: null,
+  slapTime: 0,
+  slapped: false,
   chargerTaken: 0,
   distracted: 0,
   timeLeft: RUN_SECONDS,
@@ -38,7 +45,8 @@ export const titleState: GameState = {
   eyelids: 0,
   coffee: { step: 'empty', progress: 0, cups: 0, boost: 0, wobbly: false },
   stamina: 100,
-  groceries: { noodles: false, egg: false, veggies: false },
+  dish: 'noodles',
+  groceries: { noodles: false, rice: false, egg: false, veggies: false, bread: false, cheese: false, tomato: false },
   dishes: { step: 'none', progress: 0 },
   plant: { step: 'dry', progress: 0 },
   cat: { step: 'hungry' },
@@ -50,7 +58,7 @@ export const titleState: GameState = {
     { id: 'dishes', label: 'Wash the dishes', hint: 'After dinner', done: false },
     { id: 'laundry', label: 'Do the laundry', hint: 'Load the washing machine', done: false },
   ],
-  cooking: { step: 'empty', progress: 0 },
+  cooking: { step: 'empty', progress: 0, turns: 0, canTurn: false },
   washing: { step: 'empty', progress: 0 },
   router: 'on',
   hardCopy: { step: 'locked', progress: 0 },
@@ -77,7 +85,7 @@ export const endedState: GameState = {
   clock: '11:59 PM',
   disaster: null,
   prompt: null,
-  result: { won: false, finalWork: 64, costliest: 'file_crash', workLost: 23, habit: 'save_often', tasks: titleState.tasks, ragePoints: 0, excuse: 'almost', newExcuse: true, newUnlocks: [] },
+  result: { won: false, finalWork: 64, costliest: 'file_crash', workLost: 23, habit: 'save_often', tasks: titleState.tasks, ragePoints: 0, excuse: 'almost', newExcuse: true, newUnlocks: [], place: null, date: 0 },
 };
 
 export function createMockGame(initial: GameState = titleState): GameHandle {
@@ -102,6 +110,8 @@ export function createMockGame(initial: GameState = titleState): GameHandle {
       act: () => {},
       hold: () => {},
       wear: () => {},
+      pause: () => {},
+      toggleMute: () => {},
     },
     destroy: () => listeners.clear(),
   };
