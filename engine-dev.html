@@ -1,0 +1,21 @@
+<!doctype html>
+<!-- Engine on its own, without the UI. Dev server only: http://localhost:5173/engine-dev.html -->
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Engine test page</title>
+    <style>
+      body { margin: 0; background: #10131f; }
+      canvas { display: block; width: 100vw; height: 100vh; }
+    </style>
+  </head>
+  <body>
+    <canvas id="game"></canvas>
+    <script type="module">
+      import { createGame } from '/src/engine/createGame.ts';
+      const game = createGame(document.getElementById('game'));
+      game.actions.start();
+    </script>
+  </body>
+</html>

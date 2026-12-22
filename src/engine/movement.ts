@@ -1,0 +1,46 @@
+import { FURNITURE, ROOM_D, ROOM_W } from './room';
+
+const SPEED = 2.6; // tiles per second
+const RADIUS = 0.28;
+
+export interface Player {
+  x: number;
+  y: number;
+  facing: number; // radians
+  moving: boolean;
+}
+
+export interface MoveInput {
+  up: boolean;
+  down: boolean;
+  left: boolean;
+  right: boolean;
+}
+
+export function canStand(x: number, y: number): boolean {
+  if (x < RADIUS || y < RADIUS || x > ROOM_W - RADIUS || y > ROOM_D - RADIUS) return false;
+  return !FURNITURE.some(({ footprint: f }) => {
+    if (!f) return false;
+    const dx = x - Math.max(f[0], Math.min(x, f[0] + f[2]));
+    const dy = y - Math.max(f[1], Math.min(y, f[1] + f[3]));
+    return dx * dx + dy * dy < RADIUS * RADIUS;
+  });
+}
+
+/** Moves the player in place. Keys follow the screen, so "up" is away from the camera. */
+export function movePlayer(p: Player, input: MoveInput, dt: number): void {
+  const h = Number(input.right) - Number(input.left);
+  const v = Number(input.down) - Number(input.up);
+  const dx = h + v;
+  const dy = v - h;
+  const len = Math.hypot(dx, dy);
+  p.moving = len > 0;
+  if (!p.moving) return;
+
+  p.facing = Math.atan2(dx, dy);
+  // One axis at a time, so the player slides along furniture instead of sticking.
+  const nx = p.x + (dx / len) * SPEED * dt;
+  if (canStand(nx, p.y)) p.x = nx;
+  const ny = p.y + (dy / len) * SPEED * dt;
+  if (canStand(p.x, ny)) p.y = ny;
+}

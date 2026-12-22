@@ -27,7 +27,7 @@ Work at the desk, save, Murphy strikes and taunts, run to the fix, hold E, get b
 - Murphy receives gameplay numbers only, no personal data.
 
 ## Risks
-- Isometric drawing order: fall back to angled top-down; the contract is unchanged.
+- Three.js lights and shadows may be slow on the demo laptop: lower the shadow map sizes first, then turn off the moon's shadow.
 - Slow or failed AI: rules take over after 2.5s.
 
 ## Decision log
@@ -36,4 +36,5 @@ Work at the desk, save, Murphy strikes and taunts, run to the fix, hold E, get b
 | Isometric room | Angled top-down, side-on parallax | Reads as 2.5D even when still, and keeps the scramble |
 | LLM through a small proxy, rules as fallback | Rules only; rules first | Real AI, key stays private, still works offline |
 | Power cut, Wi-Fi down, file crash | Laptop update, surprise guest | Each punishes a different habit and is fixable in one room |
-| Vite, React, TypeScript, Canvas | Game or 3D libraries | Small and fast to build in 5 hours |
+| Vite, React, TypeScript | Other stacks | Small and fast to build in 5 hours |
+| Three.js for the room (replaces plain Canvas; relaxes the "no heavy libs" rule) | Plain Canvas, Kaplay, Phaser, Babylon.js | Best look side by side, real light and shadow for the power cut, and drawing order is automatic. Adds about 136 KB gzipped |
