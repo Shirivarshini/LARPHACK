@@ -1,0 +1,30 @@
+<!doctype html>
+<!-- Lets a browser's element picker select single objects in the 3D flat. Dev server only: http://localhost:5173/edit.html -->
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Edit the flat</title>
+    <style>
+      html, body { height: 100%; margin: 0; }
+      body { background: #10131f; color: #fff; font: 14px/1.4 system-ui, sans-serif; }
+      #view { height: 100%; overflow: auto; }
+      #stage { position: relative; width: 100%; height: 100%; }
+      #stage.zoomed { width: 250%; height: 250%; }
+      canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+      .object { position: absolute; }
+      .object:hover, .object.selected { background: rgb(255 200 87 / 45%); }
+      #bar { position: fixed; top: 12px; left: 12px; z-index: 9999; }
+      #bar button { font: inherit; padding: 6px 12px; }
+      #info { margin: 8px 0 0; }
+    </style>
+  </head>
+  <body>
+    <div id="view"><div id="stage"><canvas id="room"></canvas></div></div>
+    <div id="bar">
+      <button id="zoom" type="button">Zoom in</button>
+      <p id="info">Point at an object to see its name.</p>
+    </div>
+    <script type="module" src="/src/engine/edit.ts"></script>
+  </body>
+</html>
