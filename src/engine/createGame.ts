@@ -1,7 +1,7 @@
-import type { CreateGame, GameResult, GameState, StationAction, StationId } from '../types/game';
+import type { CreateGame, GameResult, GameState, RoomId, StationAction, StationId } from '../types/game';
 import { movePlayer, walkToward } from './movement';
 import type { MoveInput, Player } from './movement';
-import { PLAYER_START } from './room';
+import { doorAt, doorToward, PLAYER_START } from './room';
 import { askMurphyAi } from './murphyAi';
 import { findPath } from './path';
 import type { Point } from './path';
@@ -26,7 +26,10 @@ const SAVE_KEY = 'KeyQ';
 const MUTE_KEY = 'KeyM';
 const CLOSE_KEY = 'Escape';
 
-const newPlayer = (): Player => ({ ...PLAYER_START, facing: Math.PI, moving: false });
+/** Somewhere to walk to by clicking. */
+type Destination = { station: StationId } | { room: RoomId };
+
+const newPlayer = (): Player => ({ room: 'bedroom', ...PLAYER_START, facing: Math.PI, moving: false });
 
 export const createGame: CreateGame = (canvas) => {
   const scene = createScene(canvas);
@@ -35,7 +38,7 @@ export const createGame: CreateGame = (canvas) => {
   const held = new Set<string>(); // physical keys, so W and ArrowUp don't cancel each other
   let pending: StationAction[] = []; // actions since the last frame
   let buttonHeld: 'write' | 'submit' | null = null; // from the UI's close-up
-  let walk: { station: StationId; route: Point[] } | null = null;
+  let walk: { to: Destination; route: Point[] } | null = null;
   let run = newRun();
   let player = newPlayer();
   let state = toState(run, 'title');
@@ -65,14 +68,20 @@ export const createGame: CreateGame = (canvas) => {
     buttonHeld = null;
     closeStation(run);
   };
-  /** Walks to an object, then opens its close-up. */
-  const goTo = (station: StationId) => {
-    const target = STATIONS.find((s) => s.id === station);
-    if (state.phase !== 'playing' || run.openStation === station || !target) return;
-    const route = findPath(player, target);
+  /** The way to a destination, or to the next door on the way there. */
+  const routeTo = (to: Destination): Point[] | null => {
+    const target = 'station' in to ? STATIONS.find((s) => s.id === to.station) : null;
+    const room = 'room' in to ? to.room : target?.room;
+    if (!room) return null;
+    const point = target?.room === player.room ? target : doorToward(player.room, room)?.at;
+    return point ? findPath(player.room, player, point) : null;
+  };
+  const goTo = (to: Destination) => {
+    if (state.phase !== 'playing' || ('station' in to && run.openStation === to.station)) return;
+    const route = routeTo(to);
     if (!route) return;
     close();
-    walk = { station, route };
+    walk = { to, route };
   };
   /** E opens whatever is in reach. Once it is open, E works it. */
   const use = () => {
@@ -85,11 +94,11 @@ export const createGame: CreateGame = (canvas) => {
   };
 
   const onClick = (e: MouseEvent) => {
-    const station = scene.pick(e.offsetX, e.offsetY);
-    if (station) goTo(station);
+    const to = scene.pick(e.offsetX, e.offsetY, player.room);
+    if (to) goTo(to);
   };
   const onPointerMove = (e: PointerEvent) => {
-    const usable = state.phase === 'playing' && scene.pick(e.offsetX, e.offsetY);
+    const usable = state.phase === 'playing' && scene.pick(e.offsetX, e.offsetY, player.room);
     canvas.style.cursor = usable ? 'pointer' : '';
   };
   canvas.addEventListener('click', onClick);
@@ -126,17 +135,31 @@ export const createGame: CreateGame = (canvas) => {
     for (const code of held) if (MOVE_KEYS[code]) input[MOVE_KEYS[code]] = true;
     if (input.up || input.down || input.left || input.right) close(); // walking away beats everything
     if (walk) {
-      const target = STATIONS.find((s) => s.id === walk?.station)!;
       if (walkToward(player, walk.route[0], dt)) walk.route.shift();
       if (!walk.route.length) {
-        walk = null;
-        player.moving = false;
-        player.facing = target.facing;
-        run.station = target.id;
-        openStation(run, target.id);
+        const { to } = walk;
+        const target = 'station' in to ? STATIONS.find((s) => s.id === to.station) : null;
+        if (target?.room === player.room) {
+          walk = null;
+          player.moving = false;
+          player.facing = target.facing;
+          run.station = target.id;
+          openStation(run, target.id);
+        }
       }
     } else {
       movePlayer(player, input, dt);
+    }
+
+    const door = doorAt(player.room, player.x, player.y);
+    if (door) {
+      player.room = door.to;
+      Object.assign(player, door.arrive);
+      if (walk) {
+        const arrived = 'room' in walk.to && walk.to.room === player.room;
+        const route = arrived ? null : routeTo(walk.to);
+        walk = route && { to: walk.to, route };
+      }
     }
 
     const keyHeld = held.has(USE_KEY) ? (run.work < 100 ? 'write' : 'submit') : null;
@@ -194,7 +217,7 @@ export const createGame: CreateGame = (canvas) => {
         reset('playing');
       },
       toTitle: () => reset('title'),
-      open: goTo,
+      open: (station) => goTo({ station }),
       close,
       act: (action) => {
         if (state.phase === 'playing') pending.push(action);

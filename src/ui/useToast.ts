@@ -9,6 +9,12 @@ export interface Toast {
 // The contract has no events, so read them from what changed between two states.
 function describe(prev: GameState, next: GameState): string | null {
   if (prev.phase !== 'playing' || next.phase !== 'playing') return null;
+  if (prev.hardCopy.step !== next.hardCopy.step) {
+    if (next.hardCopy.step === 'ready') return 'Submitted online. Now print it.';
+    if (next.hardCopy.step === 'printed') return 'Your pages are ready.';
+  }
+  if (next.hunger - prev.hunger >= 5) return 'Dinner eaten. Much better.';
+  if (prev.hunger >= 25 && next.hunger < 25) return 'You are hungry. Cook something.';
   const lost = Math.round(prev.work - next.work);
   if (lost > 0) return `Unsaved work lost: ${lost}%`;
   if (prev.disaster && !next.disaster) return 'Fixed. Back to work.';

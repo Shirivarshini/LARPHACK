@@ -18,21 +18,25 @@ const habits: Record<HabitId, string> = {
 interface Props {
   result: GameResult;
   timeLeft: number;
+  /** Handed in online, whether or not the hard copy was filed. */
+  submitted: boolean;
   actions: GameActions;
 }
 
-export function EndScreen({ result, timeLeft, actions }: Props) {
+export function EndScreen({ result, timeLeft, submitted, actions }: Props) {
   const score = scoreOf(result, timeLeft);
   const [previousBest] = useState(readBest);
   useEffect(() => {
     if (score > previousBest) writeBest(score);
   }, [score, previousBest]);
 
+  const neverFiled = !result.won && submitted;
+
   return (
     <div className="screen">
       <div className="sheet" role="dialog" aria-modal="true" aria-labelledby="end-title">
-        <p className="stamp">{result.won ? 'Submitted' : 'Missed'}</p>
-        <h2 id="end-title">{result.won ? 'You made it.' : 'The portal closed.'}</h2>
+        <p className="stamp">{result.won ? 'Handed in' : 'Missed'}</p>
+        <h2 id="end-title">{result.won ? 'You made it.' : neverFiled ? 'Submitted, but never filed.' : 'The portal closed.'}</h2>
         <p className="score">
           <strong>{score}</strong>
           <span>{score > previousBest ? 'New high score' : `High score ${previousBest}`}</span>
@@ -51,7 +55,11 @@ export function EndScreen({ result, timeLeft, actions }: Props) {
             <dd>{result.costliest ? costs[result.costliest] : 'Nothing'}</dd>
           </div>
         </dl>
-        <p>{habits[result.habit]}</p>
+        <p>
+          {neverFiled
+            ? 'They wanted a stapled copy in the drawer. Leave time to print.'
+            : habits[result.habit]}
+        </p>
         <div className="actions">
           <button type="button" autoFocus onClick={actions.start}>
             One more night?

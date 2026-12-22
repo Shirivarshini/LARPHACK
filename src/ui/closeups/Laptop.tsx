@@ -46,6 +46,14 @@ function SubmitButton({ actions, progress }: { actions: GameActions; progress: n
   );
 }
 
+function PrintPanel({ sent, onPrint }: { sent: boolean; onPrint: () => void }) {
+  return (
+    <button type="button" className="laptop-action laptop-action-write" disabled={sent} onClick={onPrint}>
+      <span className="laptop-action-label">{sent ? 'Sent to the printer' : 'Print it'}</span>
+    </button>
+  );
+}
+
 function DeadScreen() {
   return (
     <div className="laptop-screen laptop-dead" role="status">
@@ -176,6 +184,7 @@ export function Laptop({ state, actions }: CloseUpProps) {
   const unsavedRaw = Math.max(0, state.work - state.savedWork);
   const hasUnsaved = unsavedRaw > 0;
   const unsavedRounded = hasUnsaved ? Math.max(1, Math.round(unsavedRaw)) : 0;
+  const isSubmitted = state.hardCopy.step !== 'locked';
   const isReady = state.work >= 100;
   const submitProgress = state.prompt?.progress ?? 0;
 
@@ -241,9 +250,11 @@ export function Laptop({ state, actions }: CloseUpProps) {
                         : 'laptop-status laptop-status-saved'
                     }
                   >
-                    {hasUnsaved
-                      ? `Unsaved changes: ${unsavedRounded}%`
-                      : 'Saved'}
+                    {isSubmitted
+                      ? 'Submitted'
+                      : hasUnsaved
+                        ? `Unsaved changes: ${unsavedRounded}%`
+                        : 'Saved'}
                   </span>
                   <button
                     type="button"
@@ -271,7 +282,12 @@ export function Laptop({ state, actions }: CloseUpProps) {
                 </div>
 
                 <aside className="laptop-side">
-                  {!isReady ? (
+                  {isSubmitted ? (
+                    <PrintPanel
+                      sent={state.hardCopy.step !== 'ready'}
+                      onPrint={() => actions.act('print')}
+                    />
+                  ) : !isReady ? (
                     <WriteButton actions={actions} />
                   ) : state.wifiOn ? (
                     <SubmitButton actions={actions} progress={submitProgress} />

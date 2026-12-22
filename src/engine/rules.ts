@@ -1,28 +1,39 @@
 // The game's rules, with no drawing, sound or keyboard code, so they can be tested alone.
-import type { DisasterId, GameResult, GameState, StationAction, StationId } from '../types/game';
-import { boredLine, chooseDisaster, openingLine, stillMakesSense, sulkLine, warningLine } from './murphy';
+import type { DisasterId, GameResult, GameState, RoomId, StationAction, StationId } from '../types/game';
+import {
+  boredLine, chooseDisaster, openingLine, printedLine, stillMakesSense, submittedLine, sulkLine, warningLine,
+} from './murphy';
 import type { Habits, Suggestion } from './murphy';
 
-export const RUN_SECONDS = 150;
+export const RUN_SECONDS = 210;
 const START_MINUTES = 22 * 60; // 10:00 PM
 const NIGHT_MINUTES = 119; // to 11:59 PM
 
 // Work
-const WORK_RATE = 0.72; // percent per second, before the focus streak
+const WORK_RATE = 0.64; // percent per second, before the focus streak
 const STREAK_BONUS = 1; // a full streak works 2x as fast
 export const STREAK_SECONDS = 12; // time to build a full streak
 const SUBMIT_SECONDS = 4;
+const PRINT_SECONDS = 6;
 
 // Battery
 const BATTERY_START = 60;
-const BATTERY_DRAIN = 1; // per second
+const BATTERY_DRAIN = 0.8; // per second
 const CHARGE_RATE = 3; // per second, before drain
 const CHARGE_SECONDS = 20;
 const REBOOT_BATTERY = 10; // a dead laptop needs this much to turn back on
 
+// Hunger and cooking
+const HUNGER_START = 70;
+const HUNGER_DRAIN = 0.4; // per second
+const HUNGRY_AT = 25; // below this, work goes at half speed
+const MEAL = 60;
+const BOIL_SECONDS = 5;
+const NOODLE_SECONDS = 5;
+
 // Murphy
 const FIRST_STRIKE = 30; // act 1 is calm
-const LAST_STRETCH = 100; // act 3 starts here
+const LAST_STRETCH = 150; // act 3 starts here
 const STRIKE_GAP = 25;
 const LAST_STRETCH_GAP = 18;
 const CALM_SECONDS = 8; // always some peace after a disaster ends
@@ -42,12 +53,21 @@ const REACH = 0.9;
 export const POWER_BANK = { x: 7.2, y: 5.2, reach: 0.5, battery: 25 };
 
 /** Where to stand to use each object, and which way to face. */
-export const STATIONS: { id: StationId; x: number; y: number; facing: number }[] = [
-  { id: 'desk', x: 4.3, y: 1.6, facing: Math.PI },
-  { id: 'charger', x: 1.1, y: 4.95, facing: -Math.PI / 2 },
-  { id: 'breaker', x: 0.5, y: 3.95, facing: -Math.PI / 2 },
-  { id: 'router', x: 7.1, y: 1.4, facing: Math.PI },
+export const STATIONS: { id: StationId; room: RoomId; x: number; y: number; facing: number }[] = [
+  { id: 'desk', room: 'bedroom', x: 4.3, y: 1.6, facing: Math.PI },
+  { id: 'charger', room: 'bedroom', x: 1.1, y: 4.95, facing: -Math.PI / 2 },
+  { id: 'breaker', room: 'bedroom', x: 0.5, y: 3.95, facing: -Math.PI / 2 },
+  { id: 'router', room: 'bedroom', x: 7.1, y: 1.4, facing: Math.PI },
+  { id: 'printer', room: 'bedroom', x: 2.7, y: 4.4, facing: 0 },
+  { id: 'stove', room: 'kitchen', x: 4, y: 1.5, facing: Math.PI },
 ];
+
+/** Where the player is. */
+export interface Position {
+  room: RoomId;
+  x: number;
+  y: number;
+}
 
 export interface Controls {
   hold: 'write' | 'submit' | null; // what is being held down in the laptop close-up
@@ -57,7 +77,7 @@ export interface Controls {
 /** Things that just happened, for sound effects. */
 export type GameEvent =
   | 'warning' | 'strike' | 'dodge' | 'fixed'
-  | 'open' | 'save' | 'charge' | 'pickup' | 'dead' | 'win' | 'lose';
+  | 'open' | 'submit' | 'print' | 'staple' | 'cook' | 'eat' | 'save' | 'charge' | 'pickup' | 'dead' | 'win' | 'lose';
 
 /** Everything the rules track. The UI only ever sees the GameState made by toState(). */
 export interface Run {
@@ -70,10 +90,15 @@ export interface Run {
   laptopOn: boolean;
   chargeLeft: number; // seconds of charge still to come
   bankTaken: boolean;
+  hunger: number;
+  cooking: GameState['cooking'];
+  dinnerDone: boolean;
+  room: RoomId;
   station: StationId | null; // the object within reach
   openStation: StationId | null; // the close-up on screen
   router: GameState['router'];
   routerLeft: number; // seconds until the router is back
+  hardCopy: GameState['hardCopy'];
   holdTime: number; // seconds Submit has been held
   warning: { id: DisasterId; left: number } | null;
   disaster: DisasterId | null;
@@ -101,10 +126,15 @@ export const newRun = (previous: GameResult | null = null): Run => ({
   laptopOn: true,
   chargeLeft: 0,
   bankTaken: false,
+  hunger: HUNGER_START,
+  cooking: { step: 'empty', progress: 0 },
+  dinnerDone: false,
+  room: 'bedroom',
   station: null,
   openStation: null,
   router: 'on',
   routerLeft: 0,
+  hardCopy: { step: 'locked', progress: 0 },
   holdTime: 0,
   warning: null,
   disaster: null,
@@ -123,6 +153,8 @@ export const newRun = (previous: GameResult | null = null): Run => ({
 });
 
 const streakSpeed = (run: Run) => 1 + STREAK_BONUS * (run.streak / STREAK_SECONDS);
+const isSubmitted = (run: Run) => run.hardCopy.step !== 'locked';
+const isHungry = (run: Run) => run.hunger < HUNGRY_AT;
 
 function say(run: Run, text: string, seconds = LINE_SECONDS, source: 'ai' | 'rules' = 'rules') {
   run.line = { text, left: seconds, source };
@@ -139,16 +171,18 @@ export const habitsOf = (run: Run): Habits => ({
   secondsLeft: RUN_SECONDS - run.elapsed,
   secondsSinceSave: run.elapsed - run.savedAt,
   dodges: run.dodges,
+  submitted: isSubmitted(run),
 });
 
 /** True shortly before a strike, which is when to ask the AI for its idea. */
 export const strikeIsNear = (run: Run) =>
-  !run.disaster && !run.warning && run.nextStrike - run.elapsed <= ASK_AI_SECONDS;
+  !run.disaster && !run.warning && !isSubmitted(run) && run.nextStrike - run.elapsed <= ASK_AI_SECONDS;
 
-function nearestStation(x: number, y: number): StationId | null {
+function nearestStation({ room, x, y }: Position): StationId | null {
   let best: StationId | null = null;
   let bestDistance = REACH;
   for (const s of STATIONS) {
+    if (s.room !== room) continue;
     const distance = Math.hypot(s.x - x, s.y - y);
     if (distance < bestDistance) {
       best = s.id;
@@ -175,15 +209,38 @@ export function closeStation(run: Run) {
 export function mainAction(run: Run): StationAction | null {
   switch (run.openStation) {
     case 'desk':
-      return run.disaster === 'file_crash' ? 'reopen' : null;
+      if (run.disaster === 'file_crash') return 'reopen';
+      if (run.hardCopy.step === 'ready') return 'print';
+      if (run.hardCopy.step === 'carrying') return 'staple';
+      return run.hardCopy.step === 'stapled' ? 'file_copy' : null;
+    case 'printer':
+      return run.hardCopy.step === 'printed' ? 'take_pages' : null;
     case 'charger':
       return 'plug_charger';
     case 'breaker':
       return 'flip_breaker';
     case 'router':
       return run.router === 'unplugged' ? 'router_plug' : 'router_unplug';
+    case 'stove':
+      return cookingAction(run);
     default:
       return null;
+  }
+}
+
+/** The next cooking step, or null while something is still heating. */
+function cookingAction({ cooking }: Run): StationAction | null {
+  switch (cooking.step) {
+    case 'empty':
+      return 'add_water';
+    case 'water':
+      return 'stove_on';
+    case 'boiling':
+      return cooking.progress >= 1 ? 'add_noodles' : null;
+    case 'noodles':
+      return null;
+    case 'ready':
+      return 'eat';
   }
 }
 
@@ -281,6 +338,25 @@ function doAction(run: Run, action: StationAction) {
     case 'reopen':
       if (at === 'desk' && run.laptopOn && disaster === 'file_crash') endDisaster(run);
       return;
+    case 'print':
+      if (at !== 'desk' || !run.laptopOn || run.hardCopy.step !== 'ready') return;
+      run.hardCopy = { step: 'printing', progress: 0 };
+      run.events.push('print');
+      return;
+    case 'take_pages':
+      if (at === 'printer' && run.hardCopy.step === 'printed') run.hardCopy.step = 'carrying';
+      return;
+    case 'staple':
+      if (at !== 'desk' || run.hardCopy.step !== 'carrying') return;
+      run.hardCopy.step = 'stapled';
+      run.events.push('staple');
+      return;
+    case 'file_copy':
+      if (at !== 'desk' || run.hardCopy.step !== 'stapled') return;
+      run.hardCopy.step = 'filed';
+      run.won = true;
+      run.events.push('win');
+      return;
     case 'plug_charger':
       if (at !== 'charger' || disaster === 'power_cut' || run.chargeLeft > 0) return;
       run.chargeLeft = CHARGE_SECONDS;
@@ -297,44 +373,106 @@ function doAction(run: Run, action: StationAction) {
       run.router = 'restarting';
       run.routerLeft = ROUTER_RESTART;
       return;
+    case 'add_water':
+    case 'stove_on':
+    case 'add_noodles':
+    case 'eat':
+      if (at !== 'stove' || cookingAction(run) !== action) return;
+      if (action === 'eat') {
+        run.cooking = { step: 'empty', progress: 0 };
+        run.hunger = Math.min(100, run.hunger + MEAL);
+        run.dinnerDone = true;
+        run.events.push('eat');
+        return;
+      }
+      run.cooking = {
+        step: action === 'add_water' ? 'water' : action === 'stove_on' ? 'boiling' : 'noodles',
+        progress: 0,
+      };
+      run.events.push('cook');
+      return;
   }
 }
 
+function stepKitchen(run: Run, dt: number) {
+  run.hunger = Math.max(0, run.hunger - HUNGER_DRAIN * dt);
+  const { cooking } = run;
+  if (cooking.step === 'boiling' && cooking.progress < 1) {
+    cooking.progress = Math.min(1, cooking.progress + dt / BOIL_SECONDS);
+    if (cooking.progress === 1) run.events.push('cook');
+  } else if (cooking.step === 'noodles') {
+    cooking.progress = Math.min(1, cooking.progress + dt / NOODLE_SECONDS);
+    if (cooking.progress === 1) {
+      run.cooking = { step: 'ready', progress: 1 };
+      run.events.push('cook');
+    }
+  }
+}
+
+/** The work is in, so nothing that threatens it matters any more. */
+function submit(run: Run) {
+  run.savedWork = run.work;
+  run.hardCopy = { step: 'ready', progress: 0 };
+  run.suggestion = null;
+  if (run.warning && run.warning.id !== 'power_cut') run.warning = null;
+  run.events.push('submit');
+  say(run, submittedLine(), LINE_SECONDS + 1);
+}
+
+/** A power cut pauses the printer. The laptop isn't needed once it has started. */
+function stepPrinter(run: Run, dt: number) {
+  if (run.hardCopy.step !== 'printing' || run.disaster === 'power_cut') return;
+  run.hardCopy.progress = Math.min(1, run.hardCopy.progress + dt / PRINT_SECONDS);
+  if (run.hardCopy.progress < 1) return;
+  run.hardCopy.step = 'printed';
+  run.warning = null;
+  run.nextStrike = Infinity; // nothing Murphy breaks can hurt paper
+  run.events.push('fixed');
+  say(run, printedLine());
+}
+
 /** Moves the run forward by dt seconds, in place. */
-export function stepRun(run: Run, player: { x: number; y: number }, controls: Controls, dt: number): void {
+export function stepRun(run: Run, player: Position, controls: Controls, dt: number): void {
   if (run.won !== null) return;
   run.elapsed += dt;
 
-  run.station = nearestStation(player.x, player.y);
+  run.room = player.room;
+  run.station = nearestStation(player);
   if (run.openStation && run.openStation !== run.station) closeStation(run);
 
   // Actions come first, so saving at the last moment still beats a crash.
   for (const action of controls.actions) doAction(run, action);
+  if (run.won !== null) return;
 
-  if (!run.bankTaken && Math.hypot(POWER_BANK.x - player.x, POWER_BANK.y - player.y) < POWER_BANK.reach) {
+  const nearBank =
+    player.room === 'bedroom' &&
+    Math.hypot(POWER_BANK.x - player.x, POWER_BANK.y - player.y) < POWER_BANK.reach;
+  if (nearBank && !run.bankTaken) {
     run.bankTaken = true;
     run.battery += POWER_BANK.battery;
     run.events.push('pickup');
   }
   if (run.router === 'restarting' && (run.routerLeft -= dt) <= 0) endDisaster(run);
   stepBattery(run, dt);
+  stepKitchen(run, dt);
   stepMurphy(run, dt);
+  stepPrinter(run, dt);
 
   const canType = run.openStation === 'desk' && run.laptopOn && run.disaster !== 'file_crash';
   run.working = canType && controls.hold === 'write' && run.work < 100;
   if (run.working) {
-    run.work = Math.min(100, run.work + WORK_RATE * streakSpeed(run) * dt);
+    run.work = Math.min(100, run.work + WORK_RATE * streakSpeed(run) * (isHungry(run) ? 0.5 : 1) * dt);
     run.streak = Math.min(STREAK_SECONDS, run.streak + dt);
   } else {
     run.streak = 0;
   }
 
-  const submitting = canType && controls.hold === 'submit' && run.work >= 100 && run.disaster !== 'wifi_down';
+  const submitting =
+    canType && !isSubmitted(run) && controls.hold === 'submit' && run.work >= 100 && run.disaster !== 'wifi_down';
   run.holdTime = submitting ? run.holdTime + dt : 0; // letting go starts it again
   if (run.holdTime >= SUBMIT_SECONDS) {
-    run.won = true;
-    run.events.push('win');
-    return;
+    run.holdTime = 0;
+    submit(run);
   }
 
   if (run.elapsed >= RUN_SECONDS) {
@@ -354,16 +492,31 @@ function promptFor(run: Run): GameState['prompt'] {
   }
   switch (station) {
     case 'desk': {
+      const { step } = run.hardCopy;
+      if (step === 'carrying') return say(isOpen ? 'Press E to staple the pages' : 'Press E to use the stapler');
+      if (step === 'stapled') return say(isOpen ? 'Press E to put it in the drawer' : 'Press E to open the drawer');
+      if (step === 'printing' || step === 'printed') return say('Your pages are at the printer');
       if (!run.laptopOn) return say('Laptop is dead. Charge it');
       if (!isOpen) return say('Press E to use the laptop');
       if (disaster === 'file_crash') return say('Press E to reopen the file');
+      if (step === 'ready') return say('Press E to print it');
       if (run.work >= 100) {
         if (disaster === 'wifi_down') return say('No Wi-Fi. Fix the router');
         return say('Hold E to submit', run.holdTime / SUBMIT_SECONDS);
       }
+      if (isHungry(run)) return say('Hold E to work slowly. You need food', run.work / 100);
       const speed = streakSpeed(run);
       if (speed < 1.1) return say('Hold E to work, Q to save', run.work / 100);
       return say(`Hold E to keep focus x${speed.toFixed(1)}. Q saves but breaks it`, run.work / 100);
+    }
+    case 'printer': {
+      const { step, progress } = run.hardCopy;
+      if (step === 'printing') {
+        return disaster === 'power_cut' ? say('No power. Fix the breaker', progress) : say('Printing', progress);
+      }
+      if (step === 'printed') return say(isOpen ? 'Press E to take the pages' : 'Press E to get your pages');
+      if (!isOpen) return say('Press E to look at the printer');
+      return say(step === 'ready' ? 'Print from the laptop first' : 'Nothing to print');
     }
     case 'charger':
       if (disaster === 'power_cut') return say('No power. Fix the breaker');
@@ -377,6 +530,19 @@ function promptFor(run: Run): GameState['prompt'] {
       if (run.router === 'unplugged') return say('Press E to plug it back in');
       if (run.router === 'restarting') return say('Restarting', 1 - run.routerLeft / ROUTER_RESTART);
       return say(disaster === 'wifi_down' ? 'Press E to unplug it' : 'The Wi-Fi is fine');
+    case 'stove': {
+      const { step, progress } = run.cooking;
+      if (step === 'boiling' && progress < 1) return say('Heating the water', progress);
+      if (step === 'noodles') return say('Noodles are cooking', progress);
+      if (!isOpen) return say(step === 'ready' ? 'Press E to get your dinner' : 'Press E to cook');
+      const next = {
+        empty: 'Press E to add water',
+        water: 'Press E to turn on the stove',
+        boiling: 'Press E to add the noodles',
+        ready: 'Press E to eat',
+      }[step];
+      return say(next);
+    }
     default:
       return null;
   }
@@ -398,6 +564,16 @@ function clockText(elapsed: number): string {
   return `${Math.floor(minutes / 60) - 12}:${String(minutes % 60).padStart(2, '0')} PM`;
 }
 
+const HARD_COPY_LABELS: Record<GameState['hardCopy']['step'], string> = {
+  locked: 'Hand in a hard copy',
+  ready: 'Print it from the laptop',
+  printing: 'Collect it from the printer',
+  printed: 'Collect it from the printer',
+  carrying: 'Staple it at the desk',
+  stapled: 'Put it in the desk drawer',
+  filed: 'Hand in a hard copy',
+};
+
 export function toState(run: Run, phase: GameState['phase']): GameState {
   const playing = phase === 'playing';
   return {
@@ -417,12 +593,18 @@ export function toState(run: Run, phase: GameState['phase']): GameState {
 
     openStation: playing ? run.openStation : null,
     router: run.router,
+    hardCopy: { ...run.hardCopy },
 
-    // Contract v2 stand-ins. Slices 5 and 6 replace these with real values.
-    room: 'bedroom',
-    hunger: 100,
-    tasks: [{ id: 'submit', label: 'Submit the assignment', done: run.won === true }],
-    cooking: { step: 'empty', progress: 0 },
+    room: run.room,
+    hunger: run.hunger,
+    cooking: { ...run.cooking },
+    tasks: [
+      { id: 'submit', label: 'Submit the assignment', done: isSubmitted(run) },
+      { id: 'hardcopy', label: HARD_COPY_LABELS[run.hardCopy.step], done: run.hardCopy.step === 'filed' },
+      { id: 'dinner', label: 'Eat dinner', done: run.dinnerDone },
+    ],
+
+    // Contract v2 stand-in. Slice 6 replaces it with real values.
     washing: { step: 'empty', progress: 0 },
   };
 }

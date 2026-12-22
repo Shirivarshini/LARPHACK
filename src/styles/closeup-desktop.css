@@ -1,0 +1,591 @@
+/* Desk close-up. Every class starts with desktop- */
+
+.desktop-scene {
+  width: 100%;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: clamp(8px, 1.8vh, 16px);
+}
+
+.desktop-stage-wrap {
+  flex: 1;
+  min-height: 0;
+  width: 100%;
+  container-type: size;
+  display: grid;
+  place-items: center;
+}
+
+.desktop-board {
+  position: relative;
+  width: min(100cqw, 960px, calc(100cqh * 16 / 9));
+  aspect-ratio: 16 / 9;
+  border-radius: 18px;
+  border: 2.5px solid #14161a;
+  background: #2b1f18;
+  box-shadow:
+    0 24px 48px rgb(6 9 18 / 0.65),
+    inset 0 2px 0 rgb(255 218 158 / 0.16);
+  overflow: hidden;
+}
+
+/* Warm late-night wooden desk top seen from slightly above */
+.desktop-wood {
+  position: absolute;
+  inset: 0;
+  background:
+    radial-gradient(ellipse 66% 58% at 46% 14%, rgb(255 200 87 / 0.24), transparent 64%),
+    radial-gradient(circle at 86% 86%, rgb(14 19 34 / 0.52), transparent 54%),
+    repeating-linear-gradient(
+      90deg,
+      rgb(255 224 176 / 0.035) 0 2px,
+      transparent 2px 26px,
+      rgb(16 10 8 / 0.08) 26px 29px,
+      transparent 29px 64px
+    ),
+    linear-gradient(180deg, #5d402c 0%, #4b3222 52%, #3a261a 86%, #281a12 100%);
+  pointer-events: none;
+}
+
+.desktop-wood::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 16%;
+  background: linear-gradient(180deg, #271a12 0%, #171216 100%);
+  border-top: 3px solid #14161a;
+  box-shadow: inset 0 6px 14px rgb(0 0 0 / 0.55);
+}
+
+/* Subtle decorative pen resting at top-right */
+.desktop-pen {
+  position: absolute;
+  top: 9%;
+  right: 7%;
+  width: 13%;
+  height: 2.2%;
+  border-radius: 99px;
+  background: linear-gradient(90deg, #1b2234 0%, #2a344d 72%, #d8a64a 72%, #d8a64a 86%, #1b2234 86%);
+  border: 1.5px solid #14161a;
+  transform: rotate(14deg);
+  box-shadow: 0 5px 8px rgb(8 10 18 / 0.45);
+  pointer-events: none;
+}
+
+/* Paper checklist taped to the desk */
+.desktop-checklist {
+  position: absolute;
+  top: 7%;
+  left: 4.5%;
+  width: clamp(128px, 18.5%, 176px);
+  padding: clamp(10px, 2.2%, 15px) clamp(12px, 2.4%, 18px);
+  box-sizing: border-box;
+  border-radius: 4px;
+  background:
+    repeating-linear-gradient(
+      180deg,
+      transparent 0 23px,
+      rgb(20 22 26 / 0.08) 23px 24px
+    ),
+    var(--paper);
+  color: var(--ink);
+  transform: rotate(-2.5deg);
+  box-shadow:
+    0 12px 22px rgb(8 10 18 / 0.46),
+    inset 0 0 0 1px rgb(20 22 26 / 0.14);
+  z-index: 2;
+}
+
+.desktop-tape {
+  position: absolute;
+  top: -8px;
+  left: 50%;
+  translate: -50% 0;
+  width: 48px;
+  height: 15px;
+  border-radius: 2px;
+  background: rgb(255 200 87 / 0.72);
+  box-shadow: 0 2px 4px rgb(6 8 14 / 0.25);
+}
+
+.desktop-checklist-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  gap: clamp(6px, 1.4vh, 10px);
+}
+
+.desktop-check {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font: 600 clamp(13px, 1.45vw, 15px)/1.2 'Segoe UI', system-ui, sans-serif;
+  color: rgb(20 22 26 / 0.65);
+}
+
+.desktop-check-box {
+  flex: none;
+  width: 18px;
+  height: 18px;
+  border-radius: 4px;
+  border: 2px solid rgb(20 22 26 / 0.45);
+  background: rgb(255 255 255 / 0.6);
+  display: grid;
+  place-items: center;
+}
+
+.desktop-check-current {
+  color: var(--ink);
+  font-weight: 700;
+}
+
+.desktop-check-current .desktop-check-box {
+  border-color: var(--red);
+  background: rgb(255 200 87 / 0.55);
+}
+
+.desktop-check-done {
+  color: rgb(20 22 26 / 0.5);
+}
+
+.desktop-check-done .desktop-check-text {
+  text-decoration: line-through;
+  text-decoration-thickness: 2px;
+}
+
+.desktop-check-done .desktop-check-box {
+  border-color: #1f7a44;
+  background: #1f7a44;
+}
+
+.desktop-check-tick {
+  width: 13px;
+  height: 13px;
+  fill: none;
+  stroke: var(--paper);
+  stroke-width: 2.6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+/* Shared interactive button baseline (guaranteed >= 100x90px) */
+.desktop-target {
+  min-width: 104px;
+  min-height: 92px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  cursor: default;
+  box-sizing: border-box;
+}
+
+.desktop-target:focus-visible {
+  outline: 3px solid var(--amber);
+  outline-offset: 4px;
+}
+
+.desktop-action-tag {
+  display: inline-block;
+  padding: 3px 11px;
+  border-radius: 99px;
+  background: var(--amber);
+  color: var(--ink);
+  font: 700 clamp(11px, 1.25vw, 13px)/1.2 'Segoe UI', system-ui, sans-serif;
+  white-space: nowrap;
+  box-shadow: 0 4px 10px rgb(6 8 14 / 0.5);
+}
+
+/* Chunky red stapler */
+.desktop-stapler {
+  position: absolute;
+  right: 6.5%;
+  top: 23%;
+  width: 23%;
+  height: 31%;
+  border-radius: 18px;
+  border: 2.5px solid transparent;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  padding: 6px;
+  z-index: 3;
+  transition:
+    transform 0.14s ease,
+    border-color 0.2s ease,
+    background-color 0.2s ease,
+    box-shadow 0.2s ease;
+}
+
+.desktop-stapler.desktop-active {
+  cursor: pointer;
+  border-color: rgb(255 200 87 / 0.92);
+  background: rgb(255 200 87 / 0.14);
+  animation: desktop-glow-pulse 1.7s ease-in-out infinite;
+}
+
+.desktop-stapler.desktop-active:hover {
+  background: rgb(255 200 87 / 0.24);
+  border-color: var(--amber);
+  transform: translateY(-2px) scale(1.03);
+}
+
+.desktop-stapler.desktop-active:active {
+  transform: translateY(3px) scale(0.96);
+}
+
+.desktop-stapler.desktop-idle {
+  opacity: 0.78;
+}
+
+.desktop-stapler-svg {
+  width: 92%;
+  max-width: 174px;
+  height: auto;
+  display: block;
+  pointer-events: none;
+}
+
+.desktop-stapler-arm {
+  transform-box: fill-box;
+  transform-origin: 84% 72%;
+  transition: transform 0.08s ease;
+}
+
+.desktop-stapler.desktop-active:active .desktop-stapler-arm {
+  transform: translateY(6px) rotate(-6deg);
+}
+
+/* Wide desk drawer along the bottom */
+.desktop-drawer {
+  position: absolute;
+  left: 50%;
+  bottom: 0;
+  translate: -50% 0;
+  width: 56%;
+  border-radius: 12px 12px 0 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  z-index: 2;
+  transition:
+    height 0.24s cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 0.2s ease,
+    transform 0.16s ease;
+}
+
+.desktop-drawer-shut {
+  height: max(92px, 19%);
+  padding-top: 38px;
+}
+
+.desktop-drawer-open {
+  height: max(108px, 31%);
+  cursor: pointer;
+  box-shadow:
+    0 -8px 28px rgb(255 200 87 / 0.32),
+    0 0 0 3px rgb(255 200 87 / 0.9);
+  animation: desktop-drawer-pulse 1.7s ease-in-out infinite;
+}
+
+.desktop-drawer-open:hover {
+  box-shadow:
+    0 -10px 32px rgb(255 200 87 / 0.5),
+    0 0 0 4px var(--amber);
+}
+
+.desktop-drawer-open:active {
+  transform: translateY(2px);
+}
+
+.desktop-drawer-hot {
+  box-shadow:
+    0 -12px 36px rgb(255 200 87 / 0.72),
+    0 0 0 5px var(--amber);
+  transform: scale(1.02);
+}
+
+.desktop-drawer-cavity {
+  position: relative;
+  flex: 1;
+  width: 100%;
+  border-radius: 10px 10px 0 0;
+  background: linear-gradient(180deg, #171a26 0%, #232738 45%, #32241c 100%);
+  border: 3px solid #14161a;
+  border-bottom: 0;
+  box-shadow: inset 0 12px 22px rgb(6 8 16 / 0.78);
+  display: grid;
+  place-items: center;
+  padding: 6px 14px;
+  box-sizing: border-box;
+  overflow: hidden;
+}
+
+.desktop-drawer-shut .desktop-drawer-cavity {
+  height: 0;
+  flex: 0 0 0;
+  padding: 0;
+  border: 0;
+}
+
+.desktop-drawer-slot {
+  width: 78%;
+  height: 76%;
+  border-radius: 6px;
+  border: 2px dashed rgb(255 200 87 / 0.65);
+  background: rgb(255 200 87 / 0.1);
+  display: grid;
+  place-items: center;
+  transition: background-color 0.15s ease, border-color 0.15s ease;
+}
+
+.desktop-drawer-hot .desktop-drawer-slot {
+  background: rgb(255 200 87 / 0.28);
+  border-color: var(--amber);
+}
+
+.desktop-drawer-hint {
+  padding: 3px 12px;
+  border-radius: 99px;
+  background: var(--amber);
+  color: var(--ink);
+  font: 700 clamp(11px, 1.3vw, 13px)/1.2 'Segoe UI', system-ui, sans-serif;
+  box-shadow: 0 3px 8px rgb(6 8 14 / 0.45);
+}
+
+.desktop-drawer-front {
+  width: 100%;
+  height: clamp(44px, 9.5cqh, 56px);
+  border-radius: 4px 4px 0 0;
+  background: linear-gradient(180deg, #694832 0%, #503524 45%, #3c271a 100%);
+  border: 3px solid #14161a;
+  border-bottom: 0;
+  box-shadow:
+    inset 0 2px 0 rgb(255 222 173 / 0.25),
+    0 -4px 12px rgb(6 8 14 / 0.55);
+  display: grid;
+  place-items: center;
+  box-sizing: border-box;
+}
+
+.desktop-drawer-handle {
+  width: clamp(78px, 24%, 124px);
+  height: 12px;
+  border-radius: 99px;
+  background: linear-gradient(180deg, #d7b269 0%, #9b7635 100%);
+  border: 2.5px solid #14161a;
+  box-shadow: 0 4px 8px rgb(6 8 14 / 0.55);
+}
+
+/* Three printed pages in the middle */
+.desktop-pages {
+  position: absolute;
+  translate: -50% -50%;
+  width: 24%;
+  aspect-ratio: 3 / 3.7;
+  border-radius: 8px;
+  z-index: 4;
+  touch-action: none;
+  transition: transform 0.16s ease, filter 0.16s ease;
+}
+
+.desktop-pages-ready {
+  cursor: grab;
+  filter: drop-shadow(0 12px 18px rgb(6 8 14 / 0.52));
+}
+
+.desktop-pages-ready:hover {
+  transform: translateY(-3px) scale(1.03);
+  filter:
+    drop-shadow(0 0 14px rgb(255 200 87 / 0.55))
+    drop-shadow(0 16px 22px rgb(6 8 14 / 0.58));
+}
+
+.desktop-pages-dragging {
+  cursor: grabbing;
+  z-index: 6;
+  transform: scale(1.06) rotate(-2deg);
+  filter: drop-shadow(0 24px 30px rgb(6 8 14 / 0.68));
+  transition: filter 0.12s ease;
+}
+
+.desktop-sheet {
+  position: absolute;
+  inset: 0;
+  border-radius: 4px;
+  background: var(--paper);
+  border: 2.5px solid var(--ink);
+  box-sizing: border-box;
+  pointer-events: none;
+  transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.desktop-sheet-back {
+  background: #dfd8c8;
+  box-shadow: 0 10px 18px rgb(8 10 18 / 0.45);
+}
+
+.desktop-sheet-mid {
+  background: #eae4d5;
+  box-shadow: 0 8px 14px rgb(8 10 18 / 0.35);
+}
+
+.desktop-sheet-top {
+  padding: clamp(10px, 8%, 20px) clamp(10px, 9%, 20px) clamp(8px, 6%, 14px);
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  text-align: left;
+  color: var(--ink);
+  box-shadow: 0 8px 16px rgb(8 10 18 / 0.35);
+}
+
+/* Messy loose sheets in 'carrying' */
+.desktop-pages-messy .desktop-sheet-back {
+  transform: translate(-12px, 8px) rotate(-8deg);
+}
+
+.desktop-pages-messy .desktop-sheet-mid {
+  transform: translate(11px, -5px) rotate(6deg);
+}
+
+.desktop-pages-messy .desktop-sheet-top {
+  transform: rotate(-1.5deg);
+}
+
+/* Neat aligned stack in 'stapled' */
+.desktop-pages-neat .desktop-sheet-back {
+  transform: translate(-3px, 4px) rotate(-1deg);
+}
+
+.desktop-pages-neat .desktop-sheet-mid {
+  transform: translate(2px, 2px) rotate(0.6deg);
+}
+
+.desktop-pages-neat .desktop-sheet-top {
+  transform: rotate(0deg);
+}
+
+/* Silver staple in top-left corner */
+.desktop-staple {
+  position: absolute;
+  top: 7%;
+  left: 7%;
+  width: 22px;
+  height: 5px;
+  border-radius: 2px;
+  background: linear-gradient(180deg, #f5f8fc 0%, #9ca7ba 60%, #6c778a 100%);
+  border: 1.5px solid #2b313d;
+  transform: rotate(-36deg);
+  box-shadow: 0 2px 3px rgb(20 22 26 / 0.4);
+}
+
+.desktop-page-kicker {
+  margin-top: 8%;
+  font: 700 clamp(8px, 0.9vw, 10px)/1 var(--mono);
+  color: var(--red);
+  letter-spacing: 0.04em;
+}
+
+.desktop-page-title {
+  margin-top: 5%;
+  font: 700 clamp(11px, 1.35vw, 16px)/1.18 Georgia, serif;
+  color: var(--ink);
+}
+
+.desktop-page-rule {
+  width: 48%;
+  height: 3px;
+  margin-top: 7%;
+  border-radius: 2px;
+  background: var(--red);
+}
+
+.desktop-page-lines {
+  width: 100%;
+  margin-top: 9%;
+  display: grid;
+  gap: clamp(5px, 1.1cqh, 8px);
+}
+
+.desktop-page-line {
+  display: block;
+  width: 100%;
+  height: 4px;
+  border-radius: 2px;
+  background: rgb(20 22 26 / 0.16);
+}
+
+.desktop-page-line-short {
+  width: 72%;
+}
+
+.desktop-page-line-med {
+  width: 86%;
+}
+
+.desktop-page-footer {
+  margin-top: auto;
+  align-self: flex-end;
+  font: 600 clamp(8px, 0.9vw, 10px)/1 var(--mono);
+  color: rgb(20 22 26 / 0.5);
+}
+
+/* Status line below board */
+.desktop-status {
+  margin: 0;
+  padding: clamp(7px, 1.2vh, 11px) clamp(16px, 2vw, 24px);
+  border-radius: 8px;
+  background: rgb(20 22 26 / 0.88);
+  border: 2px solid rgb(243 239 228 / 0.16);
+  color: var(--paper);
+  font: 600 clamp(14px, 1.5vw, 17px)/1.3 'Segoe UI', system-ui, sans-serif;
+  text-align: center;
+  box-shadow: 0 8px 20px rgb(6 8 14 / 0.45);
+}
+
+.desktop-status-active {
+  border-color: rgb(255 200 87 / 0.65);
+  color: var(--amber);
+}
+
+@keyframes desktop-glow-pulse {
+  0%, 100% {
+    box-shadow: 0 0 0 3px rgb(255 200 87 / 0.2), 0 0 18px rgb(255 200 87 / 0.28);
+  }
+  50% {
+    box-shadow: 0 0 0 8px rgb(255 200 87 / 0.34), 0 0 28px rgb(255 200 87 / 0.5);
+  }
+}
+
+@keyframes desktop-drawer-pulse {
+  0%, 100% {
+    box-shadow: 0 -8px 24px rgb(255 200 87 / 0.26), 0 0 0 3px rgb(255 200 87 / 0.85);
+  }
+  50% {
+    box-shadow: 0 -12px 34px rgb(255 200 87 / 0.48), 0 0 0 5px var(--amber);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .desktop-stapler.desktop-active,
+  .desktop-drawer-open {
+    animation: none;
+  }
+
+  .desktop-stapler,
+  .desktop-stapler-arm,
+  .desktop-drawer,
+  .desktop-drawer-slot,
+  .desktop-pages,
+  .desktop-sheet {
+    transition: none;
+  }
+}

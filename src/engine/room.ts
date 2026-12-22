@@ -1,9 +1,9 @@
-import type { StationId } from '../types/game';
+import type { RoomId, StationId } from '../types/game';
 
-// Room layout. x runs along the back wall, y comes toward the camera, z is up. Units are tiles.
+// Room layouts. In every room x runs along the back wall, y comes toward the camera, z is up. Units are tiles.
 
 export type Rgb = [number, number, number];
-export type Glow = 'lamp' | 'laptop' | 'router' | 'charger';
+export type Glow = 'lamp' | 'laptop' | 'router' | 'charger' | 'flame' | 'printer';
 /** [x, y, z, width, depth, height, colour, glow] */
 export type Box = [number, number, number, number, number, number, Rgb, Glow?];
 /** Floor area the player can't enter: [x, y, width, depth] */
@@ -13,7 +13,6 @@ export const ROOM_W = 8;
 export const ROOM_D = 6;
 export const WALL_H = 3;
 export const PLAYER_START = { x: 4.3, y: 2 };
-export const LAMP_POS = { x: 5.12, y: 0.95, z: 1.75 };
 export const LAPTOP_POS = { x: 4.3, y: 0.95, z: 1.3 };
 export const WINDOW = { x0: 3.1, x1: 5.5, z0: 1.55, z1: 2.75 };
 
@@ -22,9 +21,16 @@ const DARK_WOOD: Rgb = [122, 80, 50];
 const METAL: Rgb = [60, 60, 70];
 const BLACK: Rgb = [40, 44, 54];
 const GREEN: Rgb = [110, 255, 150];
+const CREAM: Rgb = [232, 226, 212];
 
 /** Objects with a `station` can be clicked. */
-export const FURNITURE: { station?: StationId; footprint: Footprint | null; boxes: Box[] }[] = [
+export interface Furniture {
+  station?: StationId;
+  footprint: Footprint | null;
+  boxes: Box[];
+}
+
+const BEDROOM: Furniture[] = [
   {
     // Bed
     footprint: [0.2, 0.3, 2, 3],
@@ -82,9 +88,144 @@ export const FURNITURE: { station?: StationId; footprint: Footprint | null; boxe
     ],
   },
   {
+    // Printer on a low cabinet
+    station: 'printer',
+    footprint: [2.2, 4.75, 1, 0.75],
+    boxes: [
+      [2.2, 4.75, 0, 1, 0.75, 0.5, [92, 112, 124]],
+      [2.27, 4.85, 0.5, 0.86, 0.55, 0.3, CREAM],
+      [2.35, 4.8, 0.72, 0.7, 0.12, 0.3, [70, 76, 90]],
+      [2.32, 5.36, 0.53, 0.76, 0.12, 0.05, [70, 76, 90]],
+      [2.95, 5.39, 0.68, 0.08, 0.02, 0.06, GREEN, 'printer'],
+    ],
+  },
+  {
     // Breaker, mounted on the left wall
     station: 'breaker',
     footprint: null,
     boxes: [[0, 3.7, 1.3, 0.12, 0.5, 0.7, [148, 156, 164]]],
   },
 ];
+
+const COUNTER: Rgb = [70, 84, 96];
+const CABINET: Rgb = [196, 122, 78];
+const STEEL: Rgb = [176, 184, 190];
+
+const KITCHEN: Furniture[] = [
+  {
+    // Counter with a sink, and cabinets above
+    footprint: [1.2, 0.2, 4.8, 0.9],
+    boxes: [
+      [1.2, 0.2, 0, 4.8, 0.86, 0.84, CABINET],
+      [1.15, 0.2, 0.84, 4.9, 0.92, 0.08, COUNTER],
+      [1.7, 0.35, 0.9, 1, 0.55, 0.04, STEEL],
+      [2.15, 0.24, 0.92, 0.07, 0.07, 0.36, STEEL],
+      [2.15, 0.24, 1.24, 0.07, 0.3, 0.06, STEEL],
+      [1.2, 0, 1.95, 1.9, 0.42, 0.75, CABINET],
+      [4.9, 0, 1.95, 1.1, 0.42, 0.75, CABINET],
+      [5.2, 0.4, 0.92, 0.22, 0.22, 0.3, [224, 150, 90]],
+      [5.5, 0.4, 0.92, 0.22, 0.22, 0.22, [84, 140, 126]],
+    ],
+  },
+  {
+    // Gas stove with a pot
+    station: 'stove',
+    footprint: null,
+    boxes: [
+      [3.35, 0.28, 0.92, 1.3, 0.74, 0.12, BLACK],
+      [3.5, 1, 0.94, 0.12, 0.04, 0.08, STEEL],
+      [4.36, 1, 0.94, 0.12, 0.04, 0.08, STEEL],
+      [3.48, 0.44, 1.04, 0.42, 0.42, 0.05, METAL],
+      [4.12, 0.44, 1.04, 0.42, 0.42, 0.05, METAL],
+      [3.54, 0.5, 1.09, 0.3, 0.3, 0.05, [70, 140, 255], 'flame'],
+      [3.46, 0.42, 1.14, 0.46, 0.46, 0.3, STEEL],
+      [3.32, 0.6, 1.36, 0.74, 0.08, 0.05, BLACK],
+      // Chimney hood
+      [3.4, 0, 2.1, 1.2, 0.6, 0.2, STEEL],
+      [3.8, 0, 2.3, 0.4, 0.34, 0.7, STEEL],
+    ],
+  },
+  {
+    // Fridge
+    footprint: [6.5, 0.2, 1.1, 0.95],
+    boxes: [
+      [6.5, 0.2, 0, 1.1, 0.9, 1.3, CREAM],
+      [6.5, 0.2, 1.33, 1.1, 0.9, 0.75, CREAM],
+      [6.62, 1.1, 0.7, 0.06, 0.05, 0.45, METAL],
+      [6.62, 1.1, 1.42, 0.06, 0.05, 0.3, METAL],
+      [7.05, 1.1, 1.65, 0.22, 0.02, 0.2, [255, 200, 87]],
+    ],
+  },
+  {
+    // Table
+    footprint: [3.5, 3.4, 1.9, 1.1],
+    boxes: [
+      [3.6, 3.5, 0, 0.12, 0.12, 0.78, DARK_WOOD],
+      [5.18, 3.5, 0, 0.12, 0.12, 0.78, DARK_WOOD],
+      [3.6, 4.28, 0, 0.12, 0.12, 0.78, DARK_WOOD],
+      [5.18, 4.28, 0, 0.12, 0.12, 0.78, DARK_WOOD],
+      [3.5, 3.4, 0.78, 1.9, 1.1, 0.09, WOOD],
+      [4.2, 3.75, 0.87, 0.36, 0.36, 0.13, [196, 78, 68]],
+    ],
+  },
+  { footprint: [2.75, 3.75, 0.5, 0.5], boxes: [[2.75, 3.75, 0, 0.5, 0.5, 0.48, [84, 140, 126]]] },
+  { footprint: [5.65, 3.75, 0.5, 0.5], boxes: [[5.65, 3.75, 0, 0.5, 0.5, 0.48, [84, 140, 126]]] },
+  {
+    // Hanging lamp
+    footprint: null,
+    boxes: [
+      [4.43, 3.92, 2.55, 0.04, 0.04, 0.45, METAL],
+      [4.2, 3.7, 2.33, 0.5, 0.5, 0.24, [255, 214, 140], 'lamp'],
+    ],
+  },
+];
+
+interface Room {
+  furniture: Furniture[];
+  lamp: { x: number; y: number; z: number; power: number };
+}
+
+/** Rooms stand in a row, joined by doors. */
+export const ROOM_ORDER: RoomId[] = ['bedroom', 'kitchen'];
+export const ROOM_SPACING = 9.5;
+
+export const ROOMS: Record<RoomId, Room> = {
+  bedroom: { furniture: BEDROOM, lamp: { x: 5.12, y: 0.95, z: 1.75, power: 24 } },
+  kitchen: { furniture: KITCHEN, lamp: { x: 4.45, y: 3.4, z: 2.1, power: 30 } },
+  laundry: { furniture: [], lamp: { x: 4, y: 3, z: 2.1, power: 30 } }, // built in slice 6
+};
+
+/** Each door is on the right edge of one room and the left wall of the next. */
+export const DOOR_Y = 2.8;
+const DOOR_REACH = 0.6;
+const LEFT = { at: 0.35, arrive: 0.8 };
+const RIGHT = { at: ROOM_W - 0.35, arrive: ROOM_W - 0.8 };
+
+export interface Door {
+  to: RoomId;
+  at: { x: number; y: number }; // stepping here goes through
+  arrive: { x: number; y: number }; // where you come out in the next room
+}
+
+export function doorsOf(room: RoomId): Door[] {
+  const i = ROOM_ORDER.indexOf(room);
+  const doors: Door[] = [];
+  if (i > 0) {
+    doors.push({ to: ROOM_ORDER[i - 1], at: { x: LEFT.at, y: DOOR_Y }, arrive: { x: RIGHT.arrive, y: DOOR_Y } });
+  }
+  if (i < ROOM_ORDER.length - 1) {
+    doors.push({ to: ROOM_ORDER[i + 1], at: { x: RIGHT.at, y: DOOR_Y }, arrive: { x: LEFT.arrive, y: DOOR_Y } });
+  }
+  return doors;
+}
+
+/** The door the player is stepping through, if any. */
+export const doorAt = (room: RoomId, x: number, y: number): Door | undefined =>
+  doorsOf(room).find((d) => Math.abs(d.at.x - x) < 0.2 && Math.abs(d.at.y - y) < DOOR_REACH);
+
+/** The next door on the way from one room to another. */
+export function doorToward(from: RoomId, to: RoomId): Door | undefined {
+  const step = Math.sign(ROOM_ORDER.indexOf(to) - ROOM_ORDER.indexOf(from));
+  const next = ROOM_ORDER[ROOM_ORDER.indexOf(from) + step];
+  return doorsOf(from).find((d) => d.to === next);
+}

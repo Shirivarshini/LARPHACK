@@ -11,8 +11,8 @@ export interface CloseUpProps {
 
 interface FrameProps {
   title: string;
-  /** Which backdrop to use: `closeup-desk`, `closeup-wall` or `closeup-shelf`. */
-  backdrop: 'desk' | 'wall' | 'shelf';
+  /** Which painted backdrop to use. See closeup.css. */
+  backdrop: 'desk' | 'wall' | 'shelf' | 'kitchen';
   onClose: () => void;
   children: ReactNode;
 }

@@ -2,13 +2,14 @@
 
 export type GamePhase = 'title' | 'playing' | 'ended';
 export type DisasterId = 'power_cut' | 'wifi_down' | 'file_crash';
-export type StationId = 'desk' | 'charger' | 'breaker' | 'router' | 'stove' | 'washer';
+export type StationId = 'desk' | 'charger' | 'breaker' | 'router' | 'printer' | 'stove' | 'washer';
 export type RoomId = 'bedroom' | 'kitchen' | 'laundry';
-export type TaskId = 'submit' | 'dinner' | 'laundry';
+export type TaskId = 'submit' | 'hardcopy' | 'dinner' | 'laundry';
 export type HabitId = 'save_often' | 'charge_early' | 'submit_early';
 
 export type StationAction =
-  | 'save' | 'reopen' // desk
+  | 'save' | 'reopen' | 'print' | 'staple' | 'file_copy' // desk
+  | 'take_pages' // printer
   | 'plug_charger' // charger
   | 'flip_breaker' // breaker
   | 'router_unplug' | 'router_plug' // router
@@ -45,6 +46,10 @@ export interface GameState {
   cooking: { step: 'empty' | 'water' | 'boiling' | 'noodles' | 'ready'; progress: number }; // progress 0-1
   washing: { step: 'empty' | 'loaded' | 'soaped' | 'running' | 'done'; progress: number }; // progress 0-1
   router: 'on' | 'unplugged' | 'restarting';
+  hardCopy: {
+    step: 'locked' | 'ready' | 'printing' | 'printed' | 'carrying' | 'stapled' | 'filed';
+    progress: number; // 0-1, while printing
+  };
 }
 
 export interface GameActions {

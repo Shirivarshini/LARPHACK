@@ -3,9 +3,11 @@ import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.j
 import laptopScreenUrl from '../assets/laptop-screen.png';
 import posterUrl from '../assets/poster.png';
 import skylineUrl from '../assets/skyline.png';
-import type { StationId } from '../types/game';
+import type { RoomId, StationId } from '../types/game';
 import type { Player } from './movement';
-import { FURNITURE, LAMP_POS, LAPTOP_POS, ROOM_D, ROOM_W, WALL_H, WINDOW } from './room';
+import {
+  DOOR_Y, doorsOf, LAPTOP_POS, ROOM_D, ROOM_ORDER, ROOM_SPACING, ROOM_W, ROOMS, WALL_H, WINDOW,
+} from './room';
 import type { Glow, Rgb } from './room';
 import { POWER_BANK } from './rules';
 import type { Run } from './rules';
@@ -14,13 +16,16 @@ import type { Run } from './rules';
 const VIEW_W = 12.4;
 const VIEW_H = 9.4;
 const LOOK_AT = new THREE.Vector3(2.375, 0, 1.375);
-const LAMP_POWER = 24;
+const DOOR_W = 1.3;
+const DOOR_H = 2.2;
+
+const roomX = (room: RoomId) => ROOM_ORDER.indexOf(room) * ROOM_SPACING;
 
 export interface Scene {
   render(player: Player, run: Readonly<Run>, time: number, dt: number): void;
   resize(width: number, height: number): void;
-  /** The usable object under a point on the canvas, given in CSS pixels. */
-  pick(x: number, y: number): StationId | null;
+  /** What a click at this point (in CSS pixels) would walk to. */
+  pick(x: number, y: number, room: RoomId): { station: StationId } | { room: RoomId } | null;
   destroy(): void;
 }
 
@@ -44,7 +49,17 @@ export function createScene(canvas: HTMLCanvasElement): Scene {
   camera.position.set(LOOK_AT.x + 12, 12 * Math.SQRT2 * Math.tan(Math.PI / 6), LOOK_AT.z + 12);
   camera.lookAt(LOOK_AT);
 
-  const glowing: { material: THREE.MeshStandardMaterial; glow: Glow }[] = [];
+  const glowing: { mesh: THREE.Mesh; material: THREE.MeshStandardMaterial; glow: Glow }[] = [];
+  const groups = new Map<RoomId, THREE.Group>();
+  const clickable = new Map<RoomId, THREE.Mesh[]>();
+  for (const id of ROOM_ORDER) {
+    const group = new THREE.Group();
+    group.position.x = roomX(id);
+    scene.add(group);
+    groups.set(id, group);
+    clickable.set(id, []);
+  }
+  let into = groups.get('bedroom')!; // the room being built
 
   /** Adds a box in room coordinates (y toward the camera, z up). */
   function addBox(
@@ -53,10 +68,6 @@ export function createScene(canvas: HTMLCanvasElement): Scene {
     rgb: Rgb, glow?: Glow, round = 0.04,
   ) {
     const material = new THREE.MeshStandardMaterial({ color: toColor(rgb), roughness: 0.75 });
-    if (glow) {
-      material.emissive = toColor(rgb);
-      glowing.push({ material, glow });
-    }
     const radius = Math.min(round, w / 2.1, d / 2.1, h / 2.1);
     const geometry =
       radius > 0.012
@@ -64,10 +75,14 @@ export function createScene(canvas: HTMLCanvasElement): Scene {
         : new THREE.BoxGeometry(w, h, d);
     const mesh = new THREE.Mesh(geometry, material);
     mesh.position.set(x + w / 2, z + h / 2, y + d / 2);
+    if (glow) {
+      material.emissive = toColor(rgb);
+      glowing.push({ mesh, material, glow });
+    }
     // Lights sit next to these two, so their own shadows would black out the desk.
     mesh.castShadow = glow !== 'lamp' && glow !== 'laptop';
     mesh.receiveShadow = true;
-    scene.add(mesh);
+    into.add(mesh);
     return mesh;
   }
 
@@ -102,27 +117,75 @@ export function createScene(canvas: HTMLCanvasElement): Scene {
   poster.position.set(0.035, 2.05, 2.05);
   poster.rotation.y = Math.PI / 2;
   poster.receiveShadow = true;
-  scene.add(poster);
-
-  const furniture: THREE.Mesh[] = [];
-  for (const { station, boxes } of FURNITURE) {
-    for (const box of boxes) {
-      const mesh = addBox(...box);
-      mesh.userData.station = station;
-      furniture.push(mesh);
-    }
-  }
+  into.add(poster);
 
   const city = createCity(x1 - x0, z1 - z0);
   city.mesh.position.set((x0 + x1) / 2, (z0 + z1) / 2, -0.1);
-  scene.add(city.mesh);
+  into.add(city.mesh);
 
   const screenTexture = loadTexture(laptopScreenUrl);
   const screen = {
     document: laptopFace(new THREE.MeshBasicMaterial({ map: screenTexture, toneMapped: false })),
     crash: laptopFace(new THREE.MeshBasicMaterial({ color: '#1f4fd8', toneMapped: false })),
   };
-  scene.add(screen.document, screen.crash);
+  into.add(screen.document, screen.crash);
+
+  // The page coming out of the printer
+  const page = addBox(2.42, 5.3, 0.6, 0.56, 0.4, 0.015, [246, 242, 234], undefined, 0);
+  const pageY = page.position.z;
+
+  // Kitchen shell: checked floor, tiled splashback, and a doorway in the left wall
+  if (groups.has('kitchen')) {
+    into = groups.get('kitchen')!;
+    const plaster: Rgb = [150, 162, 150];
+    for (let x = 0; x < ROOM_W; x += 2) {
+      for (let y = 0; y < ROOM_D; y += 2) {
+        addBox(x, y, -0.2, 1.98, 1.98, 0.2, (x + y) % 4 ? [196, 188, 170] : [116, 138, 140], undefined, 0);
+      }
+    }
+    addBox(-0.15, -0.15, -0.2, ROOM_W + 0.15, 0.15, WALL_H + 0.2, plaster, undefined, 0);
+    addBox(1.15, 0, 0.92, 4.9, 0.02, 0.9, [92, 140, 142], undefined, 0);
+    wallWithDoor(plaster);
+  }
+
+  // Everything you can click: furniture and doors
+  for (const id of ROOM_ORDER) {
+    into = groups.get(id)!;
+    const list = clickable.get(id)!;
+    for (const { station, boxes } of ROOMS[id].furniture) {
+      for (const box of boxes) {
+        const mesh = addBox(...box);
+        if (station) mesh.userData.to = { station };
+        list.push(mesh);
+      }
+    }
+    for (const { to, at } of doorsOf(id)) {
+      const onLeft = at.x < ROOM_W / 2;
+      const mat = addBox(onLeft ? 0.08 : ROOM_W - 0.88, DOOR_Y - 0.5, 0, 0.8, 1, 0.03, [255, 200, 87], undefined, 0);
+      const arrow = doorArrow(onLeft);
+      arrow.position.set(onLeft ? 0.48 : ROOM_W - 0.48, 0.04, DOOR_Y);
+      into.add(arrow);
+      const targets = [mat, arrow];
+      if (onLeft) {
+        // The dark opening itself
+        targets.push(addBox(-0.14, DOOR_Y - DOOR_W / 2, 0, 0.02, DOOR_W, DOOR_H, [16, 20, 32], undefined, 0));
+      }
+      for (const mesh of targets) mesh.userData.to = { room: to };
+      list.push(...targets);
+    }
+  }
+
+  /** The left wall of a room, with an opening for the door. */
+  function wallWithDoor(rgb: Rgb) {
+    const y0 = DOOR_Y - DOOR_W / 2;
+    const y1 = DOOR_Y + DOOR_W / 2;
+    addBox(-0.15, 0, -0.2, 0.15, y0, WALL_H + 0.2, rgb, undefined, 0);
+    addBox(-0.15, y1, -0.2, 0.15, ROOM_D - y1, WALL_H + 0.2, rgb, undefined, 0);
+    addBox(-0.15, y0, DOOR_H, 0.15, DOOR_W, WALL_H - DOOR_H, rgb, undefined, 0);
+    addBox(-0.05, y0 - 0.09, 0, 0.12, 0.09, DOOR_H + 0.09, [156, 104, 64]);
+    addBox(-0.05, y1, 0, 0.12, 0.09, DOOR_H + 0.09, [156, 104, 64]);
+    addBox(-0.05, y0, DOOR_H, 0.12, DOOR_W, 0.09, [156, 104, 64]);
+  }
 
   // Lights
   const sky = new THREE.HemisphereLight('#aab4e0', '#6a5040', 1.1);
@@ -134,7 +197,7 @@ export function createScene(canvas: HTMLCanvasElement): Scene {
   Object.assign(moon.shadow.camera, { left: -8, right: 8, top: 8, bottom: -8 });
   moon.shadow.bias = -0.002;
   moon.shadow.normalBias = 0.06;
-  const lamp = pointLight('#ffc070', LAMP_POS);
+  const lamp = pointLight('#ffc070', ROOMS.bedroom.lamp); // moves to whichever room you are in
   const laptop = pointLight('#6fb0ff', LAPTOP_POS);
   scene.add(sky, moon, moon.target, lamp, laptop);
 
@@ -149,6 +212,8 @@ export function createScene(canvas: HTMLCanvasElement): Scene {
   scene.add(playerShadow, bankShadow);
 
   let darkness = 0; // eases between 0 (power on) and 1 (power cut)
+  let viewX = 0; // eases toward the current room
+  const cameraX = camera.position.x;
 
   const raycaster = new THREE.Raycaster();
   const size = new THREE.Vector2(1, 1);
@@ -161,27 +226,51 @@ export function createScene(canvas: HTMLCanvasElement): Scene {
       const target = run.warning?.id; // Murphy's next victim flickers during the warning
       const flicker = Math.sin(time * 37) * Math.sin(time * 23) > 0.1;
 
+      // Slide to the player's room, showing the others only while they are passing by.
+      const here = roomX(player.room);
+      viewX += (here - viewX) * Math.min(1, dt * 7);
+      if (Math.abs(here - viewX) < 0.02) viewX = here;
+      camera.position.x = cameraX + viewX;
+      for (const [id, group] of groups) {
+        group.visible = id === player.room || (viewX !== here && Math.abs(roomX(id) - viewX) < ROOM_SPACING);
+      }
+      const { lamp: lampAt } = ROOMS[player.room];
+      lamp.position.set(here + lampAt.x, lampAt.z, lampAt.y);
+      moon.position.x = here + 9;
+      moon.target.position.x = here + 3.5;
+
       darkness += (Number(cut) - darkness) * Math.min(1, dt * 9);
       sky.intensity = 1.1 - 0.85 * darkness;
       moon.intensity = 0.9 - 0.45 * darkness;
       const lampLevel = (1 - darkness) * (target === 'power_cut' && flicker ? 0.35 : 1);
-      lamp.intensity = LAMP_POWER * lampLevel;
-      laptop.intensity = run.laptopOn ? 2 + 9 * darkness : 0;
-      for (const { material, glow } of glowing) {
+      lamp.intensity = lampAt.power * lampLevel;
+      laptop.intensity = run.laptopOn && player.room === 'bedroom' ? 2 + 9 * darkness : 0;
+      const { step, progress } = run.hardCopy;
+      const printing = step === 'printing' && !cut;
+      page.visible = step === 'printing' || step === 'printed';
+      page.position.z = pageY - 0.3 * (1 - progress);
+      body.pages.visible = step === 'carrying' || step === 'stapled';
+      const flameOn = run.cooking.step === 'boiling' || run.cooking.step === 'noodles';
+      for (const { mesh, material, glow } of glowing) {
         material.emissiveIntensity = {
           lamp: 2.2 * lampLevel,
           laptop: Number(run.laptopOn),
           router: offline ? 1.2 * Number(Math.sin(time * 10) > 0) : target === 'wifi_down' && flicker ? 0 : 0.8,
           charger: run.chargeLeft > 0 ? 0.6 + 0.6 * Math.sin(time * 6) : 0,
+          printer: printing ? 1.2 * Number(Math.sin(time * 9) > 0) : run.hardCopy.step === 'printed' ? 1.2 : 0,
+          flame: 1.6 + 0.5 * Math.sin(time * 21),
         }[glow];
+        if (glow === 'printer') material.emissive.set(printing ? '#ffc857' : '#6eff96');
+        if (glow === 'flame') mesh.visible = flameOn;
         if (glow === 'router') material.emissive.set(offline ? '#ff3b30' : '#6eff96');
       }
       screen.crash.visible = run.laptopOn && (crashed || (target === 'file_crash' && flicker));
       screen.document.visible = run.laptopOn && !screen.crash.visible;
-      city.update(player.x);
+      if (player.room === 'bedroom') city.update(player.x);
       body.update(player, time, dt);
-      playerShadow.position.set(player.x, 0.05, player.y);
-      bank.group.visible = bankShadow.visible = !run.bankTaken;
+      body.group.position.x += here;
+      playerShadow.position.set(here + player.x, 0.05, player.y);
+      bank.group.visible = bankShadow.visible = !run.bankTaken && groups.get('bedroom')!.visible;
       bank.update(time);
       renderer.render(scene, camera);
     },
@@ -196,10 +285,10 @@ export function createScene(canvas: HTMLCanvasElement): Scene {
       renderer.setSize(width, height, false);
       size.set(width, height);
     },
-    pick(x, y) {
+    pick(x, y, room) {
       raycaster.setFromCamera(new THREE.Vector2((x / size.x) * 2 - 1, 1 - (y / size.y) * 2), camera);
       // All furniture counts, so you can't click an object through the one in front of it.
-      return raycaster.intersectObjects(furniture)[0]?.object.userData.station ?? null;
+      return raycaster.intersectObjects(clickable.get(room)!)[0]?.object.userData.to ?? null;
     },
     destroy() {
       scene.traverse((o) => {
@@ -226,6 +315,21 @@ function pointLight(color: string, pos: { x: number; y: number; z: number }) {
   light.shadow.bias = -0.006;
   light.shadow.normalBias = 0.06;
   return light;
+}
+
+/** A flat arrow for a door mat, pointing out of the room. */
+function doorArrow(pointLeft: boolean) {
+  const shape = new THREE.Shape();
+  shape.moveTo(-0.22, -0.08);
+  for (const [x, y] of [[0.02, -0.08], [0.02, -0.24], [0.26, 0], [0.02, 0.24], [0.02, 0.08], [-0.22, 0.08]]) {
+    shape.lineTo(x, y);
+  }
+  const mesh = new THREE.Mesh(
+    new THREE.ShapeGeometry(shape),
+    new THREE.MeshStandardMaterial({ color: '#14161a', roughness: 0.9 }),
+  );
+  mesh.rotation.set(-Math.PI / 2, 0, pointLeft ? Math.PI : 0);
+  return mesh;
 }
 
 /** Soft dark blob that anchors small things to the floor. */
@@ -344,8 +448,12 @@ function createPlayerModel() {
   );
   hair.rotation.x = -0.3;
 
+  const pages = part(new THREE.BoxGeometry(0.34, 0.04, 0.26), [246, 242, 234], 0, 0.72, 0.32);
+  pages.rotation.x = 0.35;
+
   return {
     group,
+    pages,
     update(p: Player, time: number, dt: number) {
       const swing = p.moving ? Math.sin(time * 10) : 0;
       group.position.set(p.x, Math.abs(swing) * 0.05, p.y);
@@ -354,8 +462,9 @@ function createPlayerModel() {
       group.rotation.y += Math.atan2(Math.sin(turn), Math.cos(turn)) * Math.min(1, dt * 12);
       legL.rotation.x = swing * 0.7;
       legR.rotation.x = -swing * 0.7;
-      armL.rotation.x = -swing * 0.6;
-      armR.rotation.x = swing * 0.6;
+      // Both arms reach forward while carrying the pages.
+      armL.rotation.x = pages.visible ? -1 : -swing * 0.6;
+      armR.rotation.x = pages.visible ? -1 : swing * 0.6;
     },
   };
 }

@@ -12,12 +12,13 @@
 .closeup-desk { background-image: url('../assets/closeup-desk.webp'); }
 .closeup-wall { background-image: url('../assets/closeup-wall.webp'); }
 .closeup-shelf { background-image: url('../assets/closeup-shelf.webp'); }
+.closeup-kitchen { background-image: url('../assets/closeup-kitchen.webp'); }
 @keyframes closeup-in { from { opacity: 0; scale: 1.06; } }
 
 /* The safe area: clear of the clock and status on top, and the prompt and work bar below. */
 .closeup-stage {
   position: absolute;
-  inset: 104px 24px 128px;
+  inset: 104px 24px 150px;
   display: grid;
   place-items: center;
 }

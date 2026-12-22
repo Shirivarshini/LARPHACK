@@ -13,6 +13,7 @@ export interface Habits {
   secondsLeft: number;
   secondsSinceSave: number;
   dodges: number;
+  submitted: boolean;
 }
 
 /** What the AI wants to do next. */
@@ -26,6 +27,7 @@ const WIFI_MATTERS_AT = 60; // Wi-Fi is only needed to submit, so an early cut d
 
 /** Things change while the AI thinks, so check that its pick still does something. */
 export function stillMakesSense(h: Habits, id: DisasterId): boolean {
+  if (h.submitted) return id === 'power_cut'; // only the printer can still be stopped
   if (id === 'file_crash') return h.laptopOn && h.work - h.savedWork >= MIN_UNSAVED;
   if (id === 'wifi_down') return h.work >= WIFI_MATTERS_AT;
   return true; // a power cut always fits, so there is always something to pick
@@ -72,12 +74,15 @@ const SULKS = ['Fine. You saw that coming.', 'Ugh. Prepared people are no fun.',
 
 export const warningLine = (id: DisasterId) => pick(WARNINGS[id]);
 export const sulkLine = () => pick(SULKS);
+export const submittedLine = () => 'Submitted? How sweet. They want a hard copy too.';
+export const printedLine = () => "It's just paper now. Paper gets lost.";
 export const boredLine = () => 'You just let it happen? Fine, have it back.';
 
 /** The first line of the night. Murphy remembers how the last one went. */
 export function openingLine(previous: GameResult | null): string {
   if (!previous) return 'Two hours left? Plenty of time. What could go wrong?';
   if (previous.won) return 'You got away with it last night. I have been taking notes.';
+  if (previous.finalWork >= 100) return 'Last night you finished it and never handed it in. Magnificent.';
   switch (previous.habit) {
     case 'save_often':
       return `Last night you lost ${Math.round(previous.workLost)}% because you did not save. Again?`;

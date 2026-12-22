@@ -14,7 +14,8 @@ export function TitleScreen({ onStart }: { onStart: () => void }) {
           <span>Murphy&rsquo;s</span> <span>Deadline</span>
         </h1>
         <p className="title-pitch">
-          One assignment. One night. Murphy is watching how you play, and will break things to match.
+          One assignment. One night. Write it, submit it, and file a hard copy. Murphy is watching, and will
+          break things to match.
         </p>
         <button type="button" autoFocus onClick={onStart}>
           Start the night <kbd>Enter</kbd>

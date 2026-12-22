@@ -66,8 +66,20 @@
   width: min(340px, calc(100% - 32px));
 }
 .hud-prompt progress { display: block; width: 100%; height: 6px; margin-top: 6px; accent-color: var(--amber); }
-.hud-work { width: 100%; box-sizing: border-box; }
-.hud .hud-work p { display: flex; justify-content: space-between; margin-bottom: 6px; font: 14px var(--mono); }
+.hud-work, .hud-food { width: 100%; box-sizing: border-box; background: rgb(20 22 26 / 0.78); border-radius: 4px; padding: 8px 12px; }
+.hud-food .food { background: #7fd48a; }
+.hud-food.low .food { background: var(--red-light); }
+.hud-food.low span { color: var(--red-light); font-weight: 700; }
+
+.hud .hud-tasks { position: absolute; top: 96px; left: 16px; padding: 10px 14px; background: var(--paper); color: var(--ink); border-radius: 2px; box-shadow: 0 6px 16px rgb(0 0 0 / 0.35); rotate: -1deg; }
+.hud-tasks h2 { margin: 0 0 4px; font: 700 13px var(--mono); }
+.hud .hud-tasks ul { list-style: none; }
+.hud-tasks li { display: flex; align-items: center; gap: 8px; padding: 2px 0; }
+.hud-tasks .tick { flex: none; box-sizing: border-box; width: 16px; height: 16px; border: 2px solid var(--ink); border-radius: 3px; }
+.hud-tasks .done { text-decoration: line-through; opacity: 0.65; }
+.hud-tasks .done .tick { background: #2f8f4e; }
+.hud-closeup .hud-tasks { display: none; }
+.hud .hud-work p, .hud .hud-food p { display: flex; justify-content: space-between; margin-bottom: 6px; font: 14px var(--mono); }
 .bar { position: relative; height: 12px; background: rgb(243 239 228 / 0.18); }
 .bar i { position: absolute; inset: 0 auto 0 0; }
 .bar .saved { background: var(--paper); }

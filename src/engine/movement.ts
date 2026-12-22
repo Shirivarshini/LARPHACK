@@ -1,9 +1,11 @@
-import { FURNITURE, ROOM_D, ROOM_W } from './room';
+import type { RoomId } from '../types/game';
+import { ROOM_D, ROOM_W, ROOMS } from './room';
 
 const SPEED = 2.6; // tiles per second
 const RADIUS = 0.28;
 
 export interface Player {
+  room: RoomId;
   x: number;
   y: number;
   facing: number; // radians
@@ -17,9 +19,9 @@ export interface MoveInput {
   right: boolean;
 }
 
-export function canStand(x: number, y: number): boolean {
+export function canStand(room: RoomId, x: number, y: number): boolean {
   if (x < RADIUS || y < RADIUS || x > ROOM_W - RADIUS || y > ROOM_D - RADIUS) return false;
-  return !FURNITURE.some(({ footprint: f }) => {
+  return !ROOMS[room].furniture.some(({ footprint: f }) => {
     if (!f) return false;
     const dx = x - Math.max(f[0], Math.min(x, f[0] + f[2]));
     const dy = y - Math.max(f[1], Math.min(y, f[1] + f[3]));
@@ -40,9 +42,9 @@ export function movePlayer(p: Player, input: MoveInput, dt: number): void {
   p.facing = Math.atan2(dx, dy);
   // One axis at a time, so the player slides along furniture instead of sticking.
   const nx = p.x + (dx / len) * SPEED * dt;
-  if (canStand(nx, p.y)) p.x = nx;
+  if (canStand(p.room, nx, p.y)) p.x = nx;
   const ny = p.y + (dy / len) * SPEED * dt;
-  if (canStand(p.x, ny)) p.y = ny;
+  if (canStand(p.room, p.x, ny)) p.y = ny;
 }
 
 /** Walks toward a point in place. Returns true on arrival. */

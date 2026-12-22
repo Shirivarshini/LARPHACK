@@ -1,0 +1,783 @@
+/* Stove close-up. Every class starts with stove- */
+
+.stove-scene {
+  position: relative;
+  width: min(100%, 1120px);
+  height: 100%;
+  display: grid;
+  grid-template-rows: minmax(0, 1fr) auto;
+  place-items: center;
+  gap: clamp(8px, 1.8vh, 18px);
+  padding: clamp(2px, 0.8vh, 10px) 0;
+  box-sizing: border-box;
+}
+
+.stove-workspace {
+  position: relative;
+  width: 100%;
+  max-width: 1080px;
+  max-height: 100%;
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: clamp(14px, 2.2vw, 32px);
+  padding: clamp(16px, 2.6vh, 30px) clamp(16px, 2.4vw, 32px) 22px;
+  box-sizing: border-box;
+  border-radius: 18px;
+  background:
+    radial-gradient(ellipse 70% 65% at 32% 10%, rgb(255 200 87 / 0.17), transparent 64%),
+    repeating-linear-gradient(
+      90deg,
+      rgb(243 239 228 / 0.03) 0 1px,
+      transparent 1px 64px
+    ),
+    repeating-linear-gradient(
+      180deg,
+      rgb(243 239 228 / 0.03) 0 1px,
+      transparent 1px 44px
+    ),
+    linear-gradient(180deg, #1c2436 0%, #141b2b 76%, #0f1522 100%);
+  box-shadow:
+    0 22px 48px rgb(8 10 16 / 0.6),
+    inset 0 1px 0 rgb(243 239 228 / 0.08);
+}
+
+.stove-counter {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 22px;
+  border-radius: 0 0 18px 18px;
+  background: linear-gradient(180deg, #35302c 0%, #24201e 50%, #171514 100%);
+  border-top: 2px solid rgb(255 200 87 / 0.24);
+  box-shadow: inset 0 -4px 10px rgb(0 0 0 / 0.5);
+}
+
+.stove-main {
+  position: relative;
+  flex: 1 1 50%;
+  min-width: 0;
+  display: flex;
+  justify-content: center;
+  align-items: flex-end;
+  z-index: 2;
+}
+
+.stove-side {
+  position: relative;
+  flex: 1 1 46%;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: clamp(10px, 2vh, 22px);
+  z-index: 2;
+}
+
+/* Two-burner Indian gas stove */
+.stove-unit {
+  position: relative;
+  width: min(100%, clamp(350px, 43vw, 500px));
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+.stove-top-deck {
+  position: relative;
+  width: 96%;
+  display: grid;
+  grid-template-columns: 1.2fr 0.9fr;
+  align-items: end;
+  gap: clamp(8px, 1.2vw, 18px);
+  padding: clamp(18px, 2.8vh, 28px) clamp(14px, 1.8vw, 24px) clamp(10px, 1.4vh, 14px);
+  box-sizing: border-box;
+  border-radius: 16px 16px 4px 4px;
+  background: linear-gradient(180deg, #b5bfcf 0%, #8b96aa 48%, #677286 100%);
+  border: 2.5px solid #14161a;
+  border-bottom: 0;
+  box-shadow:
+    inset 0 3px 0 rgb(255 255 255 / 0.4),
+    0 -2px 12px rgb(6 8 14 / 0.3);
+}
+
+.stove-burner-zone {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-end;
+}
+
+.stove-grate {
+  position: relative;
+  width: clamp(118px, 14vw, 162px);
+  height: clamp(22px, 2.8vh, 30px);
+  border-radius: 50%;
+  background: radial-gradient(ellipse at center, #1b202b 45%, #2f3645 68%, #14161a 100%);
+  border: 3px solid #14161a;
+  box-shadow:
+    0 4px 8px rgb(6 8 14 / 0.45),
+    inset 0 2px 3px rgb(255 255 255 / 0.12);
+  display: grid;
+  place-items: center;
+}
+
+.stove-grate::before,
+.stove-grate::after {
+  content: '';
+  position: absolute;
+  background: #14161a;
+  border-radius: 99px;
+}
+
+.stove-grate::before {
+  width: 112%;
+  height: 5px;
+}
+
+.stove-grate::after {
+  width: 6px;
+  height: 118%;
+}
+
+.stove-grate-small {
+  width: clamp(92px, 10.5vw, 124px);
+  height: clamp(18px, 2.3vh, 24px);
+}
+
+.stove-burner-ring {
+  position: relative;
+  z-index: 1;
+  width: 56%;
+  height: 62%;
+  border-radius: 50%;
+  background: radial-gradient(circle at 45% 40%, #c89b4b 0%, #8a6427 65%, #4a3514 100%);
+  border: 2px solid #14161a;
+}
+
+.stove-burner-ring-small {
+  width: 52%;
+  height: 58%;
+}
+
+/* Steel pot sitting on left burner */
+.stove-pot {
+  position: relative;
+  width: clamp(148px, 18vw, 212px);
+  margin-bottom: clamp(-14px, -1.6vh, -10px);
+  z-index: 3;
+}
+
+.stove-pot-svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  filter: drop-shadow(0 8px 12px rgb(6 8 14 / 0.5));
+}
+
+.stove-bubble {
+  fill: rgb(243 239 228 / 0.85);
+  stroke: #3a89b8;
+  stroke-width: 1;
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: stove-bubble-pop 1.15s ease-in-out infinite;
+}
+
+.stove-bubbles-full .stove-bubble {
+  animation-duration: 0.65s;
+}
+
+.stove-bubble-2 { animation-delay: 0.2s; }
+.stove-bubble-3 { animation-delay: 0.45s; }
+.stove-bubble-4 { animation-delay: 0.7s; }
+.stove-bubble-5 { animation-delay: 0.9s; }
+
+@keyframes stove-bubble-pop {
+  0%, 100% { opacity: 0.45; transform: translateY(2px) scale(0.75); }
+  50% { opacity: 1; transform: translateY(-4px) scale(1.12); }
+}
+
+/* Blue gas flames under the pot */
+.stove-flames {
+  position: absolute;
+  bottom: clamp(12px, 1.5vh, 18px);
+  left: 50%;
+  translate: -50% 0;
+  width: clamp(92px, 11vw, 130px);
+  height: clamp(22px, 2.8vh, 30px);
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-end;
+  z-index: 2;
+  pointer-events: none;
+  filter: drop-shadow(0 0 10px rgb(66 184 255 / 0.85));
+}
+
+.stove-flame {
+  width: 13%;
+  height: 100%;
+  border-radius: 50% 50% 35% 35% / 75% 75% 25% 25%;
+  background: linear-gradient(180deg, #e5f8ff 0%, #52c7ff 45%, #1d6df2 100%);
+  transform-origin: bottom center;
+  animation: stove-flame-flicker 0.42s ease-in-out infinite alternate;
+}
+
+.stove-flame-1, .stove-flame-7 { height: 74%; }
+.stove-flame-2, .stove-flame-6 { height: 92%; animation-delay: 0.1s; }
+.stove-flame-3, .stove-flame-5 { height: 100%; animation-delay: 0.2s; }
+.stove-flame-4 { height: 88%; animation-delay: 0.05s; }
+
+@keyframes stove-flame-flicker {
+  from { transform: scaleY(0.86) scaleX(0.94); }
+  to { transform: scaleY(1.12) scaleX(1.04); }
+}
+
+/* Rising steam wisps */
+.stove-steam {
+  position: absolute;
+  left: 50%;
+  translate: -50% 0;
+  display: flex;
+  gap: 14px;
+  pointer-events: none;
+  z-index: 4;
+}
+
+.stove-steam-pot {
+  top: clamp(-30px, -3.6vh, -20px);
+}
+
+.stove-steam-bowl {
+  top: -16px;
+  gap: 10px;
+}
+
+.stove-steam-wisp {
+  width: 8px;
+  height: clamp(26px, 3.6vh, 40px);
+  border-radius: 99px;
+  background: linear-gradient(180deg, transparent 0%, rgb(243 239 228 / 0.65) 55%, transparent 100%);
+  filter: blur(1.5px);
+  animation: stove-steam-rise 1.8s ease-in-out infinite;
+}
+
+.stove-steam-bowl .stove-steam-wisp {
+  width: 6px;
+  height: 24px;
+}
+
+.stove-steam-wisp-2 { animation-delay: 0.55s; }
+.stove-steam-wisp-3 { animation-delay: 1.1s; }
+
+@keyframes stove-steam-rise {
+  0% { opacity: 0; transform: translateY(10px) scaleX(0.85); }
+  45% { opacity: 0.85; transform: translateY(-4px) scaleX(1.1); }
+  100% { opacity: 0; transform: translateY(-18px) scaleX(0.9); }
+}
+
+/* Progress meter on right burner zone */
+.stove-progress {
+  width: clamp(112px, 13vw, 152px);
+  margin-bottom: clamp(12px, 2vh, 22px);
+  padding: 8px 10px;
+  box-sizing: border-box;
+  border-radius: 10px;
+  background: rgb(20 22 26 / 0.88);
+  border: 2px solid rgb(255 200 87 / 0.45);
+  box-shadow: 0 8px 16px rgb(6 8 14 / 0.45);
+}
+
+.stove-progress-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  margin-bottom: 6px;
+  font: 700 12px/1 var(--mono);
+  color: var(--paper);
+}
+
+.stove-progress-pct {
+  color: var(--amber);
+}
+
+.stove-progress-track {
+  width: 100%;
+  height: 10px;
+  border-radius: 99px;
+  background: rgb(243 239 228 / 0.16);
+  overflow: hidden;
+}
+
+.stove-progress-fill {
+  display: block;
+  height: 100%;
+  border-radius: 99px;
+  background: linear-gradient(90deg, #ff9f43 0%, var(--amber) 100%);
+  transition: width 0.25s ease;
+}
+
+/* Front stainless-steel fascia */
+.stove-fascia {
+  position: relative;
+  width: 100%;
+  min-height: 100px;
+  padding: 6px clamp(12px, 2vw, 24px);
+  box-sizing: border-box;
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: center;
+  border-radius: 6px 6px 14px 14px;
+  background: linear-gradient(180deg, #aeb9ca 0%, #7d899e 22%, #596378 82%, #3f4759 100%);
+  border: 2.5px solid #14161a;
+  box-shadow:
+    0 16px 26px rgb(6 8 14 / 0.62),
+    inset 0 2px 0 rgb(255 255 255 / 0.45),
+    inset 0 -4px 0 rgb(0 0 0 / 0.35);
+}
+
+.stove-knob-bay {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+}
+
+.stove-brand-plate {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 5px 10px;
+  border-radius: 6px;
+  background: #1b202c;
+  border: 1.5px solid #0d1017;
+  box-shadow: inset 0 1px 2px rgb(0 0 0 / 0.7);
+}
+
+.stove-brand-screw {
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: #7c879c;
+}
+
+.stove-brand-text {
+  font: 700 11px/1 var(--mono);
+  letter-spacing: 0.12em;
+  color: rgb(243 239 228 / 0.68);
+}
+
+.stove-feet {
+  width: 84%;
+  display: flex;
+  justify-content: space-between;
+}
+
+.stove-foot {
+  width: 36px;
+  height: 10px;
+  border-radius: 0 0 6px 6px;
+  background: #11141c;
+  border: 1px solid rgb(243 239 228 / 0.08);
+  border-top: 0;
+}
+
+/* Shared interactive object button (>= 88x88px) */
+.stove-obj-btn {
+  position: relative;
+  min-width: 88px;
+  min-height: 88px;
+  padding: 6px;
+  box-sizing: border-box;
+  border: 2px solid transparent;
+  border-radius: 16px;
+  background: transparent;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  cursor: default;
+  transition:
+    transform 0.18s ease,
+    border-color 0.2s ease,
+    background-color 0.2s ease,
+    box-shadow 0.2s ease;
+}
+
+.stove-obj-btn:disabled {
+  opacity: 0.94;
+}
+
+.stove-obj-btn:focus-visible {
+  outline: 3px solid var(--amber);
+  outline-offset: 3px;
+}
+
+.stove-active {
+  cursor: pointer;
+  border-color: rgb(255 200 87 / 0.9);
+  background: rgb(255 200 87 / 0.13);
+  box-shadow: 0 0 0 4px rgb(255 200 87 / 0.18);
+  animation: stove-glow-pulse 1.75s ease-in-out infinite;
+}
+
+.stove-active:hover {
+  background: rgb(255 200 87 / 0.22);
+  border-color: var(--amber);
+  transform: translateY(-2px) scale(1.03);
+}
+
+.stove-active:active {
+  transform: scale(0.97);
+}
+
+@keyframes stove-glow-pulse {
+  0%, 100% { box-shadow: 0 0 0 3px rgb(255 200 87 / 0.16), 0 0 18px rgb(255 200 87 / 0.25); }
+  50% { box-shadow: 0 0 0 8px rgb(255 200 87 / 0.3), 0 0 28px rgb(255 200 87 / 0.45); }
+}
+
+.stove-action-tag {
+  padding: 3px 10px;
+  border-radius: 99px;
+  background: var(--amber);
+  color: var(--ink);
+  font: 700 12px/1.2 'Segoe UI', system-ui, sans-serif;
+  white-space: nowrap;
+  box-shadow: 0 3px 8px rgb(6 8 14 / 0.48);
+}
+
+/* Stove knob */
+.stove-knob-btn {
+  width: clamp(90px, 8.5vw, 104px);
+  height: clamp(90px, 8.5vw, 104px);
+}
+
+.stove-knob-dial {
+  position: relative;
+  width: 56px;
+  height: 56px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 30%, #3a4152 0%, #1c202b 58%, #10131a 100%);
+  border: 3px solid #0c0e14;
+  box-shadow:
+    0 6px 12px rgb(6 8 14 / 0.55),
+    inset 0 2px 2px rgb(255 255 255 / 0.18);
+  display: grid;
+  place-items: center;
+  transition: transform 0.32s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.stove-knob-dial-idle {
+  width: 48px;
+  height: 48px;
+  opacity: 0.82;
+}
+
+.stove-knob-bar {
+  position: relative;
+  width: 14px;
+  height: 42px;
+  border-radius: 7px;
+  background: linear-gradient(90deg, #4b5469 0%, #272d3b 65%, #161a24 100%);
+  border: 2px solid #0b0d13;
+}
+
+.stove-knob-bar::before {
+  content: '';
+  position: absolute;
+  top: 4px;
+  left: 50%;
+  translate: -50% 0;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--amber);
+}
+
+.stove-knob-dial-idle .stove-knob-bar {
+  width: 12px;
+  height: 36px;
+}
+
+.stove-knob-dial-idle .stove-knob-bar::before {
+  background: rgb(243 239 228 / 0.45);
+}
+
+.stove-knob-on .stove-knob-dial {
+  transform: rotate(-90deg);
+}
+
+.stove-knob-on .stove-knob-bar::before {
+  background: #52c7ff;
+  box-shadow: 0 0 8px #52c7ff;
+}
+
+/* Paper recipe card */
+.stove-recipe {
+  position: relative;
+  width: clamp(200px, 23vw, 260px);
+  padding: clamp(12px, 1.8vh, 16px) clamp(14px, 1.6vw, 18px);
+  box-sizing: border-box;
+  border-radius: 4px;
+  background:
+    repeating-linear-gradient(
+      180deg,
+      transparent 0 25px,
+      rgb(20 22 26 / 0.08) 25px 26px
+    ),
+    var(--paper);
+  color: var(--ink);
+  transform: rotate(-1.5deg);
+  box-shadow:
+    0 12px 24px rgb(6 8 14 / 0.52),
+    inset 0 0 0 1px rgb(20 22 26 / 0.12);
+}
+
+.stove-tape {
+  position: absolute;
+  top: -9px;
+  left: 50%;
+  translate: -50% 0;
+  width: 56px;
+  height: 17px;
+  border-radius: 2px;
+  background: rgb(255 200 87 / 0.68);
+  box-shadow: 0 2px 4px rgb(6 8 14 / 0.22);
+}
+
+.stove-recipe-title {
+  margin: 0 0 8px;
+  padding-bottom: 5px;
+  border-bottom: 2px solid rgb(20 22 26 / 0.22);
+  font: 700 13px/1.2 var(--mono);
+  color: var(--ink);
+}
+
+.stove-recipe-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px 12px;
+}
+
+.stove-step {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  font: 600 clamp(13px, 1.15vw, 14px)/1.2 'Segoe UI', system-ui, sans-serif;
+  color: rgb(20 22 26 / 0.7);
+}
+
+.stove-step-box {
+  flex-shrink: 0;
+  width: 18px;
+  height: 18px;
+  border-radius: 4px;
+  border: 2px solid rgb(20 22 26 / 0.45);
+  background: rgb(255 255 255 / 0.55);
+  display: grid;
+  place-items: center;
+}
+
+.stove-step-current {
+  color: var(--ink);
+  font-weight: 700;
+}
+
+.stove-step-current .stove-step-box {
+  border-color: var(--red);
+  background: rgb(255 200 87 / 0.5);
+}
+
+.stove-step-done {
+  color: rgb(20 22 26 / 0.5);
+}
+
+.stove-step-done .stove-step-text {
+  text-decoration: line-through;
+  text-decoration-thickness: 2px;
+}
+
+.stove-step-done .stove-step-box {
+  border-color: #1f7a44;
+  background: #1f7a44;
+}
+
+.stove-step-tick {
+  width: 13px;
+  height: 13px;
+  fill: none;
+  stroke: var(--paper);
+  stroke-width: 2.6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+/* Counter items: jug, noodle packet, bowl */
+.stove-items {
+  width: 100%;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(96px, 1fr));
+  align-items: end;
+  gap: clamp(8px, 1.2vw, 16px);
+}
+
+.stove-item-btn {
+  width: 100%;
+  min-width: 96px;
+  min-height: 112px;
+  padding: 8px 6px 6px;
+}
+
+.stove-item-svg {
+  display: block;
+  width: clamp(78px, 8.6vw, 108px);
+  height: auto;
+  filter: drop-shadow(0 8px 12px rgb(6 8 14 / 0.52));
+}
+
+.stove-bowl-svg {
+  width: clamp(84px, 9.2vw, 114px);
+}
+
+/* Yellow noodle packet */
+.stove-packet {
+  width: clamp(88px, 9.4vw, 116px);
+  display: flex;
+  flex-direction: column;
+  filter: drop-shadow(0 8px 12px rgb(6 8 14 / 0.52));
+}
+
+.stove-packet-crimp {
+  height: 7px;
+  background: repeating-linear-gradient(
+    90deg,
+    #d99b1e 0 4px,
+    #f2bc38 4px 8px
+  );
+  border: 2px solid #14161a;
+}
+
+.stove-packet-crimp-top {
+  border-radius: 4px 4px 0 0;
+  border-bottom: 0;
+}
+
+.stove-packet-crimp-bottom {
+  border-radius: 0 0 4px 4px;
+  border-top: 0;
+}
+
+.stove-packet-body {
+  position: relative;
+  padding: 7px 6px 5px;
+  background: linear-gradient(155deg, #ffe066 0%, #f5be2e 65%, #df9d16 100%);
+  border: 2px solid #14161a;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: 2px;
+}
+
+.stove-packet-stripe {
+  width: 100%;
+  height: 6px;
+  margin-bottom: 3px;
+  border-radius: 2px;
+  background: var(--red);
+}
+
+.stove-packet-title {
+  font: 800 clamp(10px, 0.95vw, 12px)/1.12 'Segoe UI', system-ui, sans-serif;
+  color: var(--ink);
+}
+
+.stove-packet-sub {
+  font: 700 clamp(9px, 0.85vw, 11px)/1.1 var(--mono);
+  color: var(--red);
+}
+
+.stove-packet-icon {
+  width: 52px;
+  height: 18px;
+  margin-top: 2px;
+}
+
+/* Status line */
+.stove-status {
+  margin: 0;
+  padding: clamp(8px, 1.2vh, 12px) clamp(16px, 2vw, 24px);
+  border-radius: 8px;
+  background: rgb(20 22 26 / 0.88);
+  border: 2px solid rgb(243 239 228 / 0.16);
+  color: var(--paper);
+  font: 600 clamp(15px, 1.5vw, 18px)/1.3 'Segoe UI', system-ui, sans-serif;
+  text-align: center;
+  box-shadow: 0 8px 20px rgb(6 8 14 / 0.45);
+}
+
+.stove-phase-empty .stove-status,
+.stove-phase-water .stove-status,
+.stove-phase-boiled .stove-status,
+.stove-phase-ready .stove-status {
+  border-color: rgb(255 200 87 / 0.6);
+  color: var(--amber);
+}
+
+/* Compact viewport fit (1000x700) */
+@media (max-height: 740px) {
+  .stove-workspace {
+    padding: 12px 16px 18px;
+    gap: 14px;
+  }
+
+  .stove-top-deck {
+    padding-top: 12px;
+  }
+
+  .stove-pot {
+    width: clamp(134px, 16vw, 176px);
+  }
+
+  .stove-fascia {
+    min-height: 94px;
+  }
+
+  .stove-recipe {
+    padding: 10px 12px;
+  }
+
+  .stove-item-btn {
+    min-height: 98px;
+    padding: 6px 4px;
+  }
+
+  .stove-item-svg {
+    width: clamp(68px, 7.6vw, 90px);
+  }
+
+  .stove-packet {
+    width: clamp(84px, 8.8vw, 102px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .stove-active,
+  .stove-bubble,
+  .stove-flame,
+  .stove-steam-wisp {
+    animation: none;
+  }
+
+  .stove-obj-btn,
+  .stove-knob-dial,
+  .stove-progress-fill {
+    transition: none;
+  }
+}

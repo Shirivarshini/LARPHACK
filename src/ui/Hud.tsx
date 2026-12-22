@@ -22,6 +22,7 @@ export function Hud({ state }: { state: GameState }) {
   const work = Math.round(state.work);
   const saved = Math.round(state.savedWork);
   const battery = Math.round(state.battery);
+  const hunger = Math.round(state.hunger);
   const toast = useToast(state);
 
   return (
@@ -39,6 +40,19 @@ export function Hud({ state }: { state: GameState }) {
         <li className={state.powerOn ? undefined : 'bad'}>Power {state.powerOn ? 'on' : 'off'}</li>
         <li className={state.wifiOn ? undefined : 'bad'}>Wi-Fi {state.wifiOn ? 'up' : 'down'}</li>
       </ul>
+
+      <section className="hud-tasks" aria-label="Before 11:59">
+        <h2>Before 11:59</h2>
+        <ul>
+          {state.tasks.map((task) => (
+            <li key={task.id} className={task.done ? 'done' : undefined}>
+              <span className="tick" aria-hidden="true" />
+              {task.label}
+              {task.done && <span className="sr-only"> (done)</span>}
+            </li>
+          ))}
+        </ul>
+      </section>
 
       <div className="hud-notices" aria-live="polite">
         {state.disaster && <p className="alert">{alerts[state.disaster]}</p>}
@@ -63,6 +77,23 @@ export function Hud({ state }: { state: GameState }) {
             )}
           </div>
         )}
+
+        <div className={hunger < 25 ? 'hud-food low' : 'hud-food'}>
+          <p>
+            <span>Food</span>
+            <span>{hunger < 25 ? 'Hungry: work is slow' : `${hunger}%`}</span>
+          </p>
+          <div
+            className="bar"
+            role="progressbar"
+            aria-label="Food"
+            aria-valuemin={0}
+            aria-valuemax={100}
+            aria-valuenow={hunger}
+          >
+            <i className="food" style={{ width: `${hunger}%` }} />
+          </div>
+        </div>
 
         <div className="hud-work">
           <p>

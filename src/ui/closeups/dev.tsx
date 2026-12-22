@@ -24,6 +24,20 @@ const cases: Record<string, GameState> = {
   'router-down': { ...base, openStation: 'router', disaster: 'wifi_down', wifiOn: false },
   'router-unplugged': { ...base, openStation: 'router', disaster: 'wifi_down', wifiOn: false, router: 'unplugged' },
   'router-restarting': { ...base, openStation: 'router', disaster: 'wifi_down', wifiOn: false, router: 'restarting' },
+  'stove-empty': { ...base, room: 'kitchen', openStation: 'stove', hunger: 30 },
+  'stove-water': { ...base, room: 'kitchen', openStation: 'stove', cooking: { step: 'water', progress: 0 } },
+  'stove-heating': { ...base, room: 'kitchen', openStation: 'stove', cooking: { step: 'boiling', progress: 0.4 } },
+  'stove-boiled': { ...base, room: 'kitchen', openStation: 'stove', cooking: { step: 'boiling', progress: 1 } },
+  'stove-noodles': { ...base, room: 'kitchen', openStation: 'stove', cooking: { step: 'noodles', progress: 0.6 } },
+  'stove-ready': { ...base, room: 'kitchen', openStation: 'stove', cooking: { step: 'ready', progress: 1 } },
+  'laptop-submitted': { ...desk, work: 100, savedWork: 100, hardCopy: { step: 'ready', progress: 0 } },
+  'laptop-printing': { ...desk, work: 100, savedWork: 100, hardCopy: { step: 'printing', progress: 0.3 } },
+  'desktop-carrying': { ...desk, work: 100, savedWork: 100, hardCopy: { step: 'carrying', progress: 1 } },
+  'desktop-stapled': { ...desk, work: 100, savedWork: 100, hardCopy: { step: 'stapled', progress: 1 } },
+  'printer-idle': { ...base, openStation: 'printer' },
+  'printer-printing': { ...base, openStation: 'printer', hardCopy: { step: 'printing', progress: 0.5 } },
+  'printer-no-power': { ...base, openStation: 'printer', disaster: 'power_cut', powerOn: false, hardCopy: { step: 'printing', progress: 0.5 } },
+  'printer-printed': { ...base, openStation: 'printer', hardCopy: { step: 'printed', progress: 1 } },
 };
 
 const log: string[] = [];

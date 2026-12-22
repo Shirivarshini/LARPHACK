@@ -1,4 +1,5 @@
 // Finds a walkable route around the furniture, for click-to-walk.
+import type { RoomId } from '../types/game';
 import { canStand } from './movement';
 import { ROOM_D, ROOM_W } from './room';
 
@@ -12,17 +13,17 @@ const COLS = Math.round(ROOM_W / STEP) + 1;
 const ROWS = Math.round(ROOM_D / STEP) + 1;
 
 /** True if the player can walk straight from a to b. */
-function clearLine(a: Point, b: Point): boolean {
+function clearLine(room: RoomId, a: Point, b: Point): boolean {
   const steps = Math.ceil(Math.hypot(b.x - a.x, b.y - a.y) / 0.02);
   for (let i = 1; i <= steps; i++) {
-    if (!canStand(a.x + ((b.x - a.x) * i) / steps, a.y + ((b.y - a.y) * i) / steps)) return false;
+    if (!canStand(room, a.x + ((b.x - a.x) * i) / steps, a.y + ((b.y - a.y) * i) / steps)) return false;
   }
   return true;
 }
 
 /** Points to walk through, ending at `to`. Null if there is no way there. */
-export function findPath(from: Point, to: Point): Point[] | null {
-  if (clearLine(from, to)) return [to];
+export function findPath(room: RoomId, from: Point, to: Point): Point[] | null {
+  if (clearLine(room, from, to)) return [to];
 
   const at = (i: number): Point => ({ x: (i % COLS) * STEP, y: Math.floor(i / COLS) * STEP });
   // Breadth-first search, starting from every grid point the player can step straight onto.
@@ -30,7 +31,7 @@ export function findPath(from: Point, to: Point): Point[] | null {
   const queue: number[] = [];
   for (let i = 0; i < COLS * ROWS; i++) {
     const p = at(i);
-    if (Math.hypot(p.x - from.x, p.y - from.y) <= STEP * 1.5 && canStand(p.x, p.y) && clearLine(from, p)) {
+    if (Math.hypot(p.x - from.x, p.y - from.y) <= STEP * 1.5 && canStand(room, p.x, p.y) && clearLine(room, from, p)) {
       cameFrom.set(i, -1);
       queue.push(i);
     }
@@ -39,7 +40,7 @@ export function findPath(from: Point, to: Point): Point[] | null {
   for (let q = 0; q < queue.length; q++) {
     const i = queue[q];
     const p = at(i);
-    if (Math.hypot(p.x - to.x, p.y - to.y) <= STEP * 1.5 && clearLine(p, to)) {
+    if (Math.hypot(p.x - to.x, p.y - to.y) <= STEP * 1.5 && clearLine(room, p, to)) {
       end = i;
       break;
     }
@@ -47,7 +48,7 @@ export function findPath(from: Point, to: Point): Point[] | null {
     for (const next of [i - COLS, i + COLS, col > 0 ? i - 1 : -1, col < COLS - 1 ? i + 1 : -1]) {
       if (next < 0 || next >= COLS * ROWS || cameFrom.has(next)) continue;
       const n = at(next);
-      if (!canStand(n.x, n.y)) continue;
+      if (!canStand(room, n.x, n.y)) continue;
       cameFrom.set(next, i);
       queue.push(next);
     }
@@ -64,7 +65,7 @@ export function findPath(from: Point, to: Point): Point[] | null {
   while (next < grid.length) {
     let far = next;
     for (let i = grid.length - 1; i > next; i--) {
-      if (clearLine(here, grid[i])) {
+      if (clearLine(room, here, grid[i])) {
         far = i;
         break;
       }

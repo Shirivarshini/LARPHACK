@@ -3,14 +3,25 @@ import type { StationId } from '../../types/game';
 import { Breaker } from './Breaker';
 import { Charger } from './Charger';
 import type { CloseUpProps } from './CloseUp';
+import { Desktop } from './Desktop';
 import { Laptop } from './Laptop';
+import { Printer } from './Printer';
 import { Router } from './Router';
+import { Stove } from './Stove';
+
+/** The desk shows the laptop, until there are pages to staple and file. */
+function Desk(props: CloseUpProps) {
+  const { step } = props.state.hardCopy;
+  return step === 'carrying' || step === 'stapled' ? <Desktop {...props} /> : <Laptop {...props} />;
+}
 
 const screens: Partial<Record<StationId, ComponentType<CloseUpProps>>> = {
-  desk: Laptop,
+  desk: Desk,
   breaker: Breaker,
   charger: Charger,
   router: Router,
+  printer: Printer,
+  stove: Stove,
 };
 
 /** The full-screen 2D view of whatever object is open, if any. */

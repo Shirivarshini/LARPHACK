@@ -2,7 +2,7 @@
 Status notes for the next session. The project is built solo now; the slice plan is in `docs/PLAN_V2.md`.
 
 ## Engine
-- **Contract v2 is live** (approved by both). Read `docs/PLAN_V2.md`, then start Slice 4. `room`, `hunger`, `tasks`, `cooking` and `washing` still hold stand-in values.
+- **Contract v2 is live** (approved by both). Read `docs/PLAN_V2.md`, then start Slice 4. Only `washing` still holds a stand-in value.
 - I added the new fields to `src/ui/mockState.ts` so the build passes. Its `open` and `close` already work, so close-ups can be tested on the mock.
 - `src/App.tsx` connects `createGame` to `HudOverlay`, so the main page is the real game.
 - Landed (slice 2): Murphy (rules version), Wi-Fi down, file crash, 3s warnings that can be dodged, a focus streak (up to 2x), sounds, and the three textures in the room.
@@ -19,12 +19,18 @@ Status notes for the next session. The project is built solo now; the slice plan
   - Dead laptop: `prompt.label` starts with "Laptop is dead". Writing and saving do nothing until it has charged to 10%.
   - Router: it can only be unplugged while Wi-Fi is down, and takes 2.5s to restart.
   - Esc, WASD and the end of the night close a close-up. E and Q work inside one without the mouse.
-- Next: Slice 5, the kitchen, hunger and tasks.
+- Landed (slice 5): kitchen, doors, camera slide, hunger, task list and noodles. A night is now 210s.
+- Rooms live in `ROOMS` and `ROOM_ORDER` in `src/engine/room.ts`. Adding `'laundry'` to `ROOM_ORDER` connects its door by itself, but its shell must be drawn in `src/engine/scene.ts`.
+- Food starts at 70% and drops 0.4% a second. Below 25% work is half speed. Noodles give 60%.
+- Landed (slice 5b): the hard copy ending. Submitting sets `hardCopy.step` to `ready` instead of winning. Then print, take the pages, staple, and file them in the drawer to win. Printing takes 6s and a power cut pauses it.
+- After submitting, Murphy can only cut the power, and Gemini isn't asked any more. Once the pages are printed he can only talk.
+- Next: Slice 6, the laundry room. Its backdrop is already in `src/assets/closeup-laundry.webp`.
 - Needs: run `npm install` after pulling.
 
 ## UI
 - Landed: title screen, HUD, end screen with score, event popups.
 - Landed (slice 4): `src/ui/closeups` with the laptop, breaker, charger and router. Each uses the `CloseUp` frame, and `useHold` for buttons that are held down.
+- Landed (slices 5 and 5b): stove, printer and desk surface close-ups, food bar, task list, and a "Submitted, but never filed" ending.
 - Preview: `/closeups-dev.html#laptop-crashed` shows one screen in one state. All the cases are listed in `src/ui/closeups/dev.tsx`.
 - The HUD shows the E key only when `prompt.label` starts with "Hold E" or "Press E".
 - Not tested yet: winning a whole night with only the on-screen buttons.

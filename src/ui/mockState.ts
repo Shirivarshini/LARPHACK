@@ -28,6 +28,7 @@ export const titleState: GameState = {
   cooking: { step: 'empty', progress: 0 },
   washing: { step: 'empty', progress: 0 },
   router: 'on',
+  hardCopy: { step: 'locked', progress: 0 },
 };
 
 export const playingState: GameState = {

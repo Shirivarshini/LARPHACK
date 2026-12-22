@@ -9,7 +9,7 @@
 - **Hunger bar:** drops all night. When it's low, work goes at half speed. Eating fills it up.
 - **Task list:** submit the assignment, eat dinner, do the laundry.
 - **Longer night:** about 3.5 minutes instead of 2.5.
-- **Winning:** submitting the assignment decides it. Dinner and laundry add to the score.
+- **Winning:** the stapled hard copy must be in the desk drawer before 11:59 PM. Submitting alone doesn't win. Dinner and laundry add to the score.
 
 | Object | What you do in 2D |
 |---|---|
@@ -58,8 +58,9 @@ hold(action: 'write' | 'submit' | null): void;   // null when the button is rele
 | # | Slice | Engine | Screens and art | Done when |
 |---|---|---|---|---|
 | 0 | Contract v2 | Done | Done | Done |
-| 4 | Close-ups | Click-to-walk and actions | Laptop, breaker, charger, router, three backdrops | A full night can be won with the close-ups |
-| 5 | Kitchen | Kitchen room, door, camera slide, hunger, tasks, noodle steps, longer night | Stove close-up, hunger bar, task list, kitchen backdrop | Cooking and eating ticks off dinner |
+| 4 | Close-ups | Done | Done | Done |
+| 5 | Kitchen | Done | Done | Done |
+| 5b | Hard copy ([design](HARD_COPY.md)) | Done | Done | Done |
 | 6 | Laundry room | Laundry room, basket moved, wash timer | Washing machine close-up and backdrop | All three tasks fit in one night |
 | 7 | Murphy and score | Taunts about hunger and laundry, tasks in the score | End screen with tasks, grade and near miss; title controls | A win and a loss both read well |
 | 8 | Playtest | Balance, bugs, slow-laptop check | Small-screen fixes | New players win by their second or third try |

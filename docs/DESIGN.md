@@ -13,19 +13,19 @@ Work at the desk, save, Murphy strikes and taunts, run to the fix, hold E, get b
 
 ## Rules (starting numbers, to be tuned)
 - Move: WASD/arrows, rotated to match the screen. Hold E: work, fix, submit. Q: save at the desk.
-- Battery starts at 60% and drains 1% a second. E at the charger gives 20s of charge (+40% net). At zero battery, unsaved work is lost and you must recharge to 10%.
+- Battery starts at 60% and drains 0.8% a second. The charger gives 20s of charge (+44% net). At zero battery, unsaved work is lost and you must recharge to 10%.
 - One power bank a run: walk over it for +25% battery.
-- Win: 100% work, then hold E at the desk for 4s with Wi-Fi up.
-- Lose: 11:59 PM. A run is 150s, starting at 10:00 PM.
+- Win: 100% work, submit it (hold for 4s with Wi-Fi up), then print it, staple it and put it in the desk drawer. See `HARD_COPY.md`.
+- Lose: 11:59 PM. A run is 210s, starting at 10:00 PM.
 
 ## Game flow (approved, not built yet)
-Title, 150s night, end screen, "One more night?" (restarts straight into play).
+Title, 210s night, end screen, "One more night?" (restarts straight into play).
 
 | Act | Time | What happens |
 |---|---|---|
 | 1. Settle in | 0-30s | No disasters; Murphy watches |
-| 2. Murphy strikes | 30-100s | A disaster about every 25s, aimed at the worst habit |
-| 3. Last stretch | 100-150s | Wi-Fi is the likely target once work passes 80% |
+| 2. Murphy strikes | 30-150s | A disaster about every 25s, aimed at the worst habit |
+| 3. Last stretch | 150-210s | Wi-Fi is the likely target once work passes 80% |
 
 - Each strike: taunt, 3s warning, disaster, fix, calm.
 - Murphy's pick: unsaved work, file crash; low battery, power cut; nearly done, Wi-Fi down (never below 60% work). If nothing stands out, the one used least.

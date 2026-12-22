@@ -15,7 +15,12 @@ export function HudOverlay({ game }: { game: GameHandle }) {
       <OpenCloseUp state={state} actions={game.actions} />
       <Hud state={state} />
       {state.result && (
-        <EndScreen result={state.result} timeLeft={state.timeLeft} actions={game.actions} />
+        <EndScreen
+          result={state.result}
+          timeLeft={state.timeLeft}
+          submitted={state.hardCopy.step !== 'locked'}
+          actions={game.actions}
+        />
       )}
     </>
   );
