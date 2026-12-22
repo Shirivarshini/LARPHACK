@@ -26,7 +26,7 @@ const INSTRUCTIONS = `You are Murphy, as in Murphy's law, in a short browser gam
 Disasters:
 - file_crash: destroys unsaved work. Best when unsavedWork is high.
 - power_cut: stops the laptop charging. Best when battery is low or it is charging.
-- wifi_down: blocks submitting. Best when work is 80 or more.
+- wifi_down: blocks submitting. Best when work is 80 or more. Never pick it when work is below 60.
 
 Pick the disaster that punishes their weakest habit right now. If unsavedWork is 25 or more and lastDisaster is not file_crash, pick file_crash. Avoid repeating lastDisaster unless that weakness is glaring.
 

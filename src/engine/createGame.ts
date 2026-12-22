@@ -132,6 +132,11 @@ export const createGame: CreateGame = (canvas) => {
         reset('playing');
       },
       toTitle: () => reset('title'),
+      // Contract v2 stand-ins until slice 4.
+      open: () => {},
+      close: () => {},
+      act: () => {},
+      hold: () => {},
     },
     destroy() {
       cancelAnimationFrame(frame);

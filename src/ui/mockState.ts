@@ -17,6 +17,17 @@ export const titleState: GameState = {
   prompt: null,
   murphy: null,
   result: null,
+  room: 'bedroom',
+  openStation: null,
+  hunger: 100,
+  tasks: [
+    { id: 'submit', label: 'Submit the assignment', done: false },
+    { id: 'dinner', label: 'Eat dinner', done: false },
+    { id: 'laundry', label: 'Do the laundry', done: false },
+  ],
+  cooking: { step: 'empty', progress: 0 },
+  washing: { step: 'empty', progress: 0 },
+  router: 'on',
 };
 
 export const playingState: GameState = {
@@ -60,6 +71,10 @@ export function createMockGame(initial: GameState = titleState): GameHandle {
     actions: {
       start: () => set(playingState),
       toTitle: () => set(titleState),
+      open: (station) => set({ ...state, openStation: station }),
+      close: () => set({ ...state, openStation: null }),
+      act: () => {},
+      hold: () => {},
     },
     destroy: () => listeners.clear(),
   };

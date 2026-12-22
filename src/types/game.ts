@@ -2,8 +2,18 @@
 
 export type GamePhase = 'title' | 'playing' | 'ended';
 export type DisasterId = 'power_cut' | 'wifi_down' | 'file_crash';
-export type StationId = 'desk' | 'charger' | 'breaker' | 'router';
+export type StationId = 'desk' | 'charger' | 'breaker' | 'router' | 'stove' | 'washer';
+export type RoomId = 'bedroom' | 'kitchen' | 'laundry';
+export type TaskId = 'submit' | 'dinner' | 'laundry';
 export type HabitId = 'save_often' | 'charge_early' | 'submit_early';
+
+export type StationAction =
+  | 'save' | 'reopen' // desk
+  | 'plug_charger' // charger
+  | 'flip_breaker' // breaker
+  | 'router_unplug' | 'router_plug' // router
+  | 'add_water' | 'stove_on' | 'add_noodles' | 'eat' // stove
+  | 'load' | 'add_soap' | 'start_wash' | 'collect'; // washer
 
 export interface GameResult {
   won: boolean;
@@ -27,11 +37,24 @@ export interface GameState {
   prompt: { station: StationId; label: string; progress: number } | null; // progress 0-1
   murphy: { line: string; source: 'ai' | 'rules' } | null;
   result: GameResult | null; // set only when ended
+
+  room: RoomId;
+  openStation: StationId | null; // which 2D close-up to show
+  hunger: number; // 0-100, 100 is full
+  tasks: { id: TaskId; label: string; done: boolean }[];
+  cooking: { step: 'empty' | 'water' | 'boiling' | 'noodles' | 'ready'; progress: number }; // progress 0-1
+  washing: { step: 'empty' | 'loaded' | 'soaped' | 'running' | 'done'; progress: number }; // progress 0-1
+  router: 'on' | 'unplugged' | 'restarting';
 }
 
 export interface GameActions {
   start(): void; // also "One more night?"
   toTitle(): void;
+
+  open(station: StationId): void; // the character walks there first
+  close(): void;
+  act(action: StationAction): void; // ignored if it isn't possible right now
+  hold(action: 'write' | 'submit' | null): void; // null when the button is released
 }
 
 export interface GameHandle {

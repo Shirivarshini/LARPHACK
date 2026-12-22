@@ -28,12 +28,12 @@ Title, 150s night, end screen, "One more night?" (restarts straight into play).
 | 3. Last stretch | 100-150s | Wi-Fi is the likely target once work passes 80% |
 
 - Each strike: taunt, 3s warning, disaster, fix, calm.
-- Murphy's pick: unsaved work, file crash; low battery, power cut; nearly done, Wi-Fi down. If nothing stands out, the one used least.
+- Murphy's pick: unsaved work, file crash; low battery, power cut; nearly done, Wi-Fi down (never below 60% work). If nothing stands out, the one used least.
 - One disaster at a time. Power and Wi-Fi return by themselves after 20s, so an unfixed one can't block the rest.
 - Balance goal: narrowly lose the first try, win the second.
 
 Replay hooks (no contract change):
-1. **Focus streak (A):** holding E speeds work up to 1.5x. Saving or leaving the desk resets it. Shown in the prompt label.
+1. **Focus streak (A):** holding E speeds work up to 2x. Saving or leaving the desk resets it. Shown in the prompt label.
 2. **Dodge (A):** reacting during the warning, such as saving before a crash, makes Murphy sulk.
 3. **Near miss (B):** the end screen says how close the player was.
 4. **Grade (B):** a win earns C to S from `timeLeft`; the best is kept in the browser.

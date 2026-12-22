@@ -22,23 +22,27 @@ export interface Suggestion {
 }
 
 const MIN_UNSAVED = 3; // less than this isn't worth a crash
+const WIFI_MATTERS_AT = 60; // Wi-Fi is only needed to submit, so an early cut does nothing
 
 /** Things change while the AI thinks, so check that its pick still does something. */
-export const stillMakesSense = (h: Habits, id: DisasterId) =>
-  id !== 'file_crash' || (h.laptopOn && h.work - h.savedWork >= MIN_UNSAVED);
+export function stillMakesSense(h: Habits, id: DisasterId): boolean {
+  if (id === 'file_crash') return h.laptopOn && h.work - h.savedWork >= MIN_UNSAVED;
+  if (id === 'wifi_down') return h.work >= WIFI_MATTERS_AT;
+  return true; // a power cut always fits, so there is always something to pick
+}
 
 const clamp = (n: number) => Math.max(0, Math.min(1, n));
 
 export function chooseDisaster(h: Habits): DisasterId {
   const unsaved = h.work - h.savedWork;
   const scores: Record<DisasterId, number> = {
-    file_crash: stillMakesSense(h, 'file_crash') ? clamp(unsaved / 25) : -1,
+    file_crash: clamp(unsaved / 25),
     power_cut: clamp((65 - h.battery) / 50) + (h.charging ? 0.2 : 0),
     wifi_down: h.work >= 80 ? 0.9 : 0,
   };
   if (h.last) scores[h.last] -= 0.35; // repeating himself is only worth it for a glaring weakness
 
-  const options = (Object.keys(scores) as DisasterId[]).filter((id) => scores[id] > -1);
+  const options = (Object.keys(scores) as DisasterId[]).filter((id) => stillMakesSense(h, id));
   const worst = options.reduce((a, b) => (scores[b] > scores[a] ? b : a));
   if (scores[worst] >= 0.3) return worst;
   return options.reduce((a, b) => (h.strikes[b] < h.strikes[a] ? b : a));

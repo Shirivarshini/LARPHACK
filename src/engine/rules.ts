@@ -8,8 +8,8 @@ const START_MINUTES = 22 * 60; // 10:00 PM
 const NIGHT_MINUTES = 119; // to 11:59 PM
 
 // Work
-const WORK_RATE = 0.8; // percent per second, before the focus streak
-const STREAK_BONUS = 0.5; // a full streak works 1.5x as fast
+const WORK_RATE = 0.76; // percent per second, before the focus streak
+const STREAK_BONUS = 1; // a full streak works 2x as fast
 export const STREAK_SECONDS = 12; // time to build a full streak
 const SUBMIT_SECONDS = 4;
 
@@ -363,5 +363,14 @@ export function toState(run: Run, phase: GameState['phase']): GameState {
     prompt: playing ? promptFor(run) : null,
     murphy: playing && run.line ? { line: run.line.text, source: run.line.source } : null,
     result: phase === 'ended' ? resultFor(run) : null,
+
+    // Contract v2 stand-ins. Slices 4 to 6 replace these with real values.
+    room: 'bedroom',
+    openStation: null,
+    hunger: 100,
+    tasks: [{ id: 'submit', label: 'Submit the assignment', done: run.won === true }],
+    cooking: { step: 'empty', progress: 0 },
+    washing: { step: 'empty', progress: 0 },
+    router: 'on',
   };
 }
