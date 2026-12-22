@@ -129,3 +129,60 @@ kbd {
 .sheet button:focus-visible { outline: 3px solid var(--red); outline-offset: 3px; }
 
 .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+
+/* Title: the live room is the key art; type sits on a shaded left side. */
+.title {
+  position: fixed;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  overflow: auto;
+  padding: clamp(20px, 5vw, 64px);
+  box-sizing: border-box;
+  font: 16px/1.45 'Segoe UI', system-ui, sans-serif;
+  color: var(--paper);
+  background: linear-gradient(90deg, rgb(10 11 15 / 0.95) 24%, rgb(10 11 15 / 0.7) 46%, transparent 72%);
+}
+.title-copy { margin: auto 0; max-width: 30rem; }
+.title-copy > * { animation: rise 0.6s cubic-bezier(0.2, 0.8, 0.2, 1) backwards; }
+
+.title h1 { margin: 16px 0; font: 700 clamp(48px, 8.5vw, 104px)/0.95 Georgia, serif; letter-spacing: -0.02em; animation-delay: 0.1s; }
+.title h1 span { display: block; }
+
+.title .title-stamp {
+  display: inline-block;
+  margin: 0;
+  padding: 4px 12px;
+  border: 3px solid var(--red-light);
+  border-radius: 4px;
+  color: var(--red-light);
+  font: 700 18px var(--mono);
+  rotate: -4deg;
+  animation: stamp 0.35s 0.7s ease-in backwards;
+}
+.title-pitch { margin: 0 0 28px; max-width: 34ch; font-size: 19px; animation-delay: 0.25s; }
+
+.title button {
+  display: inline-flex;
+  align-items: center;
+  gap: 16px;
+  padding: 16px 24px;
+  border: 0;
+  border-radius: 4px;
+  background: var(--amber);
+  color: var(--ink);
+  font: 700 20px 'Segoe UI', system-ui, sans-serif;
+  cursor: pointer;
+  animation-delay: 0.4s;
+}
+.title button kbd { font-size: 13px; }
+.title button:hover { background: var(--paper); }
+.title button:focus-visible { outline: 3px solid var(--paper); outline-offset: 4px; }
+
+.title-controls { display: flex; flex-wrap: wrap; gap: 10px 24px; margin: 24px 0 0; padding: 0; list-style: none; font-size: 14px; }
+.title-controls kbd { margin-right: 6px; }
+
+@keyframes rise { from { opacity: 0; translate: 0 18px; } }
+@keyframes stamp { from { opacity: 0; scale: 2.2; } }
+@media (max-width: 700px) { .title { background: rgb(10 11 15 / 0.82); } }
+@media (prefers-reduced-motion: reduce) { .title-copy > *, .title .title-stamp { animation: none; } }
