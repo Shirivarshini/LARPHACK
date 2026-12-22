@@ -1,5 +1,5 @@
 // The game's rules, with no drawing, sound or keyboard code, so they can be tested alone.
-import type { DisasterId, GameResult, GameState, RoomId, StationAction, StationId } from '../types/game';
+import type { DisasterId, GameResult, GameState, RoomId, StationAction, StationId, TaskId } from '../types/game';
 import {
   boredLine, chooseDisaster, openingLine, printedLine, stillMakesSense, submittedLine, sulkLine, warningLine,
 } from './murphy';
@@ -7,7 +7,7 @@ import type { Habits, Suggestion } from './murphy';
 import { tauntFor } from './taunts';
 import type { TauntKind } from './taunts';
 
-export const RUN_SECONDS = 225;
+export const RUN_SECONDS = 300;
 const START_MINUTES = 22 * 60; // 10:00 PM
 const NIGHT_MINUTES = 119; // to 11:59 PM
 
@@ -27,16 +27,21 @@ const REBOOT_BATTERY = 10; // a dead laptop needs this much to turn back on
 
 // Hunger and cooking
 const HUNGER_START = 70;
-const HUNGER_DRAIN = 0.4; // per second
+const HUNGER_DRAIN = 0.3; // per second
 const HUNGRY_AT = 25; // below this, work goes at half speed
 const MEAL = 60;
 const BOIL_SECONDS = 5;
 const NOODLE_SECONDS = 5;
 const SCRUBS = 4; // clicks to clean the dishes
 
+// Chores that change from night to night. Dinner is always on the list.
+const EXTRA_CHORES: TaskId[] = ['dishes', 'laundry', 'plant', 'cat', 'trash'];
+const EXTRAS_A_NIGHT = 3;
+const POURS = 3; // clicks to water the plant
+
 // Energy and sleep
 const ENERGY_START = 60;
-const ENERGY_DRAIN = 0.25; // per second
+const ENERGY_DRAIN = 0.2; // per second
 const SLEEP_RATE = 9; // per second, so a five second nap is worth 45
 const AWAKE_AT = 95; // too rested to sleep
 export const TIRED_AT = 25;
@@ -52,7 +57,7 @@ const WASH_SECONDS = 20; // long enough to go back and write
 
 // Murphy
 const FIRST_STRIKE = 30; // act 1 is calm
-const LAST_STRETCH = 160; // act 3 starts here
+const LAST_STRETCH = 215; // act 3 starts here
 const STRIKE_GAP = 25;
 const LAST_STRETCH_GAP = 18;
 const MAX_POWER_CUTS = 2; // a night
@@ -80,13 +85,17 @@ export const POWER_BANK = { x: 7.2, y: 5.2, reach: 0.5, battery: 25 };
 export const STATIONS: { id: StationId; room: RoomId; x: number; y: number; facing: number }[] = [
   { id: 'desk', room: 'bedroom', x: 4.3, y: 1.6, facing: Math.PI },
   { id: 'charger', room: 'bedroom', x: 2.75, y: 1.1, facing: Math.PI },
-  { id: 'breaker', room: 'bedroom', x: 0.5, y: 3.95, facing: -Math.PI / 2 },
+  { id: 'breaker', room: 'bedroom', x: 0.75, y: 0.5, facing: Math.PI },
   { id: 'router', room: 'bedroom', x: 7.2, y: 1.4, facing: Math.PI },
   { id: 'printer', room: 'bedroom', x: 6, y: 1.35, facing: Math.PI },
-  { id: 'bed', room: 'bedroom', x: 2.55, y: 2.5, facing: -Math.PI / 2 },
-  { id: 'stove', room: 'kitchen', x: 4, y: 1.5, facing: Math.PI },
-  { id: 'fridge', room: 'kitchen', x: 7.05, y: 1.5, facing: Math.PI },
-  { id: 'sink', room: 'kitchen', x: 2.2, y: 1.5, facing: Math.PI },
+  { id: 'bed', room: 'bedroom', x: 2.2, y: 3.45, facing: 0 },
+  { id: 'plant', room: 'bedroom', x: 6.2, y: 4.75, facing: 0 },
+  { id: 'stove', room: 'kitchen', x: 1.5, y: 2.65, facing: -Math.PI / 2 },
+  { id: 'fridge', room: 'kitchen', x: 1.5, y: 0.85, facing: -Math.PI / 2 },
+  { id: 'sink', room: 'kitchen', x: 1.5, y: 4.6, facing: -Math.PI / 2 },
+  { id: 'bin', room: 'kitchen', x: 7.1, y: 1.25, facing: Math.PI },
+  { id: 'cat', room: 'laundry', x: 2.3, y: 4.45, facing: 0 },
+  { id: 'chute', room: 'laundry', x: 6.9, y: 0.5, facing: Math.PI },
   { id: 'washer', room: 'laundry', x: 2.15, y: 1.6, facing: Math.PI },
 ];
 
@@ -105,7 +114,7 @@ export interface Controls {
 /** Things that just happened, for sound effects. */
 export type GameEvent =
   | 'warning' | 'strike' | 'dodge' | 'fixed'
-  | 'open' | 'submit' | 'print' | 'staple' | 'cook' | 'eat' | 'take' | 'scrub' | 'sleep' | 'wake' | 'laundry' | 'wash' | 'save' | 'charge' | 'pickup' | 'dead' | 'win' | 'lose';
+  | 'open' | 'submit' | 'print' | 'staple' | 'cook' | 'eat' | 'take' | 'meow' | 'scrub' | 'sleep' | 'wake' | 'laundry' | 'wash' | 'save' | 'charge' | 'pickup' | 'dead' | 'win' | 'lose';
 
 /** Everything the rules track. The UI only ever sees the GameState made by toState(). */
 export interface Run {
@@ -130,6 +139,10 @@ export interface Run {
   lastPowerCut: number;
   nextTaunt: number;
   taunts: Set<TauntKind>; // each joke is told once a night
+  chores: TaskId[]; // tonight's extras
+  plant: GameState['plant'];
+  cat: GameState['cat'];
+  trash: GameState['trash'];
   washing: GameState['washing'];
   laundryDone: boolean;
   room: RoomId;
@@ -155,7 +168,17 @@ export interface Run {
   won: boolean | null; // null while playing
 }
 
-export const newRun = (previous: GameResult | null = null): Run => ({
+/** Picks tonight's extra chores, never the same set as last night. */
+function pickChores(previous: GameResult | null): TaskId[] {
+  const before = previous?.tasks.map(({ id }) => id) ?? [];
+  for (;;) {
+    const left = [...EXTRA_CHORES];
+    const picked = Array.from({ length: EXTRAS_A_NIGHT }, () => left.splice(Math.floor(Math.random() * left.length), 1)[0]);
+    if (picked.some((id) => !before.includes(id))) return EXTRA_CHORES.filter((id) => picked.includes(id));
+  }
+}
+
+export const newRun = (previous: GameResult | null = null, chores = pickChores(previous)): Run => ({
   elapsed: 0,
   work: 0,
   savedWork: 0,
@@ -177,8 +200,13 @@ export const newRun = (previous: GameResult | null = null): Run => ({
   lastPowerCut: -Infinity,
   nextTaunt: FIRST_TAUNT,
   taunts: new Set(),
+  chores,
+  // A chore that isn't on tonight's list starts out done.
+  plant: { step: chores.includes('plant') ? 'dry' : 'watered', progress: 0 },
+  cat: { step: chores.includes('cat') ? 'hungry' : 'fed' },
+  trash: { step: chores.includes('trash') ? 'full' : 'gone' },
   washing: { step: 'empty', progress: 0 },
-  laundryDone: false,
+  laundryDone: !chores.includes('laundry'),
   room: 'bedroom',
   station: null,
   openStation: null,
@@ -255,13 +283,19 @@ function nearestStation({ room, x, y }: Position): StationId | null {
   return best;
 }
 
-/** Opens the close-up of an object, if the player is standing at it. The bed is slept in instead. */
+/** Opens the close-up of an object, if the player is standing at it. The bed and the chute work at once instead. */
 export function openStation(run: Run, station: StationId) {
   if (run.won !== null || run.station !== station || run.openStation === station) return;
   if (station === 'bed') {
     if (run.sleeping || run.energy >= AWAKE_AT) return;
     run.sleeping = true;
     run.events.push('sleep');
+    return;
+  }
+  if (station === 'chute') {
+    if (run.trash.step !== 'carrying') return;
+    run.trash = { step: 'gone' };
+    run.events.push('fixed');
     return;
   }
   run.openStation = station;
@@ -296,6 +330,12 @@ export function mainAction(run: Run): StationAction | null {
       return cookingAction(run);
     case 'washer':
       return washingAction(run);
+    case 'plant':
+      return run.plant.step === 'dry' ? 'water_plant' : null;
+    case 'cat':
+      return run.cat.step === 'hungry' ? 'open_tin' : run.cat.step === 'tin_open' ? 'fill_bowl' : null;
+    case 'bin':
+      return run.trash.step === 'full' ? 'tie_bag' : run.trash.step === 'tied' ? 'take_bag' : null;
     case 'fridge':
       if (!run.groceries.noodles) return 'take_noodles';
       if (!run.groceries.egg) return 'take_egg';
@@ -369,7 +409,7 @@ function stepTaunts(run: Run) {
       energy: run.energy,
       winded: run.winded,
       sleeping: run.sleeping,
-      dinnerDone: run.dinnerDone,
+      choresDone: tasksOf(run).every(({ id, done }) => done || id === 'submit' || id === 'hardcopy'),
       dishes: run.dishes.step,
       laundry: run.washing.step,
       laundryDone: run.laundryDone,
@@ -508,7 +548,7 @@ function doAction(run: Run, action: StationAction) {
         run.hunger = Math.min(100, run.hunger + MEAL);
         run.dinnerDone = true;
         run.groceries = { noodles: false, egg: false, veggies: false };
-        if (run.dishes.step === 'none') run.dishes = { step: 'dirty', progress: 0 };
+        if (run.dishes.step === 'none' && run.chores.includes('dishes')) run.dishes = { step: 'dirty', progress: 0 };
         run.events.push('eat');
         return;
       }
@@ -517,6 +557,25 @@ function doAction(run: Run, action: StationAction) {
         progress: 0,
       };
       run.events.push('cook');
+      return;
+    case 'water_plant': {
+      if (at !== 'plant' || run.plant.step !== 'dry') return;
+      const progress = run.plant.progress + 1 / POURS;
+      run.plant = progress > 0.99 ? { step: 'watered', progress: 1 } : { step: 'dry', progress };
+      run.events.push(progress > 0.99 ? 'fixed' : 'cook');
+      return;
+    }
+    case 'open_tin':
+    case 'fill_bowl':
+      if (at !== 'cat' || mainAction(run) !== action) return;
+      run.cat = { step: action === 'open_tin' ? 'tin_open' : 'fed' };
+      run.events.push(action === 'open_tin' ? 'take' : 'meow');
+      return;
+    case 'tie_bag':
+    case 'take_bag':
+      if (at !== 'bin' || mainAction(run) !== action) return;
+      run.trash = { step: action === 'tie_bag' ? 'tied' : 'carrying' };
+      run.events.push(action === 'tie_bag' ? 'laundry' : 'take');
       return;
     case 'take_noodles':
     case 'take_egg':
@@ -731,6 +790,24 @@ function promptFor(run: Run): GameState['prompt'] {
     case 'bed':
       if (run.sleeping) return say('Press E to wake up', run.energy / 100);
       return say(run.energy >= AWAKE_AT ? 'You are wide awake' : 'Press E to take a nap');
+    case 'plant':
+      if (run.plant.step === 'watered') return say('The plant looks happy');
+      return say(isOpen ? 'Press E to water it' : 'Press E to look at the plant', run.plant.progress);
+    case 'cat': {
+      const { step } = run.cat;
+      if (step === 'fed') return say('The cat is full and ignoring you');
+      if (!isOpen) return say('Press E to feed the cat');
+      return say(step === 'hungry' ? 'Press E to open the tin' : 'Press E to fill the bowl');
+    }
+    case 'bin': {
+      const { step } = run.trash;
+      if (step === 'gone') return say('The bin is empty');
+      if (step === 'carrying') return say('Take the bag to the chute in the laundry room');
+      if (!isOpen) return say('Press E to empty the bin');
+      return say(step === 'full' ? 'Press E to tie the bag' : 'Press E to lift it out');
+    }
+    case 'chute':
+      return say(run.trash.step === 'carrying' ? 'Press E to drop the rubbish' : 'The rubbish chute');
     case 'fridge':
       if (hasGroceries(run)) return say('You have everything. Go and cook');
       return say(isOpen ? 'Press E to take the ingredients' : 'Press E to open the fridge');
@@ -796,7 +873,7 @@ function dinnerHint(run: Run): string {
   const { step, progress } = run.cooking;
   if (step === 'ready') return 'Eat it while it is hot';
   if (step === 'noodles') return 'The noodles are cooking';
-  if (!hasGroceries(run)) return 'Get ingredients from the fridge';
+  if (!hasGroceries(run)) return 'Take food from the fridge';
   if (step === 'boiling') return progress < 1 ? 'The water is heating' : 'Add the ingredients to the pot';
   return 'Boil water on the stove';
 }
@@ -808,14 +885,18 @@ function laundryHint({ washing: { step, progress } }: Run): string {
 
 /** The to-do list. A hint says what to do next, and is only shown while a task isn't done. */
 function tasksOf(run: Run): GameState['tasks'] {
-  const { dishes } = run;
-  return [
+  const { dishes, trash, cat } = run;
+  const all: GameState['tasks'] = [
     { id: 'submit', label: 'Submit the assignment', hint: submitHint(run), done: isSubmitted(run) },
     { id: 'hardcopy', label: 'Hand in a hard copy', hint: HARD_COPY_HINTS[run.hardCopy.step], done: run.hardCopy.step === 'filed' },
     { id: 'dinner', label: 'Eat dinner', hint: dinnerHint(run), done: run.dinnerDone },
     { id: 'dishes', label: 'Wash the dishes', hint: dishes.step === 'none' ? 'After dinner' : 'Scrub them at the sink', done: dishes.step === 'clean' },
     { id: 'laundry', label: 'Do the laundry', hint: laundryHint(run), done: run.laundryDone },
+    { id: 'plant', label: 'Water the plant', hint: 'It is in your bedroom', done: run.plant.step === 'watered' },
+    { id: 'cat', label: 'Feed the cat', hint: 'In the laundry room', done: cat.step === 'fed' },
+    { id: 'trash', label: 'Take out the rubbish', hint: trash.step === 'carrying' ? 'Drop it down the laundry chute' : 'Empty the kitchen bin', done: trash.step === 'gone' },
   ];
+  return all.filter(({ id }) => !EXTRA_CHORES.includes(id) || run.chores.includes(id));
 }
 
 export function toState(run: Run, phase: GameState['phase']): GameState {
@@ -847,6 +928,9 @@ export function toState(run: Run, phase: GameState['phase']): GameState {
     stamina: run.stamina,
     groceries: { ...run.groceries },
     dishes: { ...run.dishes },
+    plant: { ...run.plant },
+    cat: { ...run.cat },
+    trash: { ...run.trash },
     tasks: tasksOf(run),
     washing: { ...run.washing },
   };

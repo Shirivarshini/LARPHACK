@@ -18,7 +18,7 @@
 .hud { pointer-events: none; color: var(--paper); }
 .hud p, .hud ul { margin: 0; padding: 0; }
 
-.hud-clock, .hud-status, .hud-work, .hud-prompt, .hud-controls, .alert, .murphy, .toast {
+.hud-clock, .hud-status, .hud-work, .hud-prompt, .hud-controls {
   background: rgb(20 22 26 / 0.78);
   border-radius: 4px;
   padding: 8px 12px;
@@ -39,22 +39,49 @@
 }
 .hud-status .bad { color: var(--red-light); font-weight: 700; }
 
-.hud-notices {
-  position: absolute;
-  top: 16px;
-  left: 16px;
-  right: 16px;
+/* Notifications, like the ones on a phone. They stack below the status on the right. */
+.hud-notices { position: absolute; top: 112px; right: 16px; display: grid; justify-items: end; gap: 8px; width: 296px; }
+.notice {
   display: grid;
-  justify-items: center;
-  gap: 8px;
+  grid-template-columns: 38px 1fr;
+  gap: 11px;
+  box-sizing: border-box;
+  width: 100%;
+  padding: 11px 14px 12px 11px;
+  background: rgb(32 36 48 / 0.88);
+  border: 1px solid rgb(255 255 255 / 0.11);
+  border-radius: 16px;
+  box-shadow: 0 10px 28px rgb(0 0 0 / 0.42), inset 0 1px rgb(255 255 255 / 0.07);
+  backdrop-filter: blur(14px);
+  font-size: 14px;
+  line-height: 1.35;
+  animation: notice-in 0.42s cubic-bezier(0.2, 0.9, 0.25, 1.08);
 }
-.hud .alert, .hud .murphy, .hud .toast { max-width: 46ch; padding: 8px 12px; }
-.hud .alert { background: var(--red); font-weight: 600; }
-.hud .toast { background: var(--paper); color: var(--ink); font-weight: 600; }
-.alert, .toast { animation: drop-in 0.25s ease-out; }
-@keyframes drop-in { from { opacity: 0; translate: 0 -12px; } }
-@media (prefers-reduced-motion: reduce) { .alert, .toast { animation: none; } }
-.murphy span { color: var(--amber); font-weight: 700; margin-right: 6px; }
+.notice-icon { box-sizing: border-box; width: 38px; height: 38px; padding: 8px; border-radius: 10px; color: #fff; box-shadow: inset 0 1px rgb(255 255 255 / 0.28); }
+.notice-alert { border-color: rgb(255 120 105 / 0.42); }
+.notice-alert .notice-icon { background: linear-gradient(#e0483a, #a8231b); animation: notice-throb 1.3s ease-in-out infinite; }
+.notice-murphy .notice-icon { padding: 5px; border-radius: 50%; color: var(--ink); background: linear-gradient(#ffd77a, #eda52e); }
+.notice .notice-app { display: flex; justify-content: space-between; margin-bottom: 1px; font-size: 12px; color: rgb(243 239 228 / 0.66); }
+.notice-murphy .notice-app span:first-child { color: var(--amber); font-weight: 700; }
+.notice-title { font-size: 15px; font-weight: 700; }
+.hud .toast {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 7px 14px 7px 8px;
+  background: rgb(32 36 48 / 0.88);
+  border: 1px solid rgb(255 255 255 / 0.11);
+  border-radius: 999px;
+  box-shadow: 0 8px 20px rgb(0 0 0 / 0.35);
+  backdrop-filter: blur(14px);
+  font-size: 14px;
+  animation: notice-in 0.3s ease-out;
+}
+.toast svg { flex: none; box-sizing: border-box; width: 20px; height: 20px; padding: 3px; border-radius: 50%; background: #2f8f4e; fill: none; stroke: #fff; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
+.toast-bad svg { background: #c8372b; }
+@keyframes notice-in { from { opacity: 0; translate: 36px 0; scale: 0.96; } }
+@keyframes notice-throb { 50% { box-shadow: inset 0 1px rgb(255 255 255 / 0.28), 0 0 0 5px rgb(224 72 58 / 0.28); } }
+@media (prefers-reduced-motion: reduce) { .notice, .notice-alert .notice-icon, .hud .toast { animation: none; } }
 
 .hud-bottom {
   position: absolute;
@@ -81,31 +108,31 @@
 /* A page torn from a notebook: holes and a red margin on the left, ruled lines behind the text. */
 .hud .hud-tasks {
   position: absolute;
-  top: 116px;
-  right: 16px;
-  width: 262px;
+  top: 100px;
+  left: 16px;
+  width: 206px;
   box-sizing: border-box;
-  padding: 10px 14px 12px 44px;
+  padding: 7px 10px 9px 31px;
   color: var(--ink);
   background:
-    radial-gradient(circle at 13px 50%, rgb(16 19 31) 4px, transparent 4.5px) 0 0 / 100% 34px,
-    linear-gradient(90deg, transparent 33px, rgb(179 38 30 / 0.45) 33px 34.5px, transparent 34.5px),
-    repeating-linear-gradient(transparent 0 20px, rgb(70 110 170 / 0.2) 20px 21px),
+    radial-gradient(circle at 10px 50%, rgb(16 19 31) 3px, transparent 3.5px) 0 0 / 100% 26px,
+    linear-gradient(90deg, transparent 23px, rgb(179 38 30 / 0.45) 23px 24px, transparent 24px),
+    repeating-linear-gradient(transparent 0 16px, rgb(70 110 170 / 0.18) 16px 17px),
     var(--paper);
   border-radius: 2px 2px 10px 2px;
   box-shadow: 0 8px 20px rgb(0 0 0 / 0.4);
-  rotate: 1deg;
+  rotate: -1deg;
 }
-.hud-tasks h2 { display: flex; justify-content: space-between; align-items: baseline; margin: 0; font: italic 700 21px/1.2 Georgia, serif; }
-.hud-tasks h2 span { font: 700 13px var(--mono); }
-.hud-tasks h3 { margin: 8px 0 2px; color: var(--red); font: 700 12px var(--mono); }
+.hud-tasks h2 { display: flex; justify-content: space-between; align-items: baseline; margin: 0; font: italic 700 17px/1.2 Georgia, serif; }
+.hud-tasks h2 span { font: 700 12px var(--mono); }
+.hud-tasks h3 { margin: 5px 0 0; color: var(--red); font: 700 11px var(--mono); }
 .hud .hud-tasks ul { list-style: none; }
-.hud-tasks li { display: flex; align-items: flex-start; gap: 9px; padding: 3px 0; line-height: 1.25; }
-.hud-tasks .tick { flex: none; box-sizing: border-box; width: 16px; height: 16px; margin-top: 2px; border: 2px solid var(--ink); border-radius: 3px; }
-.hud-tasks .tick svg { display: block; width: 20px; height: 20px; margin: -7px 0 0 -2px; fill: none; stroke: #2f8f4e; stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; stroke-dasharray: 24; animation: tick-draw 0.4s ease-out; }
+.hud-tasks li { display: flex; align-items: flex-start; gap: 7px; padding: 2px 0; line-height: 1.2; }
+.hud-tasks .tick { flex: none; box-sizing: border-box; width: 13px; height: 13px; margin-top: 1px; border: 1.5px solid var(--ink); border-radius: 3px; }
+.hud-tasks .tick svg { display: block; width: 16px; height: 16px; margin: -5px 0 0 -1px; fill: none; stroke: #2f8f4e; stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; stroke-dasharray: 24; animation: tick-draw 0.4s ease-out; }
 @keyframes tick-draw { from { stroke-dashoffset: 24; } }
-.hud-tasks .task-label { font-size: 15px; background: linear-gradient(var(--ink), var(--ink)) 0 55% / 0 1.5px no-repeat; transition: background-size 0.4s ease-out; }
-.hud-tasks .task-hint { display: block; font-size: 13px; color: rgb(20 22 26 / 0.72); }
+.hud-tasks .task-label { font-size: 13px; background: linear-gradient(var(--ink), var(--ink)) 0 55% / 0 1.5px no-repeat; transition: background-size 0.4s ease-out; }
+.hud-tasks .task-hint { display: block; font-size: 12px; color: rgb(20 22 26 / 0.72); }
 .hud-tasks .next .task-label { font-weight: 700; }
 .hud-tasks .next .tick { border-color: var(--red); }
 .hud-tasks .done { opacity: 0.7; }

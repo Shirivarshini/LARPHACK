@@ -6,9 +6,10 @@ export const CHORE_POINTS: Partial<Record<TaskId, number>> = {
   dinner: 150,
   dishes: 100,
   laundry: 150,
+  plant: 75,
+  cat: 100,
+  trash: 125,
 };
-
-const CHORE_IDS: readonly TaskId[] = ['dinner', 'dishes', 'laundry'];
 
 export type Grade = 'S' | 'A' | 'B' | 'C' | 'F';
 
@@ -25,12 +26,10 @@ export function scoreOf(result: GameResult, timeLeft: number): number {
 
 export function gradeOf(result: GameResult, timeLeft: number): Grade {
   if (!result.won) return 'F';
-  const allChoresDone = CHORE_IDS.every((id) =>
-    result.tasks.some((task) => task.id === id && task.done),
-  );
+  const allChoresDone = result.tasks.every(({ id, done }) => done || !(id in CHORE_POINTS));
   let steps = 0;
   if (allChoresDone) steps += 1;
-  if (timeLeft >= 30) steps += 1;
+  if (timeLeft >= 45) steps += 1;
   if (result.workLost < 5) steps += 1;
   return WIN_GRADES[steps];
 }

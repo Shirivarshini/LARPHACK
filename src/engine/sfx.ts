@@ -79,6 +79,7 @@ export function createSfx(): Sfx {
     sleep: () => tone('sine', 330, 165, 0, 0.7, 0.3),
     wake: () => notes([392, 587], 0.1, 0.2, 'sine'),
     take: () => tone('sine', 520, 700, 0, 0.08, 0.35),
+    meow: () => tone('triangle', 620, 380, 0, 0.45, 0.35),
     scrub: () => hiss(2200, 0, 0.14, 0.45),
     open: () => tone('sine', 420, 620, 0, 0.09, 0.3),
     save: () => notes([880, 1175], 0.06, 0.12, 'sine'),

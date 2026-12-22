@@ -42,8 +42,13 @@
 .closeup button:focus-visible { outline: 3px solid var(--amber); outline-offset: 3px; }
 
 /* Notices move to the very top, so Murphy's warning never covers the Save button. */
-.hud-closeup .hud-notices { top: 16px; left: 200px; right: 200px; gap: 4px; }
-.hud-closeup .hud-notices > p { max-width: 64ch; padding: 6px 12px; }
+/* Above the object: notifications sit side by side, so they stay clear of it. */
+.hud-closeup .hud-notices { top: 14px; left: 180px; right: 180px; display: flex; justify-content: center; align-items: flex-start; width: auto; }
+.hud-closeup .notice { grid-template-columns: 30px 1fr; gap: 9px; flex: 0 1 auto; width: auto; max-width: 330px; padding: 8px 13px 8px 9px; font-size: 13px; line-height: 1.3; }
+.hud-closeup .notice-icon { width: 30px; height: 30px; padding: 6px; }
+.hud-closeup .notice-murphy .notice-icon { padding: 3px; }
+.hud-closeup .notice-body { align-self: center; }
+.hud-closeup .notice-title { font-size: 14px; }
 @media (max-width: 1100px) { .hud-closeup .hud-controls { display: none; } }
 
 @media (prefers-reduced-motion: reduce) { .closeup { animation: none; } }

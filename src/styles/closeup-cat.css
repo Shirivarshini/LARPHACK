@@ -1,0 +1,524 @@
+/* Cat close-up. Every class starts with cat- */
+
+.cat-scene {
+  position: relative;
+  width: min(100%, 1080px);
+  height: 100%;
+  display: grid;
+  grid-template-rows: minmax(0, 1fr) auto;
+  place-items: center;
+  gap: clamp(8px, 1.6vh, 16px);
+  padding: clamp(2px, 0.6vh, 8px) 0;
+  box-sizing: border-box;
+}
+
+.cat-workspace {
+  position: relative;
+  width: 100%;
+  max-width: 1040px;
+  height: min(100%, 540px);
+  overflow: hidden;
+  border-radius: 18px;
+  background: #141c2c;
+  box-shadow:
+    0 22px 48px rgb(8 10 16 / 0.6),
+    inset 0 1px 0 rgb(243 239 228 / 0.08);
+}
+
+/* Late-night wall + baseboard */
+.cat-wall {
+  position: absolute;
+  inset: 0 0 38% 0;
+  background:
+    radial-gradient(ellipse 68% 85% at 44% 12%, rgb(255 200 87 / 0.2), transparent 66%),
+    repeating-linear-gradient(
+      90deg,
+      rgb(243 239 228 / 0.025) 0 1px,
+      transparent 1px 72px
+    ),
+    linear-gradient(180deg, #1d2638 0%, #151e2e 72%, #101725 100%);
+}
+
+.cat-baseboard {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: clamp(16px, 2.8vh, 24px);
+  background: linear-gradient(180deg, #2d3548 0%, #202736 100%);
+  border-top: 2px solid rgb(243 239 228 / 0.14);
+  border-bottom: 3px solid #14161a;
+}
+
+/* Warm late-night floor */
+.cat-floor {
+  position: absolute;
+  inset: 62% 0 0 0;
+  background:
+    radial-gradient(ellipse 62% 70% at 44% 20%, rgb(255 200 87 / 0.14), transparent 72%),
+    repeating-linear-gradient(
+      90deg,
+      rgb(20 22 26 / 0.18) 0 2px,
+      transparent 2px 118px
+    ),
+    linear-gradient(180deg, #3c322c 0%, #2d2521 48%, #211b18 100%);
+  box-shadow: inset 0 10px 22px rgb(6 8 14 / 0.42);
+}
+
+/* Paper step card pinned top-right */
+.cat-card-wrap {
+  position: absolute;
+  top: clamp(12px, 2.2vh, 22px);
+  right: clamp(14px, 2.2vw, 28px);
+  z-index: 6;
+}
+
+.cat-card {
+  position: relative;
+  width: clamp(152px, 17vw, 200px);
+  padding: clamp(9px, 1.4vh, 14px) clamp(12px, 1.5vw, 16px);
+  box-sizing: border-box;
+  border-radius: 4px;
+  background:
+    repeating-linear-gradient(
+      180deg,
+      transparent 0 22px,
+      rgb(20 22 26 / 0.08) 22px 23px
+    ),
+    var(--paper);
+  color: var(--ink);
+  transform: rotate(1.6deg);
+  box-shadow:
+    0 12px 24px rgb(6 8 14 / 0.52),
+    inset 0 0 0 1px rgb(20 22 26 / 0.12);
+}
+
+.cat-tape {
+  position: absolute;
+  top: -8px;
+  left: 50%;
+  translate: -50% 0;
+  width: 50px;
+  height: 14px;
+  border-radius: 2px;
+  background: rgb(255 200 87 / 0.72);
+  box-shadow: 0 2px 4px rgb(6 8 14 / 0.24);
+}
+
+.cat-card-title {
+  margin: 0 0 6px;
+  padding-bottom: 4px;
+  border-bottom: 2px solid rgb(20 22 26 / 0.2);
+  font: 700 12px/1.2 var(--mono);
+  color: var(--ink);
+}
+
+.cat-card-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.cat-step {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font: 600 clamp(12px, 1.1vw, 14px)/1.2 'Segoe UI', system-ui, sans-serif;
+  color: rgb(20 22 26 / 0.68);
+}
+
+.cat-step-box {
+  flex-shrink: 0;
+  width: 17px;
+  height: 17px;
+  border-radius: 4px;
+  border: 2px solid rgb(20 22 26 / 0.45);
+  background: rgb(255 255 255 / 0.55);
+  display: grid;
+  place-items: center;
+}
+
+.cat-step-current {
+  color: var(--ink);
+  font-weight: 700;
+}
+
+.cat-step-current .cat-step-box {
+  border-color: var(--red);
+  background: rgb(255 200 87 / 0.55);
+}
+
+.cat-step-done {
+  color: rgb(20 22 26 / 0.5);
+}
+
+.cat-step-done .cat-step-text {
+  text-decoration: line-through;
+  text-decoration-thickness: 2px;
+}
+
+.cat-step-done .cat-step-box {
+  border-color: #1f7a44;
+  background: #1f7a44;
+}
+
+.cat-step-tick {
+  width: 12px;
+  height: 12px;
+  fill: none;
+  stroke: var(--paper);
+  stroke-width: 2.6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+/* Main floor arrangement: cat + bowl in center-left, tin to the right */
+.cat-stage-items {
+  position: relative;
+  z-index: 3;
+  width: 100%;
+  height: 100%;
+  display: grid;
+  grid-template-columns: minmax(0, 1.45fr) minmax(160px, 0.75fr);
+  align-items: end;
+  padding: clamp(10px, 2vh, 20px) clamp(18px, 3.4vw, 44px) clamp(12px, 2.2vh, 24px);
+  box-sizing: border-box;
+  gap: clamp(12px, 2.4vw, 32px);
+}
+
+.cat-center-group {
+  position: relative;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-end;
+}
+
+/* The ginger cat */
+.cat-figure {
+  position: relative;
+  width: clamp(220px, 32vw, 356px);
+  height: clamp(206px, 44vh, 334px);
+  margin-bottom: clamp(-36px, -4.4vh, -22px);
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  pointer-events: none;
+  z-index: 2;
+}
+
+.cat-svg {
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  filter: drop-shadow(0 12px 18px rgb(6 8 14 / 0.45));
+}
+
+/* Cat character animations */
+.cat-tail {
+  transform-origin: 108px 248px;
+  animation: cat-tail-flick 2.8s ease-in-out infinite;
+}
+
+.cat-mood-tin_open .cat-tail {
+  animation: cat-tail-eager 1.5s ease-in-out infinite;
+}
+
+.cat-mood-fed .cat-tail {
+  animation: cat-tail-lazy 4.2s ease-in-out infinite;
+}
+
+@keyframes cat-tail-flick {
+  0%, 62%, 100% { transform: rotate(0deg); }
+  74% { transform: rotate(-11deg); }
+  86% { transform: rotate(6deg); }
+}
+
+@keyframes cat-tail-eager {
+  0%, 100% { transform: rotate(-4deg); }
+  50% { transform: rotate(10deg); }
+}
+
+@keyframes cat-tail-lazy {
+  0%, 100% { transform: rotate(-3deg); }
+  50% { transform: rotate(4deg); }
+}
+
+.cat-ear-left {
+  transform-origin: 118px 66px;
+  animation: cat-ear-twitch-left 5.4s ease-in-out infinite;
+}
+
+.cat-ear-right {
+  transform-origin: 210px 66px;
+  animation: cat-ear-twitch-right 6.8s ease-in-out infinite;
+}
+
+@keyframes cat-ear-twitch-left {
+  0%, 86%, 100% { transform: rotate(0deg); }
+  90% { transform: rotate(-11deg); }
+  94% { transform: rotate(3deg); }
+}
+
+@keyframes cat-ear-twitch-right {
+  0%, 78%, 100% { transform: rotate(0deg); }
+  82% { transform: rotate(10deg); }
+  86% { transform: rotate(-3deg); }
+}
+
+.cat-eye {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: cat-blink 4.6s ease-in-out infinite;
+}
+
+.cat-mood-tin_open .cat-eye {
+  animation: cat-blink 5.8s ease-in-out infinite;
+}
+
+@keyframes cat-blink {
+  0%, 91%, 100% { transform: scaleY(1); }
+  95% { transform: scaleY(0.08); }
+}
+
+/* Floating hearts when fed */
+.cat-hearts {
+  position: absolute;
+  top: 6px;
+  left: 50%;
+  width: 150px;
+  height: 82px;
+  translate: -50% 0;
+  pointer-events: none;
+}
+
+.cat-heart {
+  position: absolute;
+  bottom: 8px;
+  width: 24px;
+  height: 24px;
+  fill: var(--red-light);
+  stroke: var(--ink);
+  stroke-width: 1.8;
+  opacity: 0;
+  animation: cat-heart-float 2.8s ease-out infinite;
+}
+
+.cat-heart-1 {
+  left: 24px;
+  animation-delay: 0s;
+}
+
+.cat-heart-2 {
+  left: 64px;
+  width: 28px;
+  height: 28px;
+  fill: var(--amber);
+  animation-delay: 0.9s;
+}
+
+.cat-heart-3 {
+  left: 102px;
+  width: 21px;
+  height: 21px;
+  animation-delay: 1.8s;
+}
+
+@keyframes cat-heart-float {
+  0% { transform: translateY(10px) scale(0.6) rotate(-8deg); opacity: 0; }
+  22% { opacity: 1; }
+  75% { opacity: 0.9; }
+  100% { transform: translateY(-48px) scale(1.08) rotate(8deg); opacity: 0; }
+}
+
+/* Interactive object buttons (minimum 100x100px) */
+.cat-obj-btn {
+  position: relative;
+  min-width: 100px;
+  min-height: 100px;
+  padding: 6px;
+  box-sizing: border-box;
+  border: 2px solid transparent;
+  border-radius: 16px;
+  background: transparent;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  cursor: default;
+  transition:
+    transform 0.18s ease,
+    border-color 0.2s ease,
+    background-color 0.2s ease,
+    box-shadow 0.2s ease;
+}
+
+.cat-obj-btn:disabled {
+  opacity: 0.96;
+}
+
+.cat-obj-btn:focus-visible {
+  outline: 3px solid var(--amber);
+  outline-offset: 3px;
+}
+
+.cat-active {
+  cursor: pointer;
+  border-color: rgb(255 200 87 / 0.92);
+  background: rgb(255 200 87 / 0.14);
+  box-shadow: 0 0 0 4px rgb(255 200 87 / 0.2);
+  animation: cat-glow-pulse 1.75s ease-in-out infinite;
+}
+
+.cat-active:hover {
+  background: rgb(255 200 87 / 0.24);
+  border-color: var(--amber);
+  transform: translateY(-2px) scale(1.03);
+}
+
+.cat-active:active {
+  transform: scale(0.96);
+}
+
+@keyframes cat-glow-pulse {
+  0%, 100% { box-shadow: 0 0 0 3px rgb(255 200 87 / 0.18), 0 0 18px rgb(255 200 87 / 0.26); }
+  50% { box-shadow: 0 0 0 8px rgb(255 200 87 / 0.34), 0 0 28px rgb(255 200 87 / 0.5); }
+}
+
+.cat-action-tag {
+  padding: 3px 10px;
+  border-radius: 99px;
+  background: var(--amber);
+  color: var(--ink);
+  font: 700 12px/1.2 'Segoe UI', system-ui, sans-serif;
+  white-space: nowrap;
+  box-shadow: 0 3px 8px rgb(6 8 14 / 0.48);
+}
+
+/* Bowl in front of the cat */
+.cat-bowl-slot {
+  position: relative;
+  z-index: 4;
+  display: flex;
+  justify-content: center;
+}
+
+.cat-bowl-btn {
+  width: clamp(168px, 20vw, 224px);
+  min-height: 108px;
+}
+
+.cat-bowl-svg {
+  display: block;
+  width: 100%;
+  max-width: 204px;
+  height: auto;
+  filter: drop-shadow(0 8px 14px rgb(6 8 14 / 0.5));
+}
+
+/* Tin to the right */
+.cat-tin-slot {
+  position: relative;
+  z-index: 4;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  padding-bottom: clamp(6px, 1.4vh, 18px);
+}
+
+.cat-tin-btn {
+  width: clamp(134px, 15vw, 178px);
+  min-height: clamp(136px, 21vh, 182px);
+}
+
+.cat-tin-svg {
+  display: block;
+  width: 100%;
+  max-width: 152px;
+  height: auto;
+  filter: drop-shadow(0 10px 14px rgb(6 8 14 / 0.54));
+}
+
+/* Bottom status line */
+.cat-status {
+  margin: 0;
+  padding: clamp(8px, 1.2vh, 12px) clamp(16px, 2vw, 24px);
+  border-radius: 8px;
+  background: rgb(20 22 26 / 0.88);
+  border: 2px solid rgb(243 239 228 / 0.16);
+  color: var(--paper);
+  font: 600 clamp(15px, 1.5vw, 18px)/1.3 'Segoe UI', system-ui, sans-serif;
+  text-align: center;
+  box-shadow: 0 8px 20px rgb(6 8 14 / 0.45);
+}
+
+.cat-state-hungry .cat-status,
+.cat-state-tin_open .cat-status {
+  border-color: rgb(255 200 87 / 0.6);
+  color: var(--amber);
+}
+
+.cat-state-fed .cat-status {
+  border-color: rgb(127 212 138 / 0.55);
+  color: #a9e6b1;
+}
+
+/* Compact viewport fit (1000x700) */
+@media (max-height: 740px) {
+  .cat-card-wrap {
+    top: 10px;
+    right: 14px;
+  }
+
+  .cat-card {
+    padding: 7px 11px;
+    width: 156px;
+  }
+
+  .cat-card-list {
+    gap: 3px;
+  }
+
+  .cat-stage-items {
+    padding: 8px 20px 10px;
+  }
+
+  .cat-figure {
+    width: clamp(206px, 27vw, 260px);
+    height: clamp(192px, 38vh, 244px);
+    margin-bottom: -24px;
+  }
+
+  .cat-bowl-btn {
+    width: 168px;
+    min-height: 102px;
+  }
+
+  .cat-tin-btn {
+    width: 132px;
+    min-height: 134px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cat-tail,
+  .cat-mood-tin_open .cat-tail,
+  .cat-mood-fed .cat-tail,
+  .cat-ear-left,
+  .cat-ear-right,
+  .cat-eye,
+  .cat-mood-tin_open .cat-eye,
+  .cat-heart,
+  .cat-active {
+    animation: none;
+  }
+
+  .cat-obj-btn {
+    transition: none;
+  }
+}

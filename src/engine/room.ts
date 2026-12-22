@@ -32,14 +32,14 @@ export interface Furniture {
 
 const BEDROOM: Furniture[] = [
   {
-    // Bed
+    // Bed, along the front with its head to the left
     station: 'bed',
-    footprint: [0.2, 0.3, 2, 3],
+    footprint: [0.4, 3.8, 3, 2],
     boxes: [
-      [0.2, 0.3, 0, 2, 3, 0.35, DARK_WOOD],
-      [0.28, 0.38, 0.35, 1.84, 2.84, 0.24, [226, 218, 204]],
-      [0.55, 0.5, 0.59, 1.3, 0.55, 0.16, [246, 242, 234]],
-      [0.24, 1.4, 0.35, 1.92, 1.86, 0.31, [196, 78, 68]],
+      [0.4, 3.8, 0, 3, 2, 0.35, DARK_WOOD],
+      [0.48, 3.88, 0.35, 2.84, 1.84, 0.24, [226, 218, 204]],
+      [0.6, 4.15, 0.59, 0.55, 1.3, 0.16, [246, 242, 234]],
+      [1.5, 3.84, 0.35, 1.86, 1.92, 0.31, [196, 78, 68]],
     ],
   },
   {
@@ -92,10 +92,37 @@ const BEDROOM: Furniture[] = [
     ],
   },
   {
-    // Breaker, mounted on the left wall
+    // Breaker, mounted on the back wall
     station: 'breaker',
     footprint: null,
-    boxes: [[0, 3.7, 1.3, 0.12, 0.5, 0.7, [148, 156, 164]]],
+    boxes: [
+      [0.5, 0, 1.3, 0.5, 0.12, 0.7, [148, 156, 164]],
+      [0.92, 0.12, 1.55, 0.04, 0.03, 0.2, METAL],
+    ],
+  },
+  {
+    // Bookshelf
+    footprint: [0.15, 1, 0.6, 1.7],
+    boxes: [
+      [0.15, 1, 0, 0.5, 1.7, 0.8, DARK_WOOD],
+      [0.13, 0.96, 0.8, 0.56, 1.78, 0.06, WOOD],
+      [0.63, 1.1, 0.1, 0.06, 0.24, 0.55, [196, 78, 68]],
+      [0.63, 1.37, 0.1, 0.06, 0.18, 0.48, [255, 200, 87]],
+      [0.63, 1.58, 0.1, 0.06, 0.26, 0.58, [84, 140, 126]],
+      [0.63, 1.87, 0.1, 0.06, 0.16, 0.44, CREAM],
+      [0.63, 2.06, 0.1, 0.06, 0.5, 0.3, [116, 138, 182]],
+      [0.25, 1.2, 0.86, 0.34, 0.5, 0.07, [116, 138, 182]],
+      [0.27, 1.24, 0.93, 0.3, 0.42, 0.06, [224, 150, 90]],
+    ],
+  },
+  {
+    // Plant pot. The leaves are drawn in scene.ts.
+    station: 'plant',
+    footprint: [6, 5.15, 0.45, 0.45],
+    boxes: [
+      [6, 5.15, 0, 0.45, 0.45, 0.4, [214, 140, 92]],
+      [6.04, 5.19, 0.4, 0.37, 0.37, 0.02, DARK_WOOD],
+    ],
   },
 ];
 
@@ -104,16 +131,16 @@ const CABINET: Rgb = [196, 122, 78];
 const STEEL: Rgb = [176, 184, 190];
 
 const KITCHEN: Furniture[] = [
+  // Everything stands along the left wall, which is the only tall one.
   {
-    // Counter with a sink, and cabinets above
-    footprint: [1.2, 0.2, 4.8, 0.9],
+    // Counter, and a cabinet above
+    footprint: [0.2, 1.5, 0.9, 4.3],
     boxes: [
-      [1.2, 0.2, 0, 4.8, 0.86, 0.84, CABINET],
-      [1.15, 0.2, 0.84, 4.9, 0.92, 0.08, COUNTER],
-      [1.2, 0, 1.95, 1.9, 0.42, 0.75, CABINET],
-      [4.9, 0, 1.95, 1.1, 0.42, 0.75, CABINET],
-      [5.2, 0.4, 0.92, 0.22, 0.22, 0.3, [224, 150, 90]],
-      [5.5, 0.4, 0.92, 0.22, 0.22, 0.22, [84, 140, 126]],
+      [0.2, 1.55, 0, 0.86, 4.2, 0.84, CABINET],
+      [0.2, 1.5, 0.84, 0.92, 4.3, 0.08, COUNTER],
+      [0, 3.45, 1.95, 0.42, 2.25, 0.75, CABINET],
+      [0.4, 3.45, 0.92, 0.22, 0.22, 0.3, [224, 150, 90]],
+      [0.4, 3.75, 0.92, 0.22, 0.22, 0.22, [84, 140, 126]],
     ],
   },
   {
@@ -121,10 +148,10 @@ const KITCHEN: Furniture[] = [
     station: 'sink',
     footprint: null,
     boxes: [
-      [1.7, 0.35, 0.9, 1, 0.55, 0.04, STEEL],
-      [2.15, 0.24, 0.92, 0.07, 0.07, 0.36, STEEL],
-      [2.15, 0.24, 1.24, 0.07, 0.3, 0.06, STEEL],
-      [1.76, 1.03, 0.2, 0.88, 0.04, 0.56, [214, 140, 92]],
+      [0.35, 4.1, 0.9, 0.55, 1, 0.04, STEEL],
+      [0.24, 4.55, 0.92, 0.07, 0.07, 0.36, STEEL],
+      [0.24, 4.55, 1.24, 0.3, 0.07, 0.06, STEEL],
+      [1.03, 4.16, 0.2, 0.04, 0.88, 0.56, [214, 140, 92]],
     ],
   },
   {
@@ -132,51 +159,61 @@ const KITCHEN: Furniture[] = [
     station: 'stove',
     footprint: null,
     boxes: [
-      [3.35, 0.28, 0.92, 1.3, 0.74, 0.12, BLACK],
-      [3.5, 1, 0.94, 0.12, 0.04, 0.08, STEEL],
-      [4.36, 1, 0.94, 0.12, 0.04, 0.08, STEEL],
-      [3.48, 0.44, 1.04, 0.42, 0.42, 0.05, METAL],
-      [4.12, 0.44, 1.04, 0.42, 0.42, 0.05, METAL],
-      [3.54, 0.5, 1.09, 0.3, 0.3, 0.05, [70, 140, 255], 'flame'],
-      [3.46, 0.42, 1.14, 0.46, 0.46, 0.3, STEEL],
-      [3.32, 0.6, 1.36, 0.74, 0.08, 0.05, BLACK],
+      [0.28, 2, 0.92, 0.74, 1.3, 0.12, BLACK],
+      [1, 2.15, 0.94, 0.04, 0.12, 0.08, STEEL],
+      [1, 3.01, 0.94, 0.04, 0.12, 0.08, STEEL],
+      [0.44, 2.13, 1.04, 0.42, 0.42, 0.05, METAL],
+      [0.44, 2.77, 1.04, 0.42, 0.42, 0.05, METAL],
+      [0.5, 2.19, 1.09, 0.3, 0.3, 0.05, [70, 140, 255], 'flame'],
+      [0.42, 2.11, 1.14, 0.46, 0.46, 0.3, STEEL],
+      [0.6, 1.97, 1.36, 0.08, 0.74, 0.05, BLACK],
       // Chimney hood
-      [3.4, 0, 2.1, 1.2, 0.6, 0.2, STEEL],
-      [3.8, 0, 2.3, 0.4, 0.34, 0.7, STEEL],
+      [0, 2.05, 2.1, 0.6, 1.2, 0.2, STEEL],
+      [0, 2.45, 2.3, 0.34, 0.4, 0.7, STEEL],
     ],
   },
   {
     // Fridge
     station: 'fridge',
-    footprint: [6.5, 0.2, 1.1, 0.95],
+    footprint: [0.2, 0.3, 0.95, 1.1],
     boxes: [
-      [6.5, 0.2, 0, 1.1, 0.9, 1.3, CREAM],
-      [6.5, 0.2, 1.33, 1.1, 0.9, 0.75, CREAM],
-      [6.62, 1.1, 0.7, 0.06, 0.05, 0.45, METAL],
-      [6.62, 1.1, 1.42, 0.06, 0.05, 0.3, METAL],
-      [7.05, 1.1, 1.65, 0.22, 0.02, 0.2, [255, 200, 87]],
+      [0.2, 0.3, 0, 0.9, 1.1, 1.3, CREAM],
+      [0.2, 0.3, 1.33, 0.9, 1.1, 0.75, CREAM],
+      [1.1, 0.42, 0.7, 0.05, 0.06, 0.45, METAL],
+      [1.1, 0.42, 1.42, 0.05, 0.06, 0.3, METAL],
+      [1.1, 0.85, 1.65, 0.02, 0.22, 0.2, [255, 200, 87]],
     ],
   },
   {
-    // Table, at the front so the way from door to door stays clear
-    footprint: [2.9, 4.5, 1.9, 1.1],
+    // Bin. The rubbish in it is drawn in scene.ts.
+    station: 'bin',
+    footprint: [6.85, 0.25, 0.5, 0.5],
     boxes: [
-      [3, 4.6, 0, 0.12, 0.12, 0.78, DARK_WOOD],
-      [4.58, 4.6, 0, 0.12, 0.12, 0.78, DARK_WOOD],
-      [3, 5.38, 0, 0.12, 0.12, 0.78, DARK_WOOD],
-      [4.58, 5.38, 0, 0.12, 0.12, 0.78, DARK_WOOD],
-      [2.9, 4.5, 0.78, 1.9, 1.1, 0.09, WOOD],
-      [3.6, 4.85, 0.87, 0.36, 0.36, 0.13, [196, 78, 68]],
+      [6.85, 0.25, 0, 0.5, 0.5, 0.62, STEEL],
+      [6.83, 0.23, 0.6, 0.54, 0.54, 0.05, METAL],
+      [7.03, 0.75, 0.03, 0.14, 0.1, 0.04, BLACK],
     ],
   },
-  { footprint: [2.2, 4.8, 0.5, 0.5], boxes: [[2.2, 4.8, 0, 0.5, 0.5, 0.48, [84, 140, 126]]] },
-  { footprint: [5, 4.8, 0.5, 0.5], boxes: [[5, 4.8, 0, 0.5, 0.5, 0.48, [84, 140, 126]]] },
+  {
+    // Table
+    footprint: [4.2, 3.4, 1.9, 1.1],
+    boxes: [
+      [4.3, 3.5, 0, 0.12, 0.12, 0.78, DARK_WOOD],
+      [5.88, 3.5, 0, 0.12, 0.12, 0.78, DARK_WOOD],
+      [4.3, 4.28, 0, 0.12, 0.12, 0.78, DARK_WOOD],
+      [5.88, 4.28, 0, 0.12, 0.12, 0.78, DARK_WOOD],
+      [4.2, 3.4, 0.78, 1.9, 1.1, 0.09, WOOD],
+      [4.9, 3.75, 0.87, 0.36, 0.36, 0.13, [196, 78, 68]],
+    ],
+  },
+  { footprint: [3.5, 3.7, 0.5, 0.5], boxes: [[3.5, 3.7, 0, 0.5, 0.5, 0.48, [84, 140, 126]]] },
+  { footprint: [6.3, 3.7, 0.5, 0.5], boxes: [[6.3, 3.7, 0, 0.5, 0.5, 0.48, [84, 140, 126]]] },
   {
     // Hanging lamp
     footprint: null,
     boxes: [
-      [3.83, 5.02, 2.55, 0.04, 0.04, 0.45, METAL],
-      [3.6, 4.8, 2.33, 0.5, 0.5, 0.24, [255, 214, 140], 'lamp'],
+      [5.13, 3.92, 2.55, 0.04, 0.04, 0.45, METAL],
+      [4.9, 3.7, 2.33, 0.5, 0.5, 0.24, [255, 214, 140], 'lamp'],
     ],
   },
 ];
@@ -226,6 +263,28 @@ const LAUNDRY: Furniture[] = [
     ],
   },
   {
+    // Rubbish chute in the wall
+    station: 'chute',
+    footprint: null,
+    boxes: [
+      [6.45, 0, 0.75, 0.9, 0.08, 0.85, METAL],
+      [6.53, 0.05, 0.83, 0.74, 0.07, 0.69, STEEL],
+      [6.75, 0.12, 1.36, 0.3, 0.05, 0.05, BLACK],
+    ],
+  },
+  {
+    // Cat's cushion. The cat is drawn in scene.ts.
+    station: 'cat',
+    footprint: [1.7, 4.95, 0.9, 0.7],
+    boxes: [[1.7, 4.95, 0, 0.9, 0.7, 0.12, [196, 78, 68]]],
+  },
+  {
+    // Cat's bowl
+    station: 'cat',
+    footprint: [2.8, 5.15, 0.3, 0.3],
+    boxes: [[2.8, 5.15, 0, 0.3, 0.3, 0.1, [84, 150, 200]]],
+  },
+  {
     // Drying rack
     footprint: [5.7, 4.6, 2, 0.9],
     boxes: [
@@ -255,22 +314,29 @@ interface Room {
   lamp: { x: number; y: number; z: number; power: number };
 }
 
-/** Rooms stand in a row. Each pair shares a wall with a doorway in it. */
-export const ROOM_ORDER: RoomId[] = ['bedroom', 'kitchen', 'laundry'];
+/**
+ * The flat is an L. The bedroom is the corner, the laundry is on its right and the kitchen is in front of it.
+ * Rooms that touch share a low wall with a doorway in it.
+ */
+export const ROOM_ORDER: RoomId[] = ['bedroom', 'laundry', 'kitchen'];
 export const WALL_T = 0.15;
-export const ROOM_SPACING = ROOM_W + WALL_T;
+/** Where each room's back left corner is, in the whole flat. */
+export const ROOM_AT: Record<RoomId, { x: number; y: number }> = {
+  bedroom: { x: 0, y: 0 },
+  laundry: { x: ROOM_W + WALL_T, y: 0 },
+  kitchen: { x: 0, y: ROOM_D + WALL_T },
+};
 
 export const ROOMS: Record<RoomId, Room> = {
   bedroom: { furniture: BEDROOM, lamp: { x: 5.12, y: 0.95, z: 1.75, power: 24 } },
-  kitchen: { furniture: KITCHEN, lamp: { x: 3.85, y: 3.7, z: 2.15, power: 32 } },
   laundry: { furniture: LAUNDRY, lamp: { x: 5.2, y: 2.6, z: 2.1, power: 30 } },
+  kitchen: { furniture: KITCHEN, lamp: { x: 3.6, y: 3.4, z: 2.15, power: 32 } },
 };
 
-/** Each door is on the right edge of one room and the left wall of the next. */
-export const DOOR_Y = 2.8;
-const DOOR_REACH = 0.6;
-const LEFT = { at: 0.3, arrive: 0.6 };
-const RIGHT = { at: ROOM_W - 0.3, arrive: ROOM_W - 0.6 };
+export const DOOR_Y = 2.8; // the doorway in a side wall
+export const DOOR_X = 4.6; // the doorway in a front or back wall
+const STEP = 0.3; // this close to the wall goes through
+const ARRIVE = 0.6;
 
 export interface Door {
   to: RoomId;
@@ -278,25 +344,26 @@ export interface Door {
   arrive: { x: number; y: number }; // where you come out in the next room
 }
 
-export function doorsOf(room: RoomId): Door[] {
-  const i = ROOM_ORDER.indexOf(room);
-  const doors: Door[] = [];
-  if (i > 0) {
-    doors.push({ to: ROOM_ORDER[i - 1], at: { x: LEFT.at, y: DOOR_Y }, arrive: { x: RIGHT.arrive, y: DOOR_Y } });
-  }
-  if (i < ROOM_ORDER.length - 1) {
-    doors.push({ to: ROOM_ORDER[i + 1], at: { x: RIGHT.at, y: DOOR_Y }, arrive: { x: LEFT.arrive, y: DOOR_Y } });
-  }
-  return doors;
-}
+const DOORS: Record<RoomId, Door[]> = {
+  bedroom: [
+    { to: 'laundry', at: { x: ROOM_W - STEP, y: DOOR_Y }, arrive: { x: ARRIVE, y: DOOR_Y } },
+    { to: 'kitchen', at: { x: DOOR_X, y: ROOM_D - STEP }, arrive: { x: DOOR_X, y: ARRIVE } },
+  ],
+  laundry: [{ to: 'bedroom', at: { x: STEP, y: DOOR_Y }, arrive: { x: ROOM_W - ARRIVE, y: DOOR_Y } }],
+  kitchen: [{ to: 'bedroom', at: { x: DOOR_X, y: STEP }, arrive: { x: DOOR_X, y: ROOM_D - ARRIVE } }],
+};
+
+export const doorsOf = (room: RoomId): Door[] => DOORS[room];
 
 /** The door the player is stepping through, if any. */
 export const doorAt = (room: RoomId, x: number, y: number): Door | undefined =>
-  doorsOf(room).find((d) => Math.abs(d.at.x - x) < 0.2 && Math.abs(d.at.y - y) < DOOR_REACH);
+  DOORS[room].find(({ at }) => {
+    const inSideWall = at.y === DOOR_Y;
+    const across = Math.abs(inSideWall ? at.x - x : at.y - y);
+    const along = Math.abs(inSideWall ? at.y - y : at.x - x);
+    return across < 0.2 && along < 0.6;
+  });
 
-/** The next door on the way from one room to another. */
-export function doorToward(from: RoomId, to: RoomId): Door | undefined {
-  const step = Math.sign(ROOM_ORDER.indexOf(to) - ROOM_ORDER.indexOf(from));
-  const next = ROOM_ORDER[ROOM_ORDER.indexOf(from) + step];
-  return doorsOf(from).find((d) => d.to === next);
-}
+/** The next door on the way from one room to another. Every room opens into the bedroom. */
+export const doorToward = (from: RoomId, to: RoomId): Door | undefined =>
+  DOORS[from].find((d) => d.to === to) ?? DOORS[from].find((d) => d.to === 'bedroom');

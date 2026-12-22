@@ -2,9 +2,10 @@
 
 export type GamePhase = 'title' | 'playing' | 'ended';
 export type DisasterId = 'power_cut' | 'wifi_down' | 'file_crash';
-export type StationId = 'desk' | 'charger' | 'breaker' | 'router' | 'printer' | 'bed' | 'stove' | 'fridge' | 'sink' | 'washer';
+export type StationId = 'desk' | 'charger' | 'breaker' | 'router' | 'printer' | 'bed' | 'plant' | 'stove' | 'fridge' | 'sink' | 'bin'
+  | 'washer' | 'cat' | 'chute';
 export type RoomId = 'bedroom' | 'kitchen' | 'laundry';
-export type TaskId = 'submit' | 'hardcopy' | 'dinner' | 'dishes' | 'laundry';
+export type TaskId = 'submit' | 'hardcopy' | 'dinner' | 'dishes' | 'laundry' | 'plant' | 'cat' | 'trash';
 export type HabitId = 'save_often' | 'charge_early' | 'submit_early';
 
 export type StationAction =
@@ -16,6 +17,9 @@ export type StationAction =
   | 'take_noodles' | 'take_egg' | 'take_veggies' // fridge
   | 'add_water' | 'stove_on' | 'add_noodles' | 'eat' // stove
   | 'put_in_sink' | 'scrub' // sink
+  | 'water_plant' // plant
+  | 'open_tin' | 'fill_bowl' // cat
+  | 'tie_bag' | 'take_bag' // bin
   | 'load' | 'add_soap' | 'start_wash' | 'collect'; // washer
 
 export interface GameResult {
@@ -53,6 +57,9 @@ export interface GameState {
   cooking: { step: 'empty' | 'water' | 'boiling' | 'noodles' | 'ready'; progress: number }; // progress 0-1
   washing: { step: 'empty' | 'loaded' | 'soaped' | 'running' | 'done'; progress: number }; // progress 0-1
   dishes: { step: 'none' | 'dirty' | 'in_sink' | 'clean'; progress: number }; // progress 0-1, while scrubbing
+  plant: { step: 'dry' | 'watered'; progress: number }; // progress 0-1, while pouring
+  cat: { step: 'hungry' | 'tin_open' | 'fed' };
+  trash: { step: 'full' | 'tied' | 'carrying' | 'gone' };
   router: 'on' | 'unplugged' | 'restarting';
   hardCopy: {
     step: 'locked' | 'ready' | 'printing' | 'printed' | 'carrying' | 'stapled' | 'filed';

@@ -20,15 +20,16 @@ Status notes for the next session. The project is built solo now; the slice plan
   - Router: it can only be unplugged while Wi-Fi is down, and takes 2.5s to restart.
   - Esc, WASD and the end of the night close a close-up. E and Q work inside one without the mouse.
 - Landed (slice 5): kitchen, doors, hunger, task list and noodles.
-- Rooms live in `ROOMS` and `ROOM_ORDER` in `src/engine/room.ts`. Doors connect rooms that are next to each other in `ROOM_ORDER`. Walls and floors are drawn in `src/engine/scene.ts`.
-- Food starts at 70% and drops 0.4% a second. Below 25% work is half speed. Noodles give 60%.
+- Rooms live in `ROOMS` and `ROOM_ORDER` in `src/engine/room.ts`. `ROOM_AT` says where each room stands and `DOORS` how they connect. Walls and floors are drawn in `src/engine/scene.ts`.
+- Food starts at 70% and drops 0.3% a second. Below 25% work is half speed. Noodles give 60%.
 - Landed (slice 5b): the hard copy ending. Submitting sets `hardCopy.step` to `ready` instead of winning. Then print, take the pages, staple, and file them in the drawer to win. Printing takes 6s and a power cut pauses it.
 - After submitting, Murphy can only cut the power, and Gemini isn't asked any more. Once the pages are printed he can only talk.
-- Landed (slice 6): the laundry room, past the kitchen. Load, add soap, start, then come back to collect. A wash takes 20s and a power cut pauses it. It can be done once a night.
-- The three rooms are one flat, sharing low walls with doorways. Clicking an object or floor in any room walks there. Only the room you are in has a full-strength lamp with shadows.
+- Landed (slice 6): the laundry room. Load, add soap, start, then come back to collect. A wash takes 20s and a power cut pauses it. It can be done once a night.
+- The three rooms are one flat, sharing low walls with doorways. The flat is an L: the bedroom is the corner, the laundry is on its right and the kitchen is in front of it. Clicking an object or floor in any room walks there. Only the room you are in has a full-strength lamp with shadows.
 - The camera follows the player's room. Scroll (or + and -) zooms: 0 is the whole flat, 0.5 is this room and its neighbour (the default), 1 is this room alone. See `viewFor` in `src/engine/scene.ts`.
-- Dinner, dishes and laundry are optional. They add 150, 100 and 150 points but don't affect winning.
-- Landed (playtest changes): a night is 225s. Hold Shift to sprint, which spends stamina. Sleeping in the bed refills energy, and writing runs from 0.7x when exhausted to 1.3x when rested.
+- Every night has dinner plus 3 random chores out of dishes, laundry, plant, cat and rubbish, never the same set twice in a row (`pickChores` in `src/engine/rules.ts`). They are optional and add points, set in `src/ui/score.ts`. A chore that isn't on the list starts out done.
+- The cat, plant leaves and rubbish bag are drawn in `src/engine/props.ts`. The bed and the rubbish chute have no close-up.
+- Landed (playtest changes): a night is now 300s. Hold Shift to sprint, which spends stamina. Sleeping in the bed refills energy, and writing runs from 0.7x when exhausted to 1.3x when rested.
 - Dinner needs noodles, egg and vegetables from the fridge before they go in the pot. Eating leaves dishes to wash at the sink.
 - Murphy cuts the power at most twice a night, at least 75s apart. If nothing would hurt, `chooseDisaster` returns null and he waits.
 - The character and his moods (winded, stressed, tired, hungry, asleep) are in `src/engine/character.ts`.

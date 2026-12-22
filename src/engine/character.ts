@@ -1,6 +1,7 @@
 // The student: a jointed body, and how it moves and feels.
 import * as THREE from 'three';
 import type { Player } from './movement';
+import { createBag } from './props';
 import type { Rgb } from './room';
 import { RUN_SECONDS, TIRED_AT } from './rules';
 import type { Run } from './rules';
@@ -17,8 +18,8 @@ const HIP = 0.8; // height of the hip joint
 const THIGH = 0.37;
 const ARM = 0.25; // shoulder to elbow
 
-/** Where he lies when asleep: feet, in room coordinates. */
-const ASLEEP = { x: 1.2, y: 0.79, z: 2.38 };
+/** Where he lies when asleep, head to the left: his feet, in room coordinates. */
+const ASLEEP = { x: 2.55, y: 0.79, z: 4.8 };
 
 /** Joint angles in radians. Negative swings a limb forward. */
 const REST = {
@@ -98,6 +99,7 @@ const SLEEP_POSE: Partial<Pose> = { armL: -0.1, outL: 0.35, elbowL: -0.5, armR: 
 
 export function createCharacter() {
   const group = new THREE.Group();
+  group.rotation.order = 'YXZ'; // turn first, then lie down
   const materials = new Map<string, THREE.MeshStandardMaterial>();
   const paint = (rgb: Rgb) => {
     const key = rgb.join();
@@ -181,6 +183,10 @@ export function createCharacter() {
 
   const pages = part(torso, new THREE.BoxGeometry(0.26, 0.03, 0.34), WHITE, 0, 0.3, 0.33);
   pages.visible = false;
+  const hand = joint(arms[1].elbow, 0, -0.27);
+  const bag = createBag();
+  bag.position.y = -0.42;
+  hand.add(bag);
 
   // Sweat drops when things go wrong, and Zs when asleep
   const sweat = [0, 1, 2].map(() => {
@@ -232,10 +238,12 @@ export function createCharacter() {
       for (const brow of brows) brow.rotation.z = brow.userData.side * -0.45 * pose.brows;
       mouth.scale.y = mood === 'winded' || (mood === 'tired' && !p.moving && time % 6 < 1.8) ? 3.2 : 1;
       pages.visible = carrying && !run.sleeping;
+      hand.visible = run.trash.step === 'carrying';
+      hand.rotation.x = -pose.lean - pose.armR - pose.elbowR; // hangs straight down from the hand
 
       if (run.sleeping) {
-        group.position.set(x - p.x + ASLEEP.x, ASLEEP.y, ASLEEP.z);
-        group.rotation.set(-Math.PI / 2, 0, 0);
+        group.position.set(x - p.x + ASLEEP.x, ASLEEP.y, y - p.y + ASLEEP.z);
+        group.rotation.set(-Math.PI / 2, Math.PI / 2, 0);
       } else {
         const turn = p.facing - group.rotation.y; // the short way round
         group.rotation.set(0, group.rotation.y + Math.atan2(Math.sin(turn), Math.cos(turn)) * Math.min(1, dt * 12), 0);
@@ -253,7 +261,7 @@ export function createCharacter() {
       zs.visible = run.sleeping;
       zs.children.forEach((z, i) => {
         const t = (time * 0.4 + i / 3) % 1;
-        z.position.set(group.position.x + 0.15 + t * 0.35, 1.1 + t * 0.9, ASLEEP.z - 1.5);
+        z.position.set(group.position.x - 1.4 + t * 0.35, 1.1 + t * 0.9, ASLEEP.z);
         z.scale.setScalar(0.14 + t * 0.2);
         (z as THREE.Sprite).material.opacity = Math.sin(t * Math.PI);
       });

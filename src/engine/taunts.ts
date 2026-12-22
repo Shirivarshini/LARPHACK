@@ -3,7 +3,7 @@ export interface TauntFacts {
   energy: number;
   winded: boolean;
   sleeping: boolean;
-  dinnerDone: boolean;
+  choresDone: boolean; // everything on tonight's list
   dishes: 'none' | 'dirty' | 'in_sink' | 'clean';
   laundry: 'empty' | 'loaded' | 'soaped' | 'running' | 'done';
   laundryDone: boolean;
@@ -59,7 +59,7 @@ const LINES: Record<TauntKind, readonly [string, string, string]> = {
     'Bold of you to assume you have clean clothes for tomorrow.',
   ],
   chores_done: [
-    'Dinner, dishes, and laundry all done. Look at you, an adult.',
+    'Every job on the list, done. Look at you, an adult.',
     'Every chore finished. I am almost impressed. Almost.',
     'Spotless apartment. Shame about the clock.',
   ],
@@ -73,7 +73,7 @@ const LINES: Record<TauntKind, readonly [string, string, string]> = {
 const RULES: readonly { kind: TauntKind; matches: (f: TauntFacts) => boolean }[] = [
   { kind: 'sleeping', matches: (f) => f.sleeping },
   { kind: 'winded', matches: (f) => f.winded },
-  { kind: 'chores_done', matches: (f) => f.dinnerDone && f.dishes === 'clean' && f.laundryDone },
+  { kind: 'chores_done', matches: (f) => f.choresDone },
   { kind: 'laundry_waiting', matches: (f) => f.laundry === 'done' && !f.laundryDone },
   { kind: 'hungry', matches: (f) => f.hunger < 25 },
   { kind: 'tired', matches: (f) => f.energy < 25 && !f.sleeping },

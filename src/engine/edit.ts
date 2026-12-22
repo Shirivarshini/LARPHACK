@@ -1,6 +1,7 @@
 // Edit page. The room is one canvas, so a browser's element picker can only select all of it.
 // This lays a see-through, named element over every object. Loaded only by edit.html.
-import { DOOR_Y, PLAYER_START, ROOM_D, ROOM_ORDER, ROOM_SPACING, ROOM_W, ROOMS, WALL_H, WINDOW } from './room';
+import { DOOR_X, DOOR_Y, PLAYER_START, ROOM_AT, ROOM_D, ROOM_ORDER, ROOM_W, ROOMS, WALL_H, WINDOW } from './room';
+import type { RoomId } from '../types/game';
 import type { Box } from './room';
 import roomSource from './room.ts?raw';
 import { newRun, POWER_BANK } from './rules';
@@ -18,18 +19,19 @@ const parts: Part[] = [];
 const roomLines = roomSource.split('\n');
 const sceneLines = sceneSource.split('\n');
 
-function add(roomIndex: number, name: string, source: string, [x, y, z, w, d, h]: number[] | Box) {
-  const x0 = roomIndex * ROOM_SPACING + (x as number);
+function add(room: RoomId, name: string, source: string, [x, y, z, w, d, h]: number[] | Box) {
+  const x0 = ROOM_AT[room].x + (x as number);
+  const y0 = ROOM_AT[room].y + (y as number);
   parts.push({
     name,
     source,
-    min: [x0, y as number, z as number],
-    max: [x0 + (w as number), (y as number) + (d as number), (z as number) + (h as number)],
+    min: [x0, y0, z as number],
+    max: [x0 + (w as number), y0 + (d as number), (z as number) + (h as number)],
   });
 }
 
 /** Furniture: names and line numbers come from room.ts itself, so new pieces show up here too. */
-ROOM_ORDER.forEach((id, r) => {
+ROOM_ORDER.forEach((id) => {
   let line = roomLines.findIndex((l) => l.startsWith(`const ${id.toUpperCase()}: Furniture[]`));
   let stools = 0;
   for (const { boxes } of ROOMS[id].furniture) {
@@ -42,40 +44,49 @@ ROOM_ORDER.forEach((id, r) => {
       const found = roomLines.findIndex((l, n) => n >= line && l.includes(start));
       if (found >= 0) at = found;
       const label = boxes.length > 1 ? `${name}, part ${i + 1} of ${boxes.length}` : name;
-      add(r, `${id}: ${label}`, `src/engine/room.ts:${at + 1}`, box);
+      add(id, `${id}: ${label}`, `src/engine/room.ts:${at + 1}`, box);
     });
   }
 });
 
 /** Things built in scene.ts. The text is the code to look for, to find the line. */
-function addScene(room: number, name: string, code: string, box: number[]) {
+function addScene(room: RoomId, name: string, code: string, box: number[]) {
   const line = sceneLines.findIndex((l) => l.includes(code)) + 1;
-  add(room, `${ROOM_ORDER[room]}: ${name}`, `src/engine/scene.ts:${line}`, box);
+  add(room, `${room}: ${name}`, `src/engine/scene.ts:${line}`, box);
 }
 const { x0, x1, z0, z1 } = WINDOW;
-const shells = ['// Floor planks and rug', '// Kitchen shell', '// Laundry shell'];
-shells.forEach((code, r) => {
-  addScene(r, 'Floor', code, [0, 0, -0.2, ROOM_W, ROOM_D, 0.2]);
-  addScene(r, 'Back wall', r === 0 ? '// Walls, with a hole' : code, [0, -0.15, 0, ROOM_W, 0.15, WALL_H]);
-  if (r === 0) return;
-  const divider = 'function dividerWithDoor';
-  addScene(r, 'Low wall, back', divider, [-0.15, 0, 0, 0.15, DOOR_Y - 0.75, 0.5]);
-  addScene(r, 'Low wall, front', divider, [-0.15, DOOR_Y + 0.75, 0, 0.15, ROOM_D - DOOR_Y - 0.75, 0.5]);
-  addScene(r, 'Door frame, back post', divider, [-0.18, DOOR_Y - 0.75, 0, 0.21, 0.1, 2.2]);
-  addScene(r, 'Door frame, front post', divider, [-0.18, DOOR_Y + 0.65, 0, 0.21, 0.1, 2.2]);
-  addScene(r, 'Door frame, top', divider, [-0.18, DOOR_Y - 0.75, 2.2, 0.21, 1.5, 0.1]);
-  addScene(r, 'Door mat', divider, [-0.475, DOOR_Y - 0.5, 0, 0.8, 1, 0.03]);
-});
-addScene(0, 'Left wall', '// Walls, with a hole', [-0.15, 0, 0, 0.15, ROOM_D, WALL_H]);
-addScene(0, 'Rug', 'addBox(2.7, 2.1, 0', [2.7, 2.1, 0, 2.2, 2.4, 0.04]);
-addScene(0, 'Window', 'function createCity', [x0, 0, z0, x1 - x0, 0.08, z1 - z0]);
-addScene(0, 'Poster', '// Poster', [0, 1.5, 1.5, 0.04, 1.1, 1.1]);
-addScene(0, 'Character', 'function createPlayerModel', [PLAYER_START.x - 0.3, PLAYER_START.y - 0.3, 0.02, 0.6, 0.6, 1.38]);
-addScene(0, 'Power bank', 'function createPowerBank', [POWER_BANK.x - 0.15, POWER_BANK.y - 0.15, 0.2, 0.3, 0.3, 0.45]);
-addScene(1, 'Splashback tiles', 'addBox(1.15, 0, 0.92', [1.15, 0, 0.92, 4.9, 0.02, 0.9]);
-addScene(2, 'Wall tiles', 'addBox(0, 0, 0, ROOM_W, 0.02', [0, 0, 0, ROOM_W, 0.02, 1.5]);
-addScene(2, 'Washing machine door', 'function createWasherDoor', [2.6, 1.16, 0.25, 0.8, 0.06, 0.8]);
-addScene(2, 'Dirty clothes', 'const dirtyClothes', [1.03, 0.4, 0.65, 0.88, 0.75, 0.21]);
+const shells: Record<RoomId, string> = {
+  bedroom: '// Floor planks and rug',
+  kitchen: '// Kitchen shell',
+  laundry: '// Laundry shell',
+};
+for (const id of ROOM_ORDER) addScene(id, 'Floor', shells[id], [0, 0, -0.2, ROOM_W, ROOM_D, 0.2]);
+addScene('bedroom', 'Back wall', '// Walls, with a hole', [0, -0.15, 0, ROOM_W, 0.15, WALL_H]);
+addScene('bedroom', 'Left wall', '// Walls, with a hole', [-0.15, 0, 0, 0.15, ROOM_D, WALL_H]);
+addScene('laundry', 'Back wall', shells.laundry, [0, -0.15, 0, ROOM_W, 0.15, WALL_H]);
+addScene('kitchen', 'Left wall', shells.kitchen, [-0.15, 0, 0, 0.15, ROOM_D, WALL_H]);
+/** The low walls between rooms, given by where a part is along the wall and across it. */
+for (const [id, door, length] of [['laundry', DOOR_Y, ROOM_D], ['kitchen', DOOR_X, ROOM_W]] as const) {
+  const put = (name: string, along: number, across: number, z: number, long: number, thick: number, h: number) =>
+    addScene(id, name, 'function dividerWithDoor', id === 'laundry' ? [across, along, z, thick, long, h] : [along, across, z, long, thick, h]);
+  put('Low wall, first part', 0, -0.15, 0, door - 0.75, 0.15, 0.5);
+  put('Low wall, second part', door + 0.75, -0.15, 0, length - door - 0.75, 0.15, 0.5);
+  put('Door frame, first post', door - 0.75, -0.18, 0, 0.1, 0.21, 2.2);
+  put('Door frame, second post', door + 0.65, -0.18, 0, 0.1, 0.21, 2.2);
+  put('Door frame, top', door - 0.75, -0.18, 2.2, 1.5, 0.21, 0.1);
+  put('Door mat', door - 0.5, -0.475, 0, 1, 0.8, 0.03);
+}
+addScene('bedroom', 'Rug', 'addBox(3.9, 2.2, 0', [3.9, 2.2, 0, 2.4, 2.2, 0.04]);
+addScene('bedroom', 'Window', 'function createCity', [x0, 0, z0, x1 - x0, 0.08, z1 - z0]);
+addScene('bedroom', 'Poster', '// Poster', [1.25, 0, 1.55, 1.1, 0.04, 1.1]);
+addScene('bedroom', 'Character', 'const body = createCharacter', [PLAYER_START.x - 0.3, PLAYER_START.y - 0.3, 0.02, 0.6, 0.6, 1.68]);
+addScene('bedroom', 'Plant leaves', 'const plant = createPlant', [5.95, 5.1, 0.42, 0.55, 0.55, 0.5]);
+addScene('laundry', 'Cat', 'const cat = createCat', [1.85, 5, 0.12, 0.6, 0.6, 0.6]);
+addScene('bedroom', 'Power bank', 'function createPowerBank', [POWER_BANK.x - 0.15, POWER_BANK.y - 0.15, 0.2, 0.3, 0.3, 0.45]);
+addScene('kitchen', 'Splashback tiles', 'addBox(0, 1.5, 0.92', [0, 1.5, 0.92, 0.02, 4.3, 0.9]);
+addScene('laundry', 'Wall tiles', 'addBox(0, 0, 0, ROOM_W, 0.02', [0, 0, 0, ROOM_W, 0.02, 1.5]);
+addScene('laundry', 'Washing machine door', 'function createWasherDoor', [2.6, 1.16, 0.25, 0.8, 0.06, 0.8]);
+addScene('laundry', 'Dirty clothes', 'const dirtyClothes', [1.03, 0.4, 0.65, 0.88, 0.75, 0.21]);
 
 /** Back to front. One box is in front of another if it lies wholly past it on some axis. */
 function drawOrder(all: Part[]): Part[] {

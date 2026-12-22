@@ -1,11 +1,72 @@
+import type { ReactNode } from 'react';
 import type { DisasterId, GameState, TaskId } from '../types/game';
 import { useToast } from './useToast';
 
-const alerts: Record<DisasterId, string> = {
-  power_cut: 'Power cut. Reset the breaker.',
-  wifi_down: 'Wi-Fi down. Restart the router.',
-  file_crash: 'File crashed. Recover it at the desk.',
+/** Each disaster arrives as a notification from the thing that broke. */
+const alerts: Record<DisasterId, { app: string; title: string; text: string; icon: ReactNode }> = {
+  power_cut: {
+    app: 'Electricity',
+    title: 'Power cut',
+    text: 'Reset the breaker.',
+    icon: <path d="M13 2 5 13.5h5.5L9.5 22 19 9.5h-6z" fill="currentColor" />,
+  },
+  wifi_down: {
+    app: 'Network',
+    title: 'Wi-Fi down',
+    text: 'Restart the router.',
+    icon: (
+      <g fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round">
+        <path d="M3 9.5a13 13 0 0 1 18 0M6.5 13.3a8 8 0 0 1 11 0M4 20 20 4" />
+        <circle cx="12" cy="17.8" r="0.9" fill="currentColor" />
+      </g>
+    ),
+  },
+  file_crash: {
+    app: 'Editor',
+    title: 'assignment-final.doc crashed',
+    text: 'Reopen it at the desk.',
+    icon: (
+      <g fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+        <path d="M6 2.8h8l4.5 4.5v13.9H6zM14 2.8v4.5h4.5" />
+        <path d="m9.5 12 5 5M14.5 12l-5 5" />
+      </g>
+    ),
+  },
 };
+
+const murphyFace = (
+  <g fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round">
+    <path d="m6 8.2 4 1.6M18 8.2l-4 1.6" />
+    <path d="M6.5 14.5c3 4 8 4 11-.8" />
+    <circle cx="8.6" cy="12" r="0.8" fill="currentColor" />
+    <circle cx="15.4" cy="12" r="0.8" fill="currentColor" />
+  </g>
+);
+
+interface NoticeProps {
+  kind: 'alert' | 'murphy';
+  app: string;
+  icon: ReactNode;
+  title?: string;
+  children: ReactNode;
+}
+
+function Notice({ kind, app, icon, title, children }: NoticeProps) {
+  return (
+    <div className={`notice notice-${kind}`}>
+      <svg className="notice-icon" viewBox="0 0 24 24" aria-hidden="true">
+        {icon}
+      </svg>
+      <div className="notice-body">
+        <p className="notice-app">
+          <span>{app}</span> <span>now</span>
+        </p>
+        {title && <p className="notice-title">{title}</p>}
+        <p>{children}</p>
+      </div>
+    </div>
+  );
+}
 
 // Show the E key only when the engine's prompt says E does something.
 function PromptText({ label }: { label: string }) {
@@ -96,14 +157,21 @@ export function Hud({ state }: { state: GameState }) {
       </section>
 
       <div className="hud-notices" aria-live="polite">
-        {state.disaster && <p className="alert">{alerts[state.disaster]}</p>}
+        {state.disaster && (
+          <Notice key={state.disaster} kind="alert" {...alerts[state.disaster]}>
+            {alerts[state.disaster].text}
+          </Notice>
+        )}
         {state.murphy && (
-          <p className="murphy">
-            <span>Murphy</span> {state.murphy.line}
-          </p>
+          <Notice key={state.murphy.line} kind="murphy" app="Murphy" icon={murphyFace}>
+            {state.murphy.line}
+          </Notice>
         )}
         {toast && (
-          <p key={toast.id} className="toast">
+          <p key={toast.id} className={`toast toast-${toast.tone}`}>
+            <svg viewBox="0 0 16 16" aria-hidden="true">
+              <path d={toast.tone === 'good' ? 'M3 8.5 6.5 12 13 4.5' : 'M8 3v6M8 12.6v.1'} />
+            </svg>
             {toast.text}
           </p>
         )}

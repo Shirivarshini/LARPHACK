@@ -1,11 +1,14 @@
 import type { ComponentType } from 'react';
 import type { StationId } from '../../types/game';
+import { Bin } from './Bin';
 import { Breaker } from './Breaker';
+import { Cat } from './Cat';
 import { Charger } from './Charger';
 import type { CloseUpProps } from './CloseUp';
 import { Desktop } from './Desktop';
 import { Fridge } from './Fridge';
 import { Laptop } from './Laptop';
+import { Plant } from './Plant';
 import { Printer } from './Printer';
 import { Router } from './Router';
 import { Sink } from './Sink';
@@ -18,8 +21,8 @@ function Desk(props: CloseUpProps) {
   return step === 'carrying' || step === 'stapled' ? <Desktop {...props} /> : <Laptop {...props} />;
 }
 
-/** The bed has no close-up: the character lies down in the room instead. */
-const screens: Record<Exclude<StationId, 'bed'>, ComponentType<CloseUpProps>> = {
+/** The bed and the chute have no close-up. They work right in the room. */
+const screens: Partial<Record<StationId, ComponentType<CloseUpProps>>> = {
   desk: Desk,
   breaker: Breaker,
   charger: Charger,
@@ -29,11 +32,14 @@ const screens: Record<Exclude<StationId, 'bed'>, ComponentType<CloseUpProps>> = 
   fridge: Fridge,
   sink: Sink,
   washer: Washer,
+  plant: Plant,
+  cat: Cat,
+  bin: Bin,
 };
 
 /** The full-screen 2D view of whatever object is open, if any. */
 export function OpenCloseUp(props: CloseUpProps) {
   const { openStation } = props.state;
-  const Screen = openStation && openStation !== 'bed' && screens[openStation];
+  const Screen = openStation && screens[openStation];
   return Screen ? <Screen {...props} /> : null;
 }
