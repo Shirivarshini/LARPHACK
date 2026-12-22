@@ -25,6 +25,8 @@ const USE_KEY = 'KeyE';
 const SAVE_KEY = 'KeyQ';
 const MUTE_KEY = 'KeyM';
 const CLOSE_KEY = 'Escape';
+const ZOOM_KEYS: Record<string, number> = { Equal: 0.125, NumpadAdd: 0.125, Minus: -0.125, NumpadSubtract: -0.125 };
+const ZOOM_PER_PIXEL = 0.00125; // four notches of a mouse wheel from the normal view to either end
 
 /** Somewhere to walk to by clicking. */
 type Destination = { station: StationId } | { room: RoomId };
@@ -42,6 +44,7 @@ export const createGame: CreateGame = (canvas) => {
   let run = newRun();
   let player = newPlayer();
   let state = toState(run, 'title');
+  let zoom = 0.5; // 0 is the whole flat, 1 is only the player's room
   let sincePublish = 0;
   let untilKeyClick = 0;
   let askedAi = false; // once per strike
@@ -101,6 +104,15 @@ export const createGame: CreateGame = (canvas) => {
     const usable = state.phase === 'playing' && scene.pick(e.offsetX, e.offsetY, player.room);
     canvas.style.cursor = usable ? 'pointer' : '';
   };
+  const zoomBy = (amount: number) => {
+    if (state.phase === 'playing') zoom = Math.max(0, Math.min(1, zoom + amount));
+  };
+  const onWheel = (e: WheelEvent) => {
+    e.preventDefault(); // stops the browser zooming or scrolling the page
+    const pixels = e.deltaMode === WheelEvent.DOM_DELTA_LINE ? e.deltaY * 33 : e.deltaY;
+    zoomBy(-pixels * ZOOM_PER_PIXEL * (e.ctrlKey ? 5 : 1)); // a trackpad pinch arrives as tiny ctrl+scrolls
+  };
+  canvas.addEventListener('wheel', onWheel, { passive: false });
   canvas.addEventListener('click', onClick);
   canvas.addEventListener('pointermove', onPointerMove);
 
@@ -109,6 +121,7 @@ export const createGame: CreateGame = (canvas) => {
     if (e.code === MUTE_KEY && !e.repeat) sfx.toggleMute();
     if (state.phase !== 'playing') return;
     if (e.code === CLOSE_KEY) return close();
+    if (ZOOM_KEYS[e.code]) return zoomBy(ZOOM_KEYS[e.code]);
     if (!MOVE_KEYS[e.code] && e.code !== USE_KEY && e.code !== SAVE_KEY) return;
     if (!e.repeat) {
       if (e.code === SAVE_KEY) pending.push('save');
@@ -201,7 +214,7 @@ export const createGame: CreateGame = (canvas) => {
     const dt = Math.max(0, Math.min(MAX_DT, (now - last) / 1000));
     last = now;
     if (state.phase === 'playing') update(dt);
-    scene.render(player, run, now / 1000, dt);
+    scene.render(player, run, now / 1000, dt, state.phase === 'title' ? 0 : zoom);
     frame = requestAnimationFrame(tick);
   });
 
@@ -230,6 +243,7 @@ export const createGame: CreateGame = (canvas) => {
       cancelAnimationFrame(frame);
       resizer.disconnect();
       canvas.removeEventListener('click', onClick);
+      canvas.removeEventListener('wheel', onWheel);
       canvas.removeEventListener('pointermove', onPointerMove);
       canvas.style.cursor = '';
       window.removeEventListener('keydown', onKeyDown);

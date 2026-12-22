@@ -12,10 +12,15 @@ import type { Glow, Rgb } from './room';
 import { POWER_BANK } from './rules';
 import type { Run } from './rules';
 
-// World units that must stay visible, whatever the canvas shape. Together they fit the whole flat.
-const VIEW_W = 22.6;
-const VIEW_H = 14.4;
-const LOOK_AT = new THREE.Vector3(10.4, 0, 1.2);
+// The widest view, in world units that must stay visible whatever the canvas shape: the whole flat.
+export const VIEW_W = 22.6;
+export const VIEW_H = 14.4;
+export const LOOK_AT = new THREE.Vector3(10.4, 0, 1.2);
+/** What the camera must fit, in world units, and the floor point it looks at. */
+interface View { w: number; h: number; x: number; y: number }
+const FLAT_VIEW: View = { w: VIEW_W, h: VIEW_H, x: LOOK_AT.x, y: LOOK_AT.z };
+const CAMERA_OFFSET = new THREE.Vector3(12, 12 * Math.SQRT2 * Math.tan(Math.PI / 6), 12);
+const ALONE_AT = 0.85; // zoomed in past this, the other rooms are hidden
 const DIVIDER_H = 0.5; // low, so the walls between rooms don't hide what is behind them
 const DOOR_W = 1.3;
 const DOOR_H = 2.2;
@@ -23,8 +28,24 @@ const GLIDE_SPEED = 3.2; // tiles per second, a little over walking pace
 
 const roomX = (room: RoomId) => ROOM_ORDER.indexOf(room) * ROOM_SPACING;
 
+const mix = (a: View, b: View, t: number): View => ({
+  w: a.w + (b.w - a.w) * t,
+  h: a.h + (b.h - a.h) * t,
+  x: a.x + (b.x - a.x) * t,
+  y: a.y + (b.y - a.y) * t,
+});
+
+/** 0 fits the whole flat, 0.5 fits this room and the one beside it, and 1 fits this room alone. */
+function viewFor(room: RoomId, zoom: number): View {
+  const alone: View = { w: 12.4, h: 9.4, x: roomX(room) + 2.375, y: 1.375 };
+  // Leaning toward the middle of the flat brings the next room into view.
+  const beside: View = { w: 16, h: 11.4, x: alone.x + (FLAT_VIEW.x - alone.x) * 0.3, y: alone.y };
+  return zoom < 0.5 ? mix(FLAT_VIEW, beside, zoom * 2) : mix(beside, alone, zoom * 2 - 1);
+}
+
 export interface Scene {
-  render(player: Player, run: Readonly<Run>, time: number, dt: number): void;
+  /** `zoom` runs from 0, the whole flat, to 1, only the player's room. */
+  render(player: Player, run: Readonly<Run>, time: number, dt: number, zoom?: number): void;
   resize(width: number, height: number): void;
   /** What a click at this point (in CSS pixels) would walk to, in any room. */
   pick(x: number, y: number, room: RoomId): { station: StationId } | { room: RoomId } | null;
@@ -48,12 +69,13 @@ export function createScene(canvas: HTMLCanvasElement): Scene {
   const camera = new THREE.OrthographicCamera();
   camera.near = 0.1;
   camera.far = 60;
-  camera.position.set(LOOK_AT.x + 12, 12 * Math.SQRT2 * Math.tan(Math.PI / 6), LOOK_AT.z + 12);
-  camera.lookAt(LOOK_AT);
+  camera.position.copy(CAMERA_OFFSET);
+  camera.lookAt(0, 0, 0);
 
   const glowing: { mesh: THREE.Mesh; material: THREE.MeshStandardMaterial; glow: Glow }[] = [];
   const groups = new Map<RoomId, THREE.Group>();
-  const clickable: THREE.Object3D[] = [];
+  const clickable: { mesh: THREE.Object3D; rooms: RoomId[] }[] = []; // a door mat belongs to two rooms
+  const dividers: { group: THREE.Group; rooms: RoomId[] }[] = [];
   for (const id of ROOM_ORDER) {
     const group = new THREE.Group();
     group.position.x = roomX(id);
@@ -146,7 +168,7 @@ export function createScene(canvas: HTMLCanvasElement): Scene {
     }
     addBox(-0.15, -0.15, -0.2, ROOM_W + 0.15, 0.15, WALL_H + 0.2, plaster, undefined, 0);
     addBox(1.15, 0, 0.92, 4.9, 0.02, 0.9, [92, 140, 142], undefined, 0);
-    dividerWithDoor(plaster);
+    dividerWithDoor('bedroom', 'kitchen', plaster);
   }
 
   // Laundry shell: grey floor, white tiles halfway up the wall
@@ -159,7 +181,7 @@ export function createScene(canvas: HTMLCanvasElement): Scene {
   }
   addBox(-0.15, -0.15, -0.2, ROOM_W + 0.15, 0.15, WALL_H + 0.2, paint, undefined, 0);
   addBox(0, 0, 0, ROOM_W, 0.02, 1.5, [206, 212, 214], undefined, 0);
-  dividerWithDoor(paint);
+  dividerWithDoor('kitchen', 'laundry', paint);
   const washer = createWasherDoor();
   into.add(washer.group);
   const dirtyClothes = [
@@ -174,7 +196,7 @@ export function createScene(canvas: HTMLCanvasElement): Scene {
       for (const box of boxes) {
         const mesh = addBox(...box);
         if (station) mesh.userData.to = { station };
-        clickable.push(mesh);
+        clickable.push({ mesh, rooms: [id] });
       }
     }
     const floor = new THREE.Mesh(new THREE.PlaneGeometry(ROOM_W, ROOM_D), new THREE.MeshBasicMaterial());
@@ -183,11 +205,16 @@ export function createScene(canvas: HTMLCanvasElement): Scene {
     floor.visible = false; // only for clicks, which still find it
     floor.userData.to = { room: id };
     into.add(floor);
-    clickable.push(floor);
+    clickable.push({ mesh: floor, rooms: [id] });
   }
 
-  /** The wall shared with the room on the left: low, with a full-height door frame and a mat. */
-  function dividerWithDoor(rgb: Rgb) {
+  /** The wall two rooms share: low, with a full-height door frame and a mat. */
+  function dividerWithDoor(left: RoomId, right: RoomId, rgb: Rgb) {
+    const inside = into;
+    into = new THREE.Group();
+    into.position.x = roomX(right);
+    scene.add(into);
+    dividers.push({ group: into, rooms: [left, right] });
     const wood: Rgb = [156, 104, 64];
     const y0 = DOOR_Y - DOOR_W / 2;
     const y1 = DOOR_Y + DOOR_W / 2;
@@ -197,13 +224,15 @@ export function createScene(canvas: HTMLCanvasElement): Scene {
     addBox(-WALL_T - 0.03, y0 - 0.1, 0, WALL_T + 0.06, 0.1, DOOR_H, wood);
     addBox(-WALL_T - 0.03, y1, 0, WALL_T + 0.06, 0.1, DOOR_H, wood);
     addBox(-WALL_T - 0.03, y0 - 0.1, DOOR_H, WALL_T + 0.06, DOOR_W + 0.2, 0.1, wood);
-    addBox(-WALL_T / 2 - 0.4, DOOR_Y - 0.5, 0, 0.8, 1, 0.03, [255, 200, 87], undefined, 0);
+    const mat = addBox(-WALL_T / 2 - 0.4, DOOR_Y - 0.5, 0, 0.8, 1, 0.03, [255, 200, 87], undefined, 0);
+    clickable.push({ mesh: mat, rooms: [left, right] });
+    into = inside;
   }
 
   // Lights
   const sky = new THREE.HemisphereLight('#aab4e0', '#6a5040', 1.1);
   const moon = new THREE.DirectionalLight('#8fb0ff', 0.9);
-  moon.target.position.set(LOOK_AT.x + 1.5, 0, 3);
+  moon.target.position.set(FLAT_VIEW.x + 1.5, 0, 3);
   moon.position.copy(moon.target.position).add(new THREE.Vector3(11, 18, 5));
   moon.castShadow = true;
   moon.shadow.mapSize.set(2048, 2048);
@@ -239,9 +268,21 @@ export function createScene(canvas: HTMLCanvasElement): Scene {
 
   const raycaster = new THREE.Raycaster();
   const size = new THREE.Vector2(1, 1);
+  const visible = new Set<RoomId>(ROOM_ORDER);
+  let view = FLAT_VIEW; // eases toward the view the player wants
+
+  function applyView() {
+    const unit = Math.max(view.w / size.x, view.h / size.y); // world units per pixel
+    camera.left = (-size.x * unit) / 2;
+    camera.right = -camera.left;
+    camera.top = (size.y * unit) / 2;
+    camera.bottom = -camera.top;
+    camera.position.set(view.x, 0, view.y).add(CAMERA_OFFSET);
+    camera.updateProjectionMatrix();
+  }
 
   return {
-    render(player, run, time, dt) {
+    render(player, run, time, dt, zoom = 0) {
       const cut = run.disaster === 'power_cut';
       const crashed = run.disaster === 'file_crash';
       const offline = run.disaster === 'wifi_down';
@@ -249,6 +290,17 @@ export function createScene(canvas: HTMLCanvasElement): Scene {
       const flicker = Math.sin(time * 37) * Math.sin(time * 23) > 0.1;
 
       const here = roomX(player.room);
+      const wanted = viewFor(player.room, zoom);
+      view = mix(view, wanted, Math.min(1, dt * 6));
+      applyView();
+      const arriving = Math.abs(view.x - wanted.x) > 0.6; // keep the old room in sight while leaving it
+      for (const [id, group] of groups) {
+        const beside = Math.abs(roomX(id) - here) <= ROOM_SPACING;
+        group.visible = id === player.room || zoom < ALONE_AT || (arriving && beside);
+        if (group.visible) visible.add(id);
+        else visible.delete(id);
+      }
+      for (const { group, rooms } of dividers) group.visible = rooms.some((id) => visible.has(id));
       const { lamp: lampAt } = ROOMS[player.room];
       lamp.position.set(here + lampAt.x, lampAt.z, lampAt.y);
 
@@ -268,9 +320,9 @@ export function createScene(canvas: HTMLCanvasElement): Scene {
       const lampLevel = (1 - darkness) * (target === 'power_cut' && flicker ? 0.35 : 1);
       lamp.intensity = lampAt.power * lampLevel;
       for (const { id, light } of dimLamps) {
-        light.intensity = id === player.room ? 0 : ROOMS[id].lamp.power * 0.55 * lampLevel;
+        light.intensity = id === player.room || !visible.has(id) ? 0 : ROOMS[id].lamp.power * 0.55 * lampLevel;
       }
-      laptop.intensity = run.laptopOn ? 2 + 9 * darkness : 0;
+      laptop.intensity = run.laptopOn && visible.has('bedroom') ? 2 + 9 * darkness : 0;
       const { step, progress } = run.hardCopy;
       const printing = step === 'printing' && !cut;
       page.visible = step === 'printing' || step === 'printed';
@@ -303,25 +355,29 @@ export function createScene(canvas: HTMLCanvasElement): Scene {
       body.group.position.x = shown.x;
       body.group.position.z = shown.y;
       playerShadow.position.set(shown.x, 0.05, shown.y);
-      bank.group.visible = bankShadow.visible = !run.bankTaken;
+      bank.group.visible = bankShadow.visible = !run.bankTaken && visible.has('bedroom');
       bank.update(time);
       renderer.render(scene, camera);
     },
     resize(width, height) {
       if (!width || !height) return;
-      const unit = Math.max(VIEW_W / width, VIEW_H / height); // world units per pixel
-      camera.left = (-width * unit) / 2;
-      camera.right = (width * unit) / 2;
-      camera.top = (height * unit) / 2;
-      camera.bottom = (-height * unit) / 2;
-      camera.updateProjectionMatrix();
       renderer.setSize(width, height, false);
       size.set(width, height);
+      applyView();
     },
     pick(x, y, room) {
       raycaster.setFromCamera(new THREE.Vector2((x / size.x) * 2 - 1, 1 - (y / size.y) * 2), camera);
       // All furniture counts, so you can't click an object through the one in front of it.
-      const to = raycaster.intersectObjects(clickable)[0]?.object.userData.to;
+      const inSight = clickable.filter(({ rooms }) => rooms.some((id) => visible.has(id)));
+      const hit = raycaster.intersectObjects(inSight.map(({ mesh }) => mesh))[0]?.object;
+      if (!hit) return null;
+      const { rooms } = inSight.find(({ mesh }) => mesh === hit)!;
+      if (rooms.length > 1) {
+        // A door mat leads to whichever of its rooms you aren't in, or the nearer one.
+        if (rooms.includes(room)) return { room: rooms.find((id) => id !== room)! };
+        return { room: rooms.reduce((a, b) => (Math.abs(roomX(b) - roomX(room)) < Math.abs(roomX(a) - roomX(room)) ? b : a)) };
+      }
+      const { to } = hit.userData;
       return !to || to.room === room ? null : to;
     },
     destroy() {

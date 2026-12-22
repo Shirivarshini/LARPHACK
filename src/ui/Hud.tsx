@@ -129,6 +129,11 @@ export function Hud({ state }: { state: GameState }) {
         <li>
           <kbd>M</kbd> Mute
         </li>
+        {!state.openStation && (
+          <li>
+            <kbd>Scroll</kbd> Zoom
+          </li>
+        )}
       </ul>
     </div>
   );

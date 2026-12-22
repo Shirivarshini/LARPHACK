@@ -25,7 +25,8 @@ Status notes for the next session. The project is built solo now; the slice plan
 - Landed (slice 5b): the hard copy ending. Submitting sets `hardCopy.step` to `ready` instead of winning. Then print, take the pages, staple, and file them in the drawer to win. Printing takes 6s and a power cut pauses it.
 - After submitting, Murphy can only cut the power, and Gemini isn't asked any more. Once the pages are printed he can only talk.
 - Landed (slice 6): the laundry room, past the kitchen. Load, add soap, start, then come back to collect. A wash takes 20s and a power cut pauses it. It can be done once a night.
-- The three rooms are one flat: always visible, sharing low walls with doorways. Clicking an object or floor in any room walks there. Only the room you are in has a full-strength lamp with shadows.
+- The three rooms are one flat, sharing low walls with doorways. Clicking an object or floor in any room walks there. Only the room you are in has a full-strength lamp with shadows.
+- The camera follows the player's room. Scroll (or + and -) zooms: 0 is the whole flat, 0.5 is this room and its neighbour (the default), 1 is this room alone. See `viewFor` in `src/engine/scene.ts`.
 - Laundry is optional. It ticks the task but doesn't affect winning, and it scores nothing until Slice 7.
 - Next: Slice 7, Murphy's taunts about hunger and laundry, and tasks in the score.
 - Needs: run `npm install` after pulling.
